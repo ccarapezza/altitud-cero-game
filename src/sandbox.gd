@@ -1,0 +1,68 @@
+extends Node3D
+## Feel Sandbox — el primer paso del juego: avión + océano + cámara, sin combate.
+## Objetivo: hacer que VOLAR enganche antes que nada (mecánica #1, skill tune-mechanic).
+## Ensambla ambiente + océano + avión + cámara + referencias + HUD de debug.
+
+const TUNING_PATH := "res://data/flight_tuning.tres"
+
+
+func _ready() -> void:
+	var tuning: FlightTuning = load(TUNING_PATH)
+	if tuning == null:
+		tuning = FlightTuning.new()
+
+	_build_environment()
+
+	var ocean := Ocean.new()
+	add_child(ocean)
+
+	var refs := ReferenceField.new()
+	add_child(refs)
+
+	var plane := Aircraft.new()
+	plane.tuning = tuning
+	add_child(plane)
+
+	var cam := FlightCamera.new()
+	cam.aircraft = plane
+	cam.tuning = tuning
+	add_child(cam)
+
+	var hud := DebugHud.new()
+	hud.aircraft = plane
+	hud.camera = cam
+	add_child(hud)
+
+	# Combate (Fase 1: primer encuentro — firma/EMCON + un buque con AA + cañón).
+	var combat := CombatSystem.new()
+	combat.player = plane
+	combat.tuning = load("res://data/combat_tuning.tres")
+	add_child(combat)
+	hud.combat = combat
+
+
+func _build_environment() -> void:
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = load("res://shaders/sky.gdshader")
+	sky.sky_material = sky_mat
+	sky.process_mode = Sky.PROCESS_MODE_REALTIME  # nubes que derivan
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.9
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.62, 0.70, 0.76)
+	env.fog_density = 0.0016
+	env.fog_sky_affect = 0.35  # que la niebla NO borre el cielo/nubes, solo difumine la distancia
+	we.environment = env
+	add_child(we)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-52, 40, 0)  # en ángulo: la sombra se desplaza con la altitud
+	sun.light_energy = 1.35
+	sun.light_color = Color(1.0, 0.96, 0.9)
+	sun.shadow_enabled = true
+	add_child(sun)

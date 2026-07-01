@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Altitud Cero — Game Design Document</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sea-deep:#070f18; --sea:#0c1a28; --slate:#122336; --steel:#1b3148;
+    --line:#24405c; --line-soft:#1a3047;
+    --phosphor:#54f08a; --phosphor-dim:#2e9c5b; --orange:#ff7a1a; --ice:#d4e8f4;
+    --text:#c2d3e0; --muted:#7d93a6; --danger:#ff5d5d; --gold:#ffce4d;
+    --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+    --head:"Oswald","Segoe UI",sans-serif;
+    --body:"Inter","Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth; scroll-padding-top:64px}
+  body{
+    margin:0; font-family:var(--body); color:var(--text); line-height:1.65;
+    background:
+      radial-gradient(1200px 600px at 70% -10%, rgba(84,240,138,.06), transparent 60%),
+      radial-gradient(900px 500px at 10% 10%, rgba(255,122,26,.05), transparent 55%),
+      linear-gradient(180deg,var(--sea-deep),var(--sea) 40%,var(--sea-deep));
+    background-attachment:fixed;
+  }
+  /* faint HUD grid overlay */
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.35;
+    background-image:
+      linear-gradient(rgba(36,64,92,.18) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(36,64,92,.18) 1px,transparent 1px);
+    background-size:42px 42px;
+    mask-image:radial-gradient(circle at 50% 30%,#000,transparent 90%);
+  }
+  .wrap{position:relative; z-index:1; max-width:1080px; margin:0 auto; padding:0 22px}
+
+  /* scroll progress */
+  #prog{position:fixed; top:0; left:0; height:3px; width:0; z-index:60;
+    background:linear-gradient(90deg,var(--phosphor),var(--orange)); box-shadow:0 0 12px var(--phosphor)}
+
+  /* nav */
+  nav{position:sticky; top:0; z-index:50; backdrop-filter:blur(8px);
+    background:rgba(7,15,24,.82); border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex; align-items:center; gap:8px; height:54px; overflow-x:auto; scrollbar-width:none}
+  nav .wrap::-webkit-scrollbar{display:none}
+  nav .brand{font-family:var(--head); font-weight:700; letter-spacing:2px; color:var(--ice);
+    text-transform:uppercase; white-space:nowrap; font-size:15px}
+  nav .brand b{color:var(--phosphor)}
+  nav a{color:var(--muted); text-decoration:none; font-size:12.5px; padding:6px 9px; border-radius:6px;
+    white-space:nowrap; font-weight:500; letter-spacing:.3px; transition:.15s}
+  nav a:hover{color:var(--ice); background:rgba(84,240,138,.08)}
+  nav a.on{color:var(--phosphor); background:rgba(84,240,138,.10)}
+  nav .sep{flex:1}
+
+  /* hero */
+  header.hero{padding:72px 0 48px; border-bottom:1px solid var(--line); position:relative; overflow:hidden}
+  .hero .tag{font-family:var(--mono); color:var(--phosphor); font-size:13px; letter-spacing:3px; text-transform:uppercase}
+  .hero h1{font-family:var(--head); font-weight:700; font-size:clamp(46px,9vw,104px); line-height:.92;
+    margin:10px 0 6px; letter-spacing:2px; color:var(--ice); text-transform:uppercase;
+    text-shadow:0 0 38px rgba(84,240,138,.18)}
+  .hero h1 span{color:var(--phosphor)}
+  .hero .sub{font-family:var(--head); font-weight:400; font-size:clamp(16px,2.4vw,22px);
+    color:var(--muted); letter-spacing:3px; text-transform:uppercase}
+  .hook{margin:30px 0 6px; border-left:3px solid var(--orange); padding:6px 0 6px 18px;
+    font-style:italic; color:var(--ice); font-size:clamp(15px,2.3vw,19px); max-width:760px}
+  .metabar{display:flex; flex-wrap:wrap; gap:10px; margin-top:34px}
+  .metabar .chip{font-family:var(--mono); font-size:12px; color:var(--text);
+    border:1px solid var(--line); background:rgba(18,35,54,.6); padding:7px 12px; border-radius:8px}
+  .metabar .chip b{color:var(--phosphor); font-weight:500}
+
+  /* sections */
+  section{padding:54px 0; border-bottom:1px solid var(--line-soft)}
+  .kicker{font-family:var(--mono); color:var(--orange); font-size:12px; letter-spacing:3px; text-transform:uppercase}
+  h2{font-family:var(--head); font-weight:600; font-size:clamp(26px,4.4vw,40px); margin:6px 0 4px;
+    color:var(--ice); text-transform:uppercase; letter-spacing:1px}
+  h2 .num{color:var(--phosphor-dim); font-weight:400; margin-right:12px}
+  h3{font-family:var(--head); font-weight:600; font-size:20px; letter-spacing:.6px; color:var(--ice);
+    text-transform:uppercase; margin:26px 0 8px}
+  p{margin:10px 0}
+  a.inl{color:var(--phosphor); text-decoration:none; border-bottom:1px dotted var(--phosphor-dim)}
+  strong{color:var(--ice)}
+  .lead{font-size:17px; color:#d9e6f0}
+  .muted{color:var(--muted)}
+
+  /* grid + cards */
+  .grid{display:grid; gap:16px}
+  .g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:780px){.g2,.g3{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,rgba(18,35,54,.8),rgba(12,26,40,.8));
+    border:1px solid var(--line); border-radius:12px; padding:18px 18px; position:relative; transition:.18s}
+  .card:hover{border-color:var(--phosphor-dim); box-shadow:0 0 0 1px rgba(84,240,138,.12),0 14px 40px rgba(0,0,0,.4)}
+  .card h4{font-family:var(--head); text-transform:uppercase; letter-spacing:.6px; color:var(--ice);
+    margin:0 0 8px; font-size:17px; font-weight:600}
+  .card.pillar h4{color:var(--phosphor)}
+  .card .ic{font-size:22px; margin-bottom:6px}
+
+  /* badges */
+  .badge{font-family:var(--mono); font-size:10.5px; letter-spacing:.5px; text-transform:uppercase;
+    padding:3px 8px; border-radius:20px; border:1px solid; white-space:nowrap; display:inline-block}
+  .b-done{color:var(--phosphor); border-color:var(--phosphor-dim); background:rgba(84,240,138,.08)}
+  .b-todo{color:var(--ice); border-color:var(--line); background:rgba(255,255,255,.03)}
+  .b-val{color:var(--gold); border-color:#7a6420; background:rgba(255,206,77,.07)}
+  .b-new{color:var(--orange); border-color:#7a3d12; background:rgba(255,122,26,.08)}
+
+  /* tables */
+  .tbl{width:100%; border-collapse:collapse; margin:14px 0; font-size:14px; overflow:hidden; border-radius:10px}
+  .tbl th{font-family:var(--head); text-transform:uppercase; letter-spacing:.7px; font-weight:600;
+    text-align:left; padding:11px 12px; background:var(--steel); color:var(--ice); font-size:13px; border-bottom:1px solid var(--line)}
+  .tbl td{padding:10px 12px; border-bottom:1px solid var(--line-soft); vertical-align:top}
+  .tbl tr:nth-child(even) td{background:rgba(18,35,54,.45)}
+  .tbl tr:hover td{background:rgba(84,240,138,.05)}
+  .tbl .hl{color:var(--phosphor); font-weight:600}
+
+  /* stat bars */
+  .stat{display:flex; align-items:center; gap:8px; margin:3px 0; font-family:var(--mono); font-size:11px}
+  .stat .lab{width:54px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px}
+  .bars{display:flex; gap:3px}
+  .bars i{width:13px; height:9px; border-radius:2px; background:var(--line); display:inline-block}
+  .bars i.f{background:var(--phosphor); box-shadow:0 0 6px rgba(84,240,138,.5)}
+
+  /* triangle / diagram */
+  .diagram{background:rgba(7,15,24,.6); border:1px solid var(--line); border-radius:14px; padding:16px; margin:18px 0}
+
+  /* mission cards */
+  .mcard{display:grid; grid-template-columns:64px 1fr; gap:0; border:1px solid var(--line);
+    border-radius:12px; overflow:hidden; margin:14px 0; background:linear-gradient(180deg,rgba(18,35,54,.7),rgba(12,26,40,.7))}
+  .mcard .mno{background:linear-gradient(180deg,var(--steel),var(--slate)); display:flex; align-items:center; justify-content:center;
+    font-family:var(--head); font-size:30px; font-weight:700; color:var(--phosphor); border-right:1px solid var(--line)}
+  .mcard .mbody{padding:16px 18px}
+  .mcard h4{font-family:var(--head); text-transform:uppercase; letter-spacing:.6px; color:var(--ice);
+    margin:0 0 4px; font-size:18px; font-weight:600}
+  .mcard .role{font-family:var(--mono); font-size:11px; color:var(--orange); text-transform:uppercase; letter-spacing:1px}
+  .mcard .meta{display:flex; flex-wrap:wrap; gap:7px; margin:10px 0}
+  .mcard .meta span{font-family:var(--mono); font-size:11px; color:var(--text); border:1px solid var(--line);
+    background:rgba(7,15,24,.5); padding:4px 9px; border-radius:6px}
+  .mcard .meta span b{color:var(--phosphor); font-weight:500}
+  .mcard ul{margin:8px 0 0; padding-left:18px} .mcard li{margin:4px 0; font-size:14px}
+
+  /* keys */
+  .keys{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0}
+  .key{font-family:var(--mono); font-size:12px; background:var(--steel); border:1px solid var(--line);
+    border-bottom-width:3px; padding:6px 11px; border-radius:7px; color:var(--ice)}
+  .key b{color:var(--phosphor)}
+
+  /* palette swatches */
+  .swatches{display:flex; flex-wrap:wrap; gap:10px; margin:12px 0}
+  .sw{width:96px; height:64px; border-radius:9px; border:1px solid var(--line); display:flex; align-items:flex-end;
+    padding:6px; font-family:var(--mono); font-size:10px; color:#fff; text-shadow:0 1px 3px #000}
+
+  /* callout */
+  .callout{border:1px solid var(--gold); border-left-width:4px; background:rgba(255,206,77,.06);
+    border-radius:10px; padding:14px 16px; margin:14px 0}
+  .callout.green{border-color:var(--phosphor-dim); background:rgba(84,240,138,.06)}
+  .callout h4{margin:0 0 6px; font-family:var(--head); text-transform:uppercase; letter-spacing:.6px; color:var(--ice)}
+
+  /* roadmap */
+  .road{position:relative; margin:18px 0 0; padding-left:26px}
+  .road::before{content:""; position:absolute; left:8px; top:6px; bottom:6px; width:2px;
+    background:linear-gradient(180deg,var(--phosphor),var(--orange))}
+  .phase{position:relative; margin:0 0 16px; padding:2px 0 2px 4px}
+  .phase::before{content:""; position:absolute; left:-22px; top:6px; width:11px; height:11px; border-radius:50%;
+    background:var(--sea); border:2px solid var(--phosphor)}
+  .phase.done::before{background:var(--phosphor); box-shadow:0 0 10px var(--phosphor)}
+  .phase .pt{font-family:var(--head); text-transform:uppercase; letter-spacing:.6px; color:var(--ice); font-size:16px}
+  .phase .pt .badge{margin-left:8px}
+
+  /* footer */
+  footer{padding:40px 0 70px; color:var(--muted); font-size:13px}
+  footer .wrap{display:flex; flex-wrap:wrap; gap:18px; justify-content:space-between; align-items:center}
+  footer b{color:var(--phosphor)}
+
+  hr.soft{border:0; border-top:1px solid var(--line-soft); margin:22px 0}
+
+  @media print{
+    nav,#prog{display:none} body::before{display:none}
+    body{background:#fff; color:#111} .card,.mcard,.tbl,.diagram{break-inside:avoid}
+    .hero h1{color:#111; text-shadow:none} h2,h3,.card h4,.mcard h4{color:#111}
+  }
+</style>
+</head>
+<body>
+<div id="prog"></div>
+
+<nav><div class="wrap">
+  <span class="brand">ALTITUD <b>CERO</b></span>
+  <span class="sep"></span>
+  <a href="#vision">Visión</a>
+  <a href="#loop">Loop</a>
+  <a href="#economia">Economía</a>
+  <a href="#mecanicas">Mecánicas</a>
+  <a href="#aviones">Aviones</a>
+  <a href="#hud">HUD</a>
+  <a href="#campana">Campaña</a>
+  <a href="#pilotos">Pilotos</a>
+  <a href="#arte">Arte</a>
+  <a href="#meta">Meta</a>
+  <a href="#roadmap">Roadmap</a>
+  <a href="#historico">Histórico</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="tag">Game Design Document · Prototipo B · Vista Isométrica 3·4</div>
+  <h1>ALTITUD <span>CERO</span></h1>
+  <div class="sub">The Sea-Skimming Shadow · Malvinas 1982</div>
+  <div class="hook">«El horizonte es una sentencia de muerte. Para sobrevivir al Goliat electrónico tenés que volverte un fantasma sobre el agua — donde lo único entre vos y el lock del misil es el rocío salado en tu parabrisas.»</div>
+  <div class="metabar">
+    <span class="chip"><b>Género:</b> Shmup táctico naval</span>
+    <span class="chip"><b>Perspectiva:</b> Isométrica / 3·4 (Desert Strike)</span>
+    <span class="chip"><b>Engine:</b> Godot 4.6 · GDScript</span>
+    <span class="chip"><b>Plataforma:</b> Mobile + Desktop</span>
+    <span class="chip"><b>Doc:</b> v1.0 · canónico</span>
+    <span class="chip"><b>Fecha:</b> 2026-06-23</span>
+  </div>
+</div></header>
+
+<div class="wrap">
+
+<!-- VISION -->
+<section id="vision">
+  <div class="kicker">01 · Fundamentos</div>
+  <h2><span class="num">01</span>Visión &amp; Pilares</h2>
+  <p class="lead"><strong>Altitud Cero</strong> es un shmup táctico de combate naval ambientado en la Guerra de Malvinas (1982). Pilotás aviones de la Fuerza Aérea y la Aviación Naval Argentina contra la Task Force británica, volando <strong>a ras del mar</strong> para esconderte de un enemigo tecnológicamente superior. Su mecánica central — la altitud — se vuelve <strong>100% visual</strong>: se lee por la sombra sobre el agua y la escala del sprite, nunca por un número abstracto.</p>
+  <h3>Los cuatro pilares</h3>
+  <div class="grid g2">
+    <div class="card pillar"><div class="ic">🎯</div><h4>La Tiranía del Horizonte</h4><p class="muted">El radar británico es un techo invisible y mortal. Subir te hace visible; cruzar el techo = lock garantizado. La altura es la decisión más peligrosa del juego.</p></div>
+    <div class="card pillar"><div class="ic">⚙️</div><h4>David Industrial vs Goliat Electrónico</h4><p class="muted">Aviones analógicos y viejos contra máquinas digitales de última generación. La victoria se mide contra pantallas verdes que todo lo ven.</p></div>
+    <div class="card pillar"><div class="ic">📡</div><h4>El Protocolo Fantasma</h4><p class="muted">El silencio de emisiones (EMCON) vale tanto como la munición. El mundo premia al invisible: ritmo de depredador silencioso seguido de violencia explosiva.</p></div>
+    <div class="card pillar"><div class="ic">🌊</div><h4>La Frontera Helada</h4><p class="muted">El Atlántico Sur es un antagonista activo: niebla de mar que esconde fortuna y presa, agua helada que espera el error del piloto.</p></div>
+  </div>
+</section>
+
+<!-- LOOP -->
+<section id="loop">
+  <div class="kicker">02 · Fantasía</div>
+  <h2><span class="num">02</span>El Core Loop</h2>
+  <div class="grid g2">
+    <div class="card"><span class="badge b-done">1 · Infiltrar</span><p>Entrar en EMCON, rasante, fantasma en el radar enemigo.</p></div>
+    <div class="card"><span class="badge b-done">2 · Balancear</span><p>Administrar el triángulo de tensión (Agua ↔ Fuel ↔ Radar) navegando hacia el objetivo.</p></div>
+    <div class="card"><span class="badge b-done">3 · Golpear</span><p>Emerger, primar el seeker en Zero-Alt, lanzar Exocet / cañón / bombas, impacto.</p></div>
+    <div class="card"><span class="badge b-todo">4 · Exfiltrar &amp; Mejorar</span><p>Volver a base, cobrar <em>Sunken Cash</em>, comprar upgrades, desbloquear aviones, pilotos y habilidades.</p></div>
+  </div>
+</section>
+
+<!-- ECONOMIA -->
+<section id="economia">
+  <div class="kicker">03 · Decisión madre</div>
+  <h2><span class="num">03</span>El Triángulo: Agua ↔ Fuel ↔ Radar</h2>
+  <p class="lead">Toda la tensión momento-a-momento sale de acá. <strong>Volar bajo te cuesta en dos monedas a la vez</strong> (te hundís y quemás fuel) a cambio de invisibilidad; volar alto te cuesta una tercera (te enciende en el radar).</p>
+  <div class="diagram">
+    <svg viewBox="0 0 640 300" width="100%" role="img" aria-label="Diagrama del triángulo de tensión">
+      <defs>
+        <linearGradient id="band" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ff5d5d"/><stop offset="1" stop-color="#54f08a"/>
+        </linearGradient>
+      </defs>
+      <!-- vertical altitude band -->
+      <rect x="290" y="24" width="60" height="252" rx="10" fill="url(#band)" opacity=".85"/>
+      <text x="320" y="16" fill="#ff5d5d" font-family="JetBrains Mono,monospace" font-size="13" text-anchor="middle">TECHO DE RADAR · LOCK</text>
+      <text x="320" y="296" fill="#54f08a" font-family="JetBrains Mono,monospace" font-size="13" text-anchor="middle">ZERO-ALT · INVISIBLE</text>
+      <!-- plane + shadow near bottom -->
+      <polygon points="320,236 305,228 312,236 305,244" fill="#d4e8f4"/>
+      <ellipse cx="322" cy="258" rx="13" ry="4" fill="#000" opacity=".4"/>
+      <!-- up arrow / cost -->
+      <line x1="372" y1="200" x2="372" y2="70" stroke="#9fb3c4" stroke-width="2" marker-end="url(#ah)"/>
+      <text x="384" y="92" fill="#d4e8f4" font-family="Inter,sans-serif" font-size="13">subir →</text>
+      <text x="384" y="112" fill="#7d93a6" font-family="Inter,sans-serif" font-size="12">eficiente en fuel + seguro del agua</text>
+      <text x="384" y="130" fill="#ff5d5d" font-family="Inter,sans-serif" font-size="12">PERO el radar te ve</text>
+      <!-- down arrow / cost -->
+      <line x1="268" y1="100" x2="268" y2="240" stroke="#9fb3c4" stroke-width="2" marker-end="url(#ah)"/>
+      <text x="256" y="200" fill="#54f08a" font-family="Inter,sans-serif" font-size="13" text-anchor="end">← bajar</text>
+      <text x="256" y="220" fill="#7d93a6" font-family="Inter,sans-serif" font-size="12" text-anchor="end">invisible (firma mínima)</text>
+      <text x="256" y="238" fill="#ff7a1a" font-family="Inter,sans-serif" font-size="12" text-anchor="end">PERO te hundís (crash) + fuel 1.5×</text>
+      <marker id="ah" markerWidth="9" markerHeight="9" refX="5" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#9fb3c4"/></marker>
+    </svg>
+  </div>
+  <table class="tbl">
+    <tr><th>Eje</th><th>Volar BAJO (Zero-Alt)</th><th>Volar ALTO</th></tr>
+    <tr><td class="hl">Agua · motriz</td><td>te hundís de a poco → <strong>crash</strong> si no sostenés</td><td>seguro</td></tr>
+    <tr><td class="hl">Fuel · recurso</td><td>consumo <strong>1.5×</strong></td><td>eficiente</td></tr>
+    <tr><td class="hl">Radar · sigilo</td><td>firma mínima = <strong>invisible</strong></td><td>la barra sube → <strong>lock enemigo</strong></td></tr>
+  </table>
+  <div class="callout green"><h4>Estado en el prototipo</h4><p class="muted">Implementado: invisibilidad por altitud, hundimiento + crash, lectura por sombra+escala, altímetro rasante. <strong>Falta:</strong> la pata de fuel 1.5× y su barra. EMCON es la válvula que rompe temporalmente la pata «radar».</p></div>
+</section>
+
+<!-- MECANICAS -->
+<section id="mecanicas">
+  <div class="kicker">04 · Sistemas</div>
+  <h2><span class="num">04</span>Mecánicas</h2>
+  <div class="grid g2">
+    <div class="card"><span class="badge b-done">Implementado</span><h4>4.1 · Movimiento de avión</h4><p class="muted">No es helicóptero: <strong>siempre avanza</strong>. Virás el rumbo (con alabeo), manejás el acelerador entre velocidad de pérdida y máxima — no podés frenar. Rodear un buque y elegir el ángulo de lanzamiento es pilotaje real.</p></div>
+    <div class="card"><span class="badge b-done">Implementado</span><h4>4.2 · Altitud: sombra, escala &amp; Zero-Alt</h4><p class="muted">La altitud se LEE por separación de la sombra, escala del sprite y estela de espuma. Zero-Alt = invisible pero te hundís constante → <strong>crash al tocar el agua</strong>. Subir de más te saca del rasante.</p></div>
+    <div class="card"><span class="badge b-val">A validar</span><h4>4.3 · Wave Skimmer Overdrive</h4><p class="muted">La recompensa del riesgo: mantener Zero-Alt ~5s activa +30% velocidad y daño/cadencia. Subir lo cancela. Cierra el triángulo dándole un premio ofensivo al alto riesgo.</p></div>
+    <div class="card"><span class="badge b-done">Implementado</span><h4>4.4 · EMCON / Modo Pasivo</h4><p class="muted">Apaga emisiones: los misiles guiados <strong>pierden el lock</strong> y siguen recto. Agregado del prototipo: <strong>apaga tu propio radar</strong> (quedás ciego, solo brújula). <span class="badge b-val">+ Surprise Strike</span></p></div>
+    <div class="card"><span class="badge b-done">Parcial</span><h4>4.5 · Exocet Precision Strike</h4><p class="muted">Lock-on de un buque elegido + lanzamiento dirigido. Primar el seeker (4s Zero-Alt) → ghost the picket (EMCON) → launch window en la Red Zone. Stock limitado; el posicionamiento es la decisión.</p></div>
+    <div class="card"><span class="badge b-done">Implementado</span><h4>4.6 · Radar / Brújula / Waypoint</h4><p class="muted">Minimapa norte-arriba con blips, anillo de alcance, flecha de rumbo. Brújula (N/E/S/O) + marcador de waypoint con distancia. Se apaga en EMCON; la brújula sigue.</p></div>
+    <div class="card"><span class="badge b-done">Implementado</span><h4>4.7 · AA enemigo &amp; posicionamiento 360°</h4><p class="muted">Los buques baten desde su posición con una envolvente circular visible. Rodear, usar el ángulo muerto, o bajar/EMCON para salir de su radar. Posicionamiento espacial real.</p></div>
+    <div class="card"><span class="badge b-todo">A implementar</span><h4>4.8 · Fuel &amp; reabastecimiento en vuelo</h4><p class="muted">Fuel como recurso (1.5× en Zero-Alt). En misiones largas, acoplar a un KC-130 con un minijuego de precisión. Falla = perdés tiempo/fuel.</p></div>
+  </div>
+</section>
+
+<!-- AVIONES -->
+<section id="aviones">
+  <div class="kicker">05 · Vehículos</div>
+  <h2><span class="num">05</span>Sistema de Aviones</h2>
+  <p class="lead">Decisión: <strong>cada avión se siente distinto</strong> — manejo propio, no solo cosmético. Cuatro perfiles de pilotaje, uno por fantasía histórica.</p>
+  <div class="grid g2">
+    <div class="card"><h4>A-4 Skyhawk (B/Q)</h4><div class="role" style="font-family:var(--mono);font-size:11px;color:var(--orange);text-transform:uppercase">Equilibrado · cañón 20mm + bombas · M1, M5</div>
+      <div class="stat"><span class="lab">Vel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Fuel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Casco</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Carga</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
+    </div>
+    <div class="card"><h4>Super Étendard</h4><div style="font-family:var(--mono);font-size:11px;color:var(--orange);text-transform:uppercase">Strike rápido · cañón + 1 Exocet · M2, M6</div>
+      <div class="stat"><span class="lab">Vel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></div>
+      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Fuel</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Casco</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Carga</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+    </div>
+    <div class="card"><h4>Aermacchi MB-339A</h4><div style="font-family:var(--mono);font-size:11px;color:var(--orange);text-transform:uppercase">Jet ligero ágil · cañón 30mm + cohetes · M3</div>
+      <div class="stat"><span class="lab">Vel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
+      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></div>
+      <div class="stat"><span class="lab">Fuel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Casco</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Carga</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
+    </div>
+    <div class="card"><h4>IA-58 Pucará</h4><div style="font-family:var(--mono);font-size:11px;color:var(--orange);text-transform:uppercase">Ataque a tierra · 2 cañones + cohetes/napalm · M4</div>
+      <div class="stat"><span class="lab">Vel</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
+      <div class="stat"><span class="lab">Fuel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
+      <div class="stat"><span class="lab">Casco</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></div>
+      <div class="stat"><span class="lab">Carga</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
+    </div>
+  </div>
+  <p class="muted" style="margin-top:14px">El <strong>MB-339</strong> es la «navaja»: ágil y frágil, premia volar limpio y evadir — la fantasía pura de la pasada solitaria de Crippa. Desbloqueables futuros vía Sunken Cash: variantes A-4, Mirage III / Dagger.</p>
+</section>
+
+<!-- HUD -->
+<section id="hud">
+  <div class="kicker">06 · Interfaz</div>
+  <h2><span class="num">06</span>HUD &amp; Controles</h2>
+  <div class="grid g2">
+    <div class="card"><h4>HUD</h4><ul class="muted" style="margin:0;padding-left:18px">
+      <li>Altímetro rasante (proximidad al agua, alarma <span style="color:var(--danger)">¡SUBÍ!</span>)</li>
+      <li>Barra de radar/firma (sube con altitud; roja = riesgo de lock)</li>
+      <li>Barra de fuel <span class="badge b-todo">a implementar</span></li>
+      <li>Radar / brújula / waypoint (inferior derecha)</li>
+      <li>Estado: ALTITUD %, VEL, HP, stock Exocet, lock, buques</li>
+      <li>EMCON: todo el HUD a verde fósforo atenuado</li>
+    </ul></div>
+    <div class="card"><h4>Controles (prototipo · teclado)</h4>
+      <div class="keys">
+        <span class="key"><b>A/D</b> ←→ virar</span>
+        <span class="key"><b>W/S</b> ↑↓ acelerador</span>
+        <span class="key"><b>E</b> subir</span>
+        <span class="key"><b>Q</b> bajar</span>
+        <span class="key"><b>Espacio</b> cañón</span>
+        <span class="key"><b>F</b> EMCON</span>
+        <span class="key"><b>Tab</b> lock</span>
+        <span class="key"><b>R</b> Exocet</span>
+      </div>
+      <p class="muted" style="margin-top:12px"><strong>Mobile (objetivo):</strong> joystick/drag de dirección, gesto vertical de altitud, botones disparo / EMCON / Exocet. Sin saturar la pantalla táctil.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CAMPANA -->
+<section id="campana">
+  <div class="kicker">07 · Contenido</div>
+  <h2><span class="num">07</span>Campaña — 6 Misiones</h2>
+  <p class="lead">Orden histórico-narrativo. Curva de variedad: <strong>enseñar → sigilo → evasión (lobo solitario) → tierra → maestría → clímax.</strong> Cada misión = un avión, un piloto histórico real y un verbo de juego distinto.</p>
+
+  <div class="mcard"><div class="mno">1</div><div class="mbody">
+    <h4>Bombardeo del 1 de Mayo — Estrecho de San Carlos</h4><div class="role">Tutorial · Vertical Slice</div>
+    <div class="meta"><span><b>Avión:</b> A-4 Skyhawk</span><span><b>Piloto:</b> Pablo Carballo</span><span><b>1 May 1982</b></span></div>
+    <ul><li>Atacar fragatas a ras de agua: enseña el triángulo central sin sistemas nuevos.</li><li><strong>El primer entregable jugable.</strong></li></ul>
+  </div></div>
+
+  <div class="mcard"><div class="mno">2</div><div class="mbody">
+    <h4>Hundimiento del HMS Sheffield</h4><div class="role">Pilar de sigilo</div>
+    <div class="meta"><span><b>Avión:</b> Super Étendard</span><span><b>Piloto:</b> Augusto Bedacarratz</span><span><b>4 May 1982</b></span></div>
+    <ul><li>Reabastecer en vuelo (minijuego) → aproximación en EMCON → Exocet justo antes de que se activen los Sea Dart.</li><li><strong>Agrega:</strong> refuel, primado del seeker, showcase EMCON+Exocet.</li></ul>
+  </div></div>
+
+  <div class="mcard"><div class="mno">3</div><div class="mbody">
+    <h4>El Halcón Solitario de San Carlos — Crippa vs HMS Argonaut</h4><div class="role">Lobo solitario · evasión pura</div>
+    <div class="meta"><span><b>Avión:</b> Aermacchi MB-339A</span><span><b>Piloto:</b> Owen Crippa</span><span><b>21 May 1982</b></span></div>
+    <ul><li><strong>Solo, sin escolta y sin EMCON.</strong> Recon (revelás la flota) → pasada audaz al Argonaut con cañón + cohetes, evadiendo Sea Cat / Sea Wolf en pleno vuelo.</li><li><strong>Agrega:</strong> misiles enemigos evasibles a corta distancia + fase de recon. <em>Cruz al Heroico Valor en Combate.</em></li></ul>
+  </div></div>
+
+  <div class="mcard"><div class="mno">4</div><div class="mbody">
+    <h4>El Día de los Pucará — Pradera del Ganso (Goose Green)</h4><div class="role">Cambio de ritmo · NIVEL TERRESTRE COMPLETO</div>
+    <div class="meta"><span><b>Avión:</b> IA-58 Pucará</span><span><b>28-29 May 1982</b></span><span class="badge b-new">hito de arte</span></div>
+    <ul><li>Ametrallar tropas, blindados y helicópteros; evadir MANPADS Blowpipe. «Rasante» pasa a ser <strong>nap-of-the-earth</strong> (terreno); el crash = chocar el suelo.</li><li><strong>Agrega:</strong> set de arte terrestre, blancos de tierra, MANPADS IR, manejo del Pucará.</li></ul>
+  </div></div>
+
+  <div class="mcard"><div class="mno">5</div><div class="mbody">
+    <h4>Bombardeo a Sir Galahad y Sir Tristram — Bahía Agradable</h4><div class="role">Test de maestría</div>
+    <div class="meta"><span><b>Avión:</b> A-4B Skyhawk (Grupo 5)</span><span><b>8 Jun 1982</b></span></div>
+    <ul><li>Convoy de transporte escoltado por fragatas Type 21. <strong>Priorizar:</strong> neutralizar escoltas antes de hundir los transportes.</li><li><strong>Agrega:</strong> lógica de objetivos por prioridad + UI de objetivos.</li></ul>
+  </div></div>
+
+  <div class="mcard"><div class="mno">6</div><div class="mbody">
+    <h4>El Raid al HMS Invincible</h4><div class="role">Clímax extra · honra el PDF</div>
+    <div class="meta"><span><b>Avión:</b> Super Étendard</span><span><b>Piloto:</b> Alberto Curilovic</span><span><b>base: 25 May 1982</b></span></div>
+    <ul><li>Penetrar el piquete de máxima densidad (Type 42 superpuestos) en EMCON, primar el seeker bajo presión, llegar a la Red Zone y lanzar el Exocet al portaaviones.</li><li><strong>El gran final.</strong> Medalla «Damaged Goal».</li></ul>
+  </div></div>
+</section>
+
+<!-- PILOTOS -->
+<section id="pilotos">
+  <div class="kicker">08 · Personajes</div>
+  <h2><span class="num">08</span>Pilotos Jugables</h2>
+  <p class="lead">Pilotos históricos reales (del GDD madre). Sus habilidades modulan el triángulo central — optimizan EMCON, Overdrive o el lock.</p>
+  <div class="grid g3">
+    <div class="card"><h4>Mateo «El Halcón» Rossi</h4><div class="muted" style="font-size:12px">Striker agresivo de baja cota</div><p class="muted"><em>Screaming Turbine</em> · <em>Static Burst</em> (400% de daño al primer disparo tras Radar Silence).</p></div>
+    <div class="card"><h4>Pablo Carballo</h4><div class="muted" style="font-size:12px">Alto riesgo / alta evasión</div><p class="muted"><em>Defensive Evasion</em> · <em>Iron Fuselage</em> (reducción de daño al bajar de integridad). <span class="badge b-new">M1</span></p></div>
+    <div class="card"><h4>Augusto Bedacarratz</h4><div class="muted" style="font-size:12px">Maestro del Exocet</div><p class="muted"><em>Seeker Optimization</em> · <em>Ghost Lock</em> (mantiene lock en EMCON). <span class="badge b-new">M2</span></p></div>
+    <div class="card"><h4>Alberto Curilovic</h4><div class="muted" style="font-size:12px">Sigilo / golpe de precisión</div><p class="muted"><em>Phantom Emissions</em> · <em>Silent Strike</em> (hasta 600% si golpeás a 3s de salir de EMCON). <span class="badge b-new">M6</span></p></div>
+    <div class="card"><h4>Owen Crippa</h4><div class="muted" style="font-size:12px">Striker de alto riesgo · lobo solitario</div><p class="muted"><em>Low Wall Overdrive</em> · reflejo San Carlos (ráfaga de velocidad esquivando). <span class="badge b-new">M3</span></p></div>
+  </div>
+</section>
+
+<!-- ARTE -->
+<section id="arte">
+  <div class="kicker">09 · Dirección visual</div>
+  <h2><span class="num">09</span>El Mundo / Arte</h2>
+  <p class="lead"><strong>Cold Steel Pixel Realism:</strong> pixel art 16-bit de alta densidad, siluetas nítidas, gradientes dithered, animación fluida de partes mecánicas y agua. Guerra industrial fría contra el oscuro Atlántico turbulento.</p>
+  <h3>Paleta Atlántico Frígido</h3>
+  <div class="swatches">
+    <div class="sw" style="background:#070f18">#070f18 deep</div>
+    <div class="sw" style="background:#0f2336">#0f2336 sea</div>
+    <div class="sw" style="background:#2b3b4d">#2b3b4d steel</div>
+    <div class="sw" style="background:#d4e8f4;color:#0a1622;text-shadow:none">#d4e8f4 ice</div>
+    <div class="sw" style="background:#54f08a;color:#06120a;text-shadow:none">#54f08a fósforo</div>
+    <div class="sw" style="background:#ff7a1a;color:#1a0c00;text-shadow:none">#ff7a1a glow</div>
+  </div>
+  <p class="muted">Principios: contraste de materiales (avión mate vs mar reflectante); FX modernos (explosiones, pulsos de radar) sobre grilla retro; <strong>profundidad por parallax + sombras escaladas = altitud</strong>; niebla de mar / «sea smoke» que tapa parte de la pantalla y premia el vuelo bajo memorizado.</p>
+  <p class="muted"><em>El prototipo usa placeholders procedurales con esta paleta; el arte final los reemplaza.</em></p>
+</section>
+
+<!-- META -->
+<section id="meta">
+  <div class="kicker">10 · Progresión</div>
+  <h2><span class="num">10</span>Meta-juego</h2>
+  <div class="grid g3">
+    <div class="card"><h4>Sunken Cash</h4><p class="muted">Moneda que se gana por kills/objetivos. Se cobra al exfiltrar con éxito.</p></div>
+    <div class="card"><h4>Tienda / Upgrades</h4><p class="muted">Mejoras de avión (fuel, blindaje, armas, ECM) y desbloqueo de nuevos aviones.</p></div>
+    <div class="card"><h4>Pilotos &amp; habilidades</h4><p class="muted">Elegís piloto; su habilidad modula el triángulo central. Distintos estilos de juego.</p></div>
+  </div>
+</section>
+
+<!-- ROADMAP -->
+<section id="roadmap">
+  <div class="kicker">11 · Plan</div>
+  <h2><span class="num">11</span>Roadmap de Producción</h2>
+  <div class="road">
+    <div class="phase done"><div class="pt">Fase 0 · Prototipo B<span class="badge b-done">✓ hecho</span></div><p class="muted">Perspectiva + core motriz: vuelo de avión, altitud por sombra/escala, Zero-Alt + crash, EMCON, Exocet, AA 360°, radar/brújula.</p></div>
+    <div class="phase"><div class="pt">Fase 1 · Vertical slice = M1 jugable<span class="badge b-new">próximo</span></div><p class="muted">Completar el triángulo: sumar <strong>fuel (1.5× Zero-Alt)</strong> + <strong>Wave Skimmer Overdrive</strong> sobre el core.</p></div>
+    <div class="phase"><div class="pt">Fase 2 · Sistemas de meta</div><p class="muted">Sunken Cash, upgrades, selección de piloto/avión.</p></div>
+    <div class="phase"><div class="pt">Fase 3 · M2 + M6 (sigilo / Exocet)</div><p class="muted">Refuel, primado del seeker, Surprise Strike.</p></div>
+    <div class="phase"><div class="pt">Fase 4 · M3 + M5</div><p class="muted">Lobo solitario (MB-339, recon, misiles evasibles) + prioridad de objetivos.</p></div>
+    <div class="phase"><div class="pt">Fase 5 · M4 nivel terrestre</div><p class="muted">Goose Green completo — hito de arte/sistemas propio.</p></div>
+    <div class="phase"><div class="pt">Fase 6 · Pulido</div><p class="muted">Arte final, audio, mobile, balance.</p></div>
+  </div>
+  <div class="callout" style="margin-top:22px"><h4>Tecnología · ya en código</h4><p class="muted"><strong>Godot 4.6</strong> (GL Compatibility, perfil mobile) · GDScript. Escena <code>scenes/MainB.tscn</code>. Scripts: <code>iso_main</code> (mundo/cámara/HUD), <code>iso_player</code> (vuelo+altitud+EMCON+Exocet), <code>iso_ship</code> (AA 360°), <code>iso_projectile</code>, <code>iso_water</code>, <code>iso_radar_hud</code>, <code>iso_layout</code> (tunables).</p></div>
+  <h3>Decisiones abiertas <span class="badge b-val">a validar</span></h3>
+  <table class="tbl">
+    <tr><th>#</th><th>Decisión</th></tr>
+    <tr><td class="hl">1</td><td>Curva de fuel: consumo, capacidad por avión, si el crash también penaliza fuel.</td></tr>
+    <tr><td class="hl">2</td><td>Wave Skimmer Overdrive: ¿entra en Fase 1 (recomendado)? Parámetros del premio.</td></tr>
+    <tr><td class="hl">3</td><td>Surprise Strike (bonus al salir de EMCON): ¿entra? ¿cuánto?</td></tr>
+    <tr><td class="hl">4</td><td>Fidelidad histórica vs licencia (ej. fecha de San Carlos en M1): tono general.</td></tr>
+    <tr><td class="hl">5</td><td>Reabastecimiento en vuelo: ¿minijuego dedicado o abstracción simple?</td></tr>
+  </table>
+</section>
+
+<!-- HISTORICO -->
+<section id="historico" style="border-bottom:none">
+  <div class="kicker">12 · Apéndice</div>
+  <h2><span class="num">12</span>Fidelidad Histórica</h2>
+  <p class="lead">Hechos reales que anclan cada misión (para narrativa y cartelería).</p>
+  <table class="tbl">
+    <tr><th>Fecha</th><th>Misión</th><th>Hecho</th></tr>
+    <tr><td class="hl">1 May 1982</td><td>M1</td><td>Primeros combates aéreos sobre Malvinas.</td></tr>
+    <tr><td class="hl">4 May 1982</td><td>M2</td><td>Bedacarratz y Mayora (Super Étendard) hunden el <strong>HMS Sheffield</strong> con Exocet.</td></tr>
+    <tr><td class="hl">21 May 1982</td><td>M3</td><td><strong>Owen Crippa</strong> (MB-339A) ataca solo a la flota anfibia en San Carlos y daña la fragata <strong>HMS Argonaut</strong>. Cruz al Heroico Valor en Combate.</td></tr>
+    <tr><td class="hl">28-29 May 1982</td><td>M4</td><td>Batalla de <strong>Pradera del Ganso (Goose Green)</strong>; Pucará en acción.</td></tr>
+    <tr><td class="hl">25 May 1982</td><td>base M6</td><td><strong>Curilovic</strong> y Barraza lanzan Exocet (Atlantic Conveyor); base del raid al Invincible.</td></tr>
+    <tr><td class="hl">8 Jun 1982</td><td>M5</td><td>Skyhawk del Grupo 5 atacan <strong>Sir Galahad / Sir Tristram</strong> en Bahía Agradable.</td></tr>
+  </table>
+</section>
+
+</div>
+
+<footer><div class="wrap">
+  <span><b>ALTITUD CERO</b> · Game Design Document v1.0 · documento canónico</span>
+  <span>Engine: <b>Godot 4.6</b> · GDScript · Mobile + Desktop · 2026</span>
+</div></footer>
+
+<script>
+  // scroll progress bar
+  var prog=document.getElementById('prog');
+  function onScroll(){
+    var h=document.documentElement, st=h.scrollTop||document.body.scrollTop;
+    var sh=(h.scrollHeight-h.clientHeight)||1;
+    prog.style.width=(st/sh*100)+'%';
+  }
+  document.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+  // active nav link via IntersectionObserver
+  var links=[].slice.call(document.querySelectorAll('nav a'));
+  var map={}; links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(l){l.classList.remove('on');});
+        var a=map[e.target.id]; if(a)a.classList.add('on');
+      }
+    });
+  },{rootMargin:'-45% 0px -50% 0px'});
+  document.querySelectorAll('section[id]').forEach(function(s){obs.observe(s);});
+</script>
+</body>
+</html>

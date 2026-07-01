@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="CombatTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/combat_tuning.gd" id="1_ct"]
+
+[resource]
+script = ExtResource("1_ct")
+firma_umbral = 0.05
+detect_alt_m = 40.0
+ship_hp = 5.0
+aa_range = 90.0
+fire_interval = 1.7
+cannon_cd = 0.16
+cannon_speed = 120.0
+cannon_damage = 1.0
+aa_speed = 56.0
+aa_turn = 2.6
+aa_damage = 1.0
+lock_range = 460.0
+bomb_gravity = 26.0
+bomb_damage = 4.0
+exocet_stock = 3
+exocet_ignite = 0.45
+exocet_cruise = 80.0
+exocet_turn = 2.6
+exocet_damage = 6.0
+hit_radius = 12.0
+proj_life = 9.0
+player_hp = 4

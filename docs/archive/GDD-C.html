@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Altitud Cero — GDD (Full 3D)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sea-deep:#060d16; --sea:#0b1826; --slate:#11202f; --steel:#1a3044;
+    --line:#23405c; --line-soft:#18293b;
+    --phosphor:#54f08a; --phosphor-dim:#2c9457; --orange:#ff7a1a; --ice:#d6eaf6;
+    --text:#bdd0de; --muted:#7790a4; --danger:#ff5d5d; --gold:#ffce4d; --cyan:#5ff0e6;
+    --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+    --head:"Oswald",sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth; scroll-padding-top:60px}
+  body{margin:0; font-family:var(--body); color:var(--text); line-height:1.62;
+    background:
+      radial-gradient(1200px 620px at 72% -8%, rgba(84,240,138,.07), transparent 60%),
+      radial-gradient(900px 520px at 8% 8%, rgba(255,122,26,.06), transparent 55%),
+      linear-gradient(180deg,var(--sea-deep),var(--sea) 42%,var(--sea-deep));
+    background-attachment:fixed;}
+  body::before{content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.34;
+    background-image:linear-gradient(rgba(35,64,92,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(35,64,92,.16) 1px,transparent 1px);
+    background-size:44px 44px; mask-image:radial-gradient(circle at 50% 28%,#000,transparent 88%);}
+  .wrap{position:relative; z-index:1; max-width:1080px; margin:0 auto; padding:0 22px}
+  #prog{position:fixed; top:0; left:0; height:3px; width:0; z-index:60; background:linear-gradient(90deg,var(--phosphor),var(--orange)); box-shadow:0 0 12px var(--phosphor)}
+  nav{position:sticky; top:0; z-index:50; backdrop-filter:blur(9px); background:rgba(6,13,22,.84); border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex; align-items:center; gap:6px; height:52px; overflow-x:auto; scrollbar-width:none}
+  nav .wrap::-webkit-scrollbar{display:none}
+  nav .brand{font-family:var(--head); font-weight:700; letter-spacing:2px; color:var(--ice); text-transform:uppercase; white-space:nowrap; font-size:15px}
+  nav .brand b{color:var(--phosphor)}
+  nav a{color:var(--muted); text-decoration:none; font-size:12px; padding:6px 8px; border-radius:6px; white-space:nowrap; font-weight:500; letter-spacing:.3px; transition:.15s}
+  nav a:hover{color:var(--ice); background:rgba(84,240,138,.08)}
+  nav a.on{color:var(--phosphor); background:rgba(84,240,138,.10)}
+  nav .sep{flex:1}
+
+  header.hero{padding:70px 0 46px; border-bottom:1px solid var(--line); position:relative; overflow:hidden}
+  .hero .tag{font-family:var(--mono); color:var(--phosphor); font-size:12.5px; letter-spacing:3px; text-transform:uppercase}
+  .hero h1{font-family:var(--head); font-weight:700; font-size:clamp(48px,9.4vw,108px); line-height:.9; margin:10px 0 6px; letter-spacing:2px; color:var(--ice); text-transform:uppercase; text-shadow:0 0 40px rgba(84,240,138,.18)}
+  .hero h1 span{color:var(--phosphor)}
+  .hero .sub{font-family:var(--head); font-weight:400; font-size:clamp(15px,2.3vw,21px); color:var(--muted); letter-spacing:3px; text-transform:uppercase}
+  .hook{margin:28px 0 6px; border-left:3px solid var(--orange); padding:6px 0 6px 18px; font-style:italic; color:var(--ice); font-size:clamp(15px,2.2vw,19px); max-width:780px}
+  .metabar{display:flex; flex-wrap:wrap; gap:9px; margin-top:32px}
+  .metabar .chip{font-family:var(--mono); font-size:11.5px; color:var(--text); border:1px solid var(--line); background:rgba(17,32,47,.6); padding:7px 12px; border-radius:8px}
+  .metabar .chip b{color:var(--phosphor); font-weight:500}
+
+  section{padding:52px 0; border-bottom:1px solid var(--line-soft)}
+  .kicker{font-family:var(--mono); color:var(--orange); font-size:11.5px; letter-spacing:3px; text-transform:uppercase}
+  h2{font-family:var(--head); font-weight:600; font-size:clamp(26px,4.4vw,40px); margin:6px 0 4px; color:var(--ice); text-transform:uppercase; letter-spacing:1px}
+  h2 .num{color:var(--phosphor-dim); font-weight:400; margin-right:12px}
+  h3{font-family:var(--head); font-weight:600; font-size:19px; letter-spacing:.6px; color:var(--ice); text-transform:uppercase; margin:24px 0 8px}
+  p{margin:10px 0}
+  strong{color:var(--ice)}
+  .lead{font-size:16.5px; color:#d4e4f0}
+  .muted{color:var(--muted)}
+
+  .grid{display:grid; gap:15px}
+  .g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:780px){.g2,.g3{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,rgba(17,32,47,.8),rgba(11,24,38,.8)); border:1px solid var(--line); border-radius:12px; padding:17px; position:relative; transition:.18s}
+  .card:hover{border-color:var(--phosphor-dim); box-shadow:0 0 0 1px rgba(84,240,138,.12),0 14px 40px rgba(0,0,0,.4)}
+  .card h4{font-family:var(--head); text-transform:uppercase; letter-spacing:.6px; color:var(--ice); margin:0 0 8px; font-size:16.5px; font-weight:600}
+  .card.pillar h4{color:var(--phosphor)}
+  .card .ic{font-size:21px; margin-bottom:6px}
+
+  .badge{font-family:var(--mono); font-size:10px; letter-spacing:.5px; text-transform:uppercase; padding:3px 8px; border-radius:20px; border:1px solid; white-space:nowrap; display:inline-block}
+  .b-keep{color:var(--phosphor); border-color:var(--phosphor-dim); background:rgba(84,240,138,.08)}
+  .b-new{color:var(--orange); border-color:#7a3d12; background:rgba(255,122,26,.08)}
+  .b-val{color:var(--gold); border-color:#7a6420; background:rgba(255,206,77,.07)}
+  .b-done{color:var(--cyan); border-color:#1f6b66; background:rgba(95,240,230,.07)}
+
+  .tbl{width:100%; border-collapse:collapse; margin:14px 0; font-size:13.5px; overflow:hidden; border-radius:10px}
+  .tbl th{font-family:var(--head); text-transform:uppercase; letter-spacing:.7px; font-weight:600; text-align:left; padding:11px 12px; background:var(--steel); color:var(--ice); font-size:12.5px; border-bottom:1px solid var(--line)}
+  .tbl td{padding:10px 12px; border-bottom:1px solid var(--line-soft); vertical-align:top}
+  .tbl tr:nth-child(even) td{background:rgba(17,32,47,.45)}
+  .tbl .hl{color:var(--phosphor); font-weight:600}
+
+  .stat{display:flex; align-items:center; gap:8px; margin:3px 0; font-family:var(--mono); font-size:10.5px}
+  .stat .lab{width:52px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px}
+  .bars{display:flex; gap:3px}
+  .bars i{width:12px; height:9px; border-radius:2px; background:var(--line); display:inline-block}
+  .bars i.f{background:var(--phosphor); box-shadow:0 0 6px rgba(84,240,138,.5)}
+
+  .mcard{display:grid; grid-template-columns:60px 1fr; border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:13px 0; background:linear-gradient(180deg,rgba(17,32,47,.7),rgba(11,24,38,.7))}
+  .mcard .mno{background:linear-gradient(180deg,var(--steel),var(--slate)); display:flex; align-items:center; justify-content:center; font-family:var(--head); font-size:28px; font-weight:700; color:var(--phosphor); border-right:1px solid var(--line)}
+  .mcard .mbody{padding:15px 17px}
+  .mcard h4{font-family:var(--head); text-transform:uppercase; letter-spacing:.6px; color:var(--ice); margin:0 0 4px; font-size:17px; font-weight:600}
+  .mcard .role{font-family:var(--mono); font-size:10.5px; color:var(--orange); text-transform:uppercase; letter-spacing:1px}
+  .mcard .meta{display:flex; flex-wrap:wrap; gap:6px; margin:9px 0 0}
+  .mcard .meta span{font-family:var(--mono); font-size:10.5px; color:var(--text); border:1px solid var(--line); background:rgba(6,13,22,.5); padding:4px 9px; border-radius:6px}
+  .mcard .meta span b{color:var(--phosphor); font-weight:500}
+
+  .swatches{display:flex; flex-wrap:wrap; gap:10px; margin:12px 0}
+  .sw{width:104px; height:62px; border-radius:9px; border:1px solid var(--line); display:flex; align-items:flex-end; padding:6px; font-family:var(--mono); font-size:10px; color:#fff; text-shadow:0 1px 3px #000}
+
+  .road{position:relative; margin:18px 0 0; padding-left:26px}
+  .road::before{content:""; position:absolute; left:8px; top:6px; bottom:6px; width:2px; background:linear-gradient(180deg,var(--phosphor),var(--orange))}
+  .phase{position:relative; margin:0 0 15px; padding:2px 0 2px 4px}
+  .phase::before{content:""; position:absolute; left:-22px; top:6px; width:11px; height:11px; border-radius:50%; background:var(--sea); border:2px solid var(--phosphor)}
+  .phase.done::before{background:var(--phosphor); box-shadow:0 0 10px var(--phosphor)}
+  .phase .pt{font-family:var(--head); text-transform:uppercase; letter-spacing:.6px; color:var(--ice); font-size:15.5px}
+
+  .callout{border:1px solid var(--gold); border-left-width:4px; background:rgba(255,206,77,.06); border-radius:10px; padding:14px 16px; margin:14px 0}
+  .callout.green{border-color:var(--phosphor-dim); background:rgba(84,240,138,.06)}
+  .callout h4{margin:0 0 6px; font-family:var(--head); text-transform:uppercase; letter-spacing:.6px; color:var(--ice)}
+
+  .hud-frame{position:relative; aspect-ratio:16/9; border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:16px 0;
+    background:linear-gradient(180deg,#243a4e 0%,#3a566b 46%,#22323f 54%,#16242f 100%);}
+  .hud-frame .sea-glow{position:absolute; left:0; right:0; top:46%; height:10%; background:linear-gradient(180deg,rgba(214,234,246,.25),transparent)}
+  .hud-frame .plane{position:absolute; left:50%; top:60%; width:9%; height:3%; transform:translate(-50%,-50%); background:linear-gradient(90deg,#cfe0d8,#9fb3a8); clip-path:polygon(100% 50%,30% 0,45% 50%,30% 100%); box-shadow:0 0 18px 4px rgba(255,122,26,.35)}
+  .hud-l{position:absolute; font-family:var(--mono); color:var(--phosphor)}
+  .gunsight{position:absolute; left:50%; top:50%; width:54px; height:54px; transform:translate(-50%,-50%); border:2px solid var(--phosphor); border-radius:50%; box-shadow:0 0 10px rgba(84,240,138,.4)}
+  .gunsight::before,.gunsight::after{content:""; position:absolute; background:var(--phosphor)}
+  .gunsight::before{left:50%; top:-9px; width:2px; height:9px; transform:translateX(-50%)}
+  .gunsight::after{left:50%; bottom:-9px; width:2px; height:9px; transform:translateX(-50%)}
+  .gs-dot{position:absolute; left:50%; top:50%; width:4px; height:4px; border-radius:50%; background:var(--phosphor); transform:translate(-50%,-50%)}
+  .panel-tl{left:3%; top:5%; font-size:12px}
+  .panel-tl .ttl{color:var(--phosphor); letter-spacing:1px}
+  .panel-tl .gauge{width:150px; height:11px; background:rgba(6,13,22,.5); border:1px solid var(--line); margin:4px 0; position:relative}
+  .panel-tl .gauge i{position:absolute; left:0; top:0; bottom:0; background:var(--phosphor)}
+  .panel-tl .gauge.amber i{background:var(--orange)}
+  .panel-tl .lab{position:absolute; left:158px; top:-2px; white-space:nowrap; color:var(--ice)}
+  .tgt{position:absolute; left:67%; top:38%; width:52px; height:52px; transform:translate(-50%,-50%)}
+  .tgt .cn{position:absolute; width:12px; height:12px; border-color:var(--orange); border-style:solid}
+  .tgt .c1{left:0;top:0;border-width:2px 0 0 2px} .tgt .c2{right:0;top:0;border-width:2px 2px 0 0}
+  .tgt .c3{left:0;bottom:0;border-width:0 0 2px 2px} .tgt .c4{right:0;bottom:0;border-width:0 2px 2px 0}
+  .tgt .lab{position:absolute; top:58px; left:-10px; white-space:nowrap; color:var(--orange); font-size:11px}
+  .radar{position:absolute; right:3.5%; bottom:6%; width:130px; height:130px; border-radius:50%; border:2px solid rgba(84,240,138,.5); background:rgba(2,18,9,.55)}
+  .radar .ring{position:absolute; left:50%; top:50%; width:50%; height:50%; transform:translate(-50%,-50%); border:1px solid rgba(84,240,138,.2); border-radius:50%}
+  .radar .blip{position:absolute; width:6px; height:6px; border-radius:50%; background:var(--danger)}
+  .radar .me{position:absolute; left:50%; top:50%; width:0;height:0; transform:translate(-50%,-50%); border-left:6px solid transparent; border-right:6px solid transparent; border-bottom:11px solid var(--cyan)}
+  .radar .nn{position:absolute; left:50%; top:4px; transform:translateX(-50%); color:rgba(84,240,138,.7); font-size:11px}
+  .adi{position:absolute; left:50%; bottom:5%; width:128px; height:128px; transform:translateX(-50%); border-radius:50%; overflow:hidden; border:2px solid rgba(84,240,138,.6); background:#0a1822}
+  .adi .horizon{position:absolute; left:-20%; right:-20%; top:50%; height:2px; background:var(--phosphor); transform:rotate(-12deg); box-shadow:0 0 6px var(--phosphor)}
+  .adi .wings{position:absolute; left:50%; top:50%; width:60px; height:2px; transform:translate(-50%,-50%); background:var(--gold)}
+  .adi .wings::before,.adi .wings::after{content:""; position:absolute; top:0; width:14px; height:2px; background:var(--gold)}
+  .adi .wings::before{left:-2px} .adi .wings::after{right:-2px}
+  .adi .dot{position:absolute; left:50%; top:50%; width:4px; height:4px; border-radius:50%; background:var(--gold); transform:translate(-50%,-50%)}
+  .hud-foot{position:absolute; left:3%; bottom:5%; font-family:var(--mono); font-size:11px; color:rgba(84,240,138,.7)}
+  .hud-cap{font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:6px}
+
+  footer{padding:38px 0 64px; color:var(--muted); font-size:12.5px}
+  footer .wrap{display:flex; flex-wrap:wrap; gap:16px; justify-content:space-between; align-items:center}
+  footer b{color:var(--phosphor)}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+
+<nav><div class="wrap">
+  <span class="brand">ALTITUD <b>CERO</b></span>
+  <span class="sep"></span>
+  <a href="#vision">Visión</a><a href="#loop">Loop</a><a href="#triangulo">Triángulo</a>
+  <a href="#perspectiva">Full 3D</a><a href="#mecanicas">Mecánicas</a><a href="#hud">HUD</a>
+  <a href="#aviones">Aviones</a><a href="#campana">Campaña</a><a href="#pilotos">Pilotos</a>
+  <a href="#arte">Arte</a><a href="#roadmap">Roadmap</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="tag">Game Design Document · Dirección Final · Full 3D</div>
+  <h1>ALTITUD <span>CERO</span></h1>
+  <div class="sub">Combate Aéreo Arcade · Malvinas 1982 · The Sea-Skimming Shadow</div>
+  <div class="hook">«El horizonte es una sentencia de muerte. Para sobrevivir al Goliat electrónico tenés que volverte un fantasma sobre el agua — donde lo único entre vos y el lock del misil es el rocío salado en tu parabrisas.»</div>
+  <div class="metabar">
+    <span class="chip"><b>Perspectiva:</b> Full 3D · cámara chase / 3·4</span>
+    <span class="chip"><b>Engine:</b> Godot 4.6 · Forward+</span>
+    <span class="chip"><b>Plataforma:</b> Desktop-first</span>
+    <span class="chip"><b>Referente:</b> After Burner (mejorado)</span>
+    <span class="chip"><b>Doc:</b> v2.2 · + estructura de misión</span>
+  </div>
+</div></header>
+
+<div class="wrap">
+
+<section id="vision">
+  <div class="kicker">01 · Fundamentos</div>
+  <h2><span class="num">01</span>Visión &amp; Pilares</h2>
+  <p class="lead"><strong>Altitud Cero</strong> es un juego de combate aéreo arcade en 3D, ambientado en la Guerra de Malvinas (1982). Pilotás cazas de la Fuerza Aérea y la Aviación Naval Argentina contra la Task Force británica, volando <strong>a ras del mar</strong> para esconderte de un enemigo tecnológicamente superior. La fantasía del After Burner — velocidad, maniobra, adrenalina — al servicio de una <strong>tensión táctica real</strong>.</p>
+  <div class="grid g2">
+    <div class="card pillar"><div class="ic">🎯</div><h4>La Tiranía del Horizonte</h4><p class="muted">El radar británico es un techo invisible y mortal. Subir te hace visible; el cielo es la muerte. La altura es la decisión más peligrosa del juego.</p></div>
+    <div class="card pillar"><div class="ic">⚙️</div><h4>David Industrial vs Goliat Electrónico</h4><p class="muted">Aviones analógicos y viejos contra máquinas digitales de última generación. La victoria se mide contra pantallas verdes que todo lo ven.</p></div>
+    <div class="card pillar"><div class="ic">📡</div><h4>El Protocolo Fantasma</h4><p class="muted">El silencio de emisiones (EMCON) vale tanto como la munición. El mundo premia al invisible: depredador silencioso, después violencia explosiva.</p></div>
+    <div class="card pillar"><div class="ic">🌊</div><h4>La Frontera Helada</h4><p class="muted">El Atlántico Sur es un antagonista activo: niebla de mar que esconde fortuna y presa, agua helada que espera el error del piloto.</p></div>
+  </div>
+</section>
+
+<section id="loop">
+  <div class="kicker">02 · Fantasía</div>
+  <h2><span class="num">02</span>El Core Loop</h2>
+  <div class="grid g2">
+    <div class="card"><span class="badge b-keep">1 · Infiltrar</span><p>Entrar en EMCON, rasante, fantasma en el radar enemigo.</p></div>
+    <div class="card"><span class="badge b-keep">2 · Balancear</span><p>Administrar el triángulo de tensión (agua ↔ fuel ↔ radar) mientras navegás hacia el objetivo.</p></div>
+    <div class="card"><span class="badge b-keep">3 · Golpear</span><p>Emerger, primar el seeker, lanzar Exocet / cañón / bombas, impacto.</p></div>
+    <div class="card"><span class="badge b-keep">4 · Exfiltrar &amp; Mejorar</span><p>Volver a base, cobrar <em>Sunken Cash</em>, desbloquear aviones, pilotos y habilidades.</p></div>
+  </div>
+</section>
+
+<section id="triangulo">
+  <div class="kicker">03 · Decisión madre</div>
+  <h2><span class="num">03</span>El Triángulo: Agua ↔ Fuel ↔ Radar</h2>
+  <p class="lead">Toda la tensión momento-a-momento sale de acá. <strong>Volar bajo te cuesta en dos monedas a la vez</strong> (te hundís y quemás fuel) a cambio de invisibilidad; volar alto te cuesta una tercera (te enciende en el radar — y te manda un Harrier).</p>
+  <table class="tbl">
+    <tr><th>Eje</th><th>Volar BAJO (rasante)</th><th>Volar ALTO</th></tr>
+    <tr><td class="hl">Agua · motriz</td><td>tocar el mar = <strong>impacto</strong></td><td>seguro</td></tr>
+    <tr><td class="hl">Fuel · recurso</td><td>consumo <strong>1.5×</strong></td><td>eficiente</td></tr>
+    <tr><td class="hl">Radar · sigilo</td><td>firma mínima = <strong>invisible</strong></td><td>la firma sube → <strong>lock + Sea Harrier</strong></td></tr>
+  </table>
+</section>
+
+<section id="perspectiva">
+  <div class="kicker">04 · Lo que define a C</div>
+  <h2><span class="num">04</span>La Perspectiva — Full 3D</h2>
+  <p class="lead">Mundo entero en 3D, cámara <strong>chase detrás del avión (estilo After Burner)</strong> conmutable con una vista <strong>3·4 táctica</strong>. La altitud deja de ser un truco: es el eje Y real, y <strong>la sombra sobre el mar la proyecta la luz</strong> — separada cuando volás alto, pegada al casco cuando rasás.</p>
+  <div class="grid g2">
+    <div class="card"><span class="badge b-done">Validado en prototipo</span><h4>Vuelo realista 6DOF</h4><p class="muted">Cabeceo + alabeo + viraje al bancar, gimbal-free. Podés hacer <strong>rulos</strong> y <strong>loops</strong> completos. Sin techo de altitud; altímetro en metros.</p></div>
+    <div class="card"><span class="badge b-done">Validado</span><h4>Sombra real sobre el agua</h4><p class="muted">Ayuda a leer la altura en el rasante (Acto 3): la proyecta el sol. Útil, ya no central — el peso lo lleva el ataque rasante.</p></div>
+    <div class="card"><span class="badge b-done">Validado</span><h4>Cámara chase «After Burner+»</h4><p class="muted">Detrás del avión, sigue el cabeceo, FOV que se abre con la velocidad, afterburner que ruge. La vista del combate rasante.</p></div>
+    <div class="card"><span class="badge b-done">Validado</span><h4>Cámara 3·4 táctica</h4><p class="muted">Panorámica tipo «mapa vivo». La vista del <strong>ingreso a gran altitud</strong>, el reabastecimiento, el recon y las cinemáticas de impacto (ver abajo).</p></div>
+  </div>
+
+  <h3>Estructura de misión · 3 actos</h3>
+  <p class="lead">Históricamente los ataques arrancaban <strong>a gran altitud</strong> (con tanqueros y recon de apoyo) y <strong>picaban al borde de las islas</strong> a vuelo rasante para el golpe naval. Eso le da a la <strong>cámara 3·4</strong> su rol: la vista del ingreso táctico.</p>
+  <div class="grid g3">
+    <div class="card"><span class="badge b-new">cámara 3·4</span><h4>Acto 1 · Ingreso alto</h4><p class="muted">Volás alto con el paquete (KC-130, recon, escolta de Mirages). Navegás, gestionás fuel + <strong>reabastecimiento en vuelo</strong>, ves el piquete en el radar. Pero alto = <strong>visible</strong>: el radar te pinta y los Harriers patrullan. ¿Cuándo te tirás?</p></div>
+    <div class="card"><span class="badge b-new">transición</span><h4>Acto 2 · La picada</h4><p class="muted">Al borde de las islas, picás de gran altitud a ras del agua. Transición cinemática <strong>3·4 → chase</strong>. El punto de no retorno, puro vértigo.</p></div>
+    <div class="card"><span class="badge b-keep">chase</span><h4>Acto 3 · Ataque rasante</h4><p class="muted">El core: sea-skimming, EMCON, evadís Harriers/SAM, lockeás y lanzás. Al pegar, <strong>payoff cinematográfico</strong> del impacto.</p></div>
+  </div>
+  <p class="muted" style="margin-top:10px">Otros usos del 3·4: <strong>reabastecimiento</strong> (alto), <strong>misiones de reconocimiento / diversión</strong> (sos el señuelo que atrae a los Harriers mientras otro paquete pega bajo), <strong>kill-cams</strong> del impacto y <strong>pausa táctica</strong> para leer el campo.</p>
+</section>
+
+<section id="mecanicas">
+  <div class="kicker">05 · Sistemas</div>
+  <h2><span class="num">05</span>Mecánicas</h2>
+  <div class="grid g2">
+    <div class="card"><span class="badge b-done">Validado</span><h4>EMCON / Modo Pasivo</h4><p class="muted">Apaga emisiones: los misiles guiados <strong>pierden el lock</strong>, tu radar se apaga (quedás ciego, solo brújula), el motor se atenúa, el HUD se pone verde fósforo. <span class="badge b-val">+ Surprise Strike</span></p></div>
+    <div class="card"><span class="badge b-done">Validado</span><h4>Exocet — 2 fases</h4><p class="muted">Sale del avión y <strong>cae como bomba</strong>; al rato <strong>enciende el motor</strong>, se propulsa y guía al buque dejando estela. Stock limitado; el ángulo de lanzamiento importa.</p></div>
+    <div class="card"><span class="badge b-done">Validado</span><h4>Bomba balística</h4><p class="muted">Cae con gravedad sobre los buques (misma física que la primera fase del Exocet). Tu velocidad y altura al soltarla importan.</p></div>
+    <div class="card"><span class="badge b-done">Validado</span><h4>Cañón &amp; AA 360°</h4><p class="muted">Cañón al frente (retículo). Los buques baten desde su posición con envolvente AA; rodealos, usá el ángulo muerto, o bajá/EMCON para salir de su radar.</p></div>
+    <div class="card"><span class="badge b-val">A implementar</span><h4>Fuel &amp; reabastecimiento</h4><p class="muted">Fuel como recurso (1.5× rasante). En el Acto 1 (gran altitud), acoplar a un KC-130 con un minijuego de precisión.</p></div>
+    <div class="card"><span class="badge b-val">A implementar</span><h4>Wave Skimmer Overdrive</h4><p class="muted">La recompensa del riesgo: mantener rasante N segundos → +velocidad y daño. Cierra el triángulo dándole premio al alto riesgo.</p></div>
+    <div class="card" style="border-color:#7a3d12"><span class="badge b-new">Nuevo · a implementar</span><h4>Amenaza aérea · Sea Harrier</h4><p class="muted">El <strong>depredador apex</strong> británico (de HMS Hermes / Invincible). Patrulla CAP; si te exponés (alto / sin EMCON / visible) el radar te <strong>vectorea un Harrier</strong> con AIM-9L. No se gana de frente: lo <strong>evadís con maniobras (rulos/loops) + vuelo bajo + EMCON</strong>. Sobrevivir es la victoria — y le da propósito al modelo de vuelo 6DOF.</p></div>
+    <div class="card" style="border-color:#7a3d12"><span class="badge b-new">Nuevo · a implementar</span><h4>Reconocimiento / Diversión (3·4)</h4><p class="muted">Un tipo de misión a gran altitud donde la <strong>vista 3·4 es protagonista</strong>: hacés recon de la flota, o actuás de <strong>señuelo</strong> (Escuadrón Fénix) atrayendo a los Sea Harriers para que otro paquete pegue rasante. Acá el radar se invierte: <strong>ser visto es el objetivo</strong>.</p></div>
+  </div>
+</section>
+
+<section id="hud">
+  <div class="kicker">06 · Interfaz · Mockup</div>
+  <h2><span class="num">06</span>HUD de Combate</h2>
+  <p class="lead">Mockup de la HUD en vuelo (cámara chase). Verde fósforo sobre el Atlántico, instrumentación de caza: retículo de puntería, marcadores de objetivo proyectados, radar/brújula, horizonte artificial y gauges de altitud/velocidad/firma.</p>
+  <div class="hud-frame">
+    <div class="sea-glow"></div>
+    <div class="plane"></div>
+    <div class="gunsight"></div><div class="gs-dot"></div>
+    <div class="hud-l panel-tl">
+      <div class="ttl">ALTITUD CERO</div>
+      <div class="gauge"><i style="width:60%"></i><span class="lab">ALT 142 m</span></div>
+      <div class="gauge"><i style="width:72%"></i><span class="lab">VEL 184</span></div>
+      <div class="gauge amber"><i style="width:48%"></i><span class="lab">FIRMA 48%</span></div>
+      <div style="margin-top:6px; color:var(--cyan)">EXOCET ×3 · EMCON off</div>
+    </div>
+    <div class="tgt"><span class="cn c1"></span><span class="cn c2"></span><span class="cn c3"></span><span class="cn c4"></span><span class="lab">LOCK ✓ · 820 m</span></div>
+    <div class="radar"><span class="nn">N</span><span class="ring"></span><span class="me"></span><span class="blip" style="right:24%;top:30%"></span><span class="blip" style="left:30%;top:40%"></span></div>
+    <div class="adi"><span class="horizon"></span><span class="wings"></span><span class="dot"></span></div>
+    <div class="hud-foot">[W/S] cabeceo · [A/D] roll · [E/Q] acel · [Espacio] cañón · [B] bomba · [F] EMCON · [R] Exocet</div>
+  </div>
+  <div class="hud-cap">Mockup de dirección · placeholders de cielo/mar (el render real es Godot Forward+). Listo para iterar layout, jerarquía y color.</div>
+</section>
+
+<section id="aviones">
+  <div class="kicker">07 · Vehículos</div>
+  <h2><span class="num">07</span>Aviones</h2>
+  <p class="lead"><strong>Cada avión se siente distinto</strong> — manejo propio, no solo cosmético. Cuatro perfiles, uno por fantasía histórica. + apoyo (KC-130, Learjet Fénix recon).</p>
+  <div class="grid g2">
+    <div class="card"><h4>A-4 Skyhawk</h4><div class="role" style="font-family:var(--mono);font-size:10.5px;color:var(--orange);text-transform:uppercase">Equilibrado · cañón + bombas</div>
+      <div class="stat"><span class="lab">Vel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Casco</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Carga</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div></div>
+    <div class="card"><h4>Super Étendard</h4><div style="font-family:var(--mono);font-size:10.5px;color:var(--orange);text-transform:uppercase">Strike rápido · 1 Exocet</div>
+      <div class="stat"><span class="lab">Vel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></div>
+      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Casco</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Carga</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div></div>
+    <div class="card"><h4>Aermacchi MB-339A</h4><div style="font-family:var(--mono);font-size:10.5px;color:var(--orange);text-transform:uppercase">Jet ligero ágil · cohetes</div>
+      <div class="stat"><span class="lab">Vel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
+      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></div>
+      <div class="stat"><span class="lab">Casco</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Carga</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div></div>
+    <div class="card"><h4>IA-58 Pucará</h4><div style="font-family:var(--mono);font-size:10.5px;color:var(--orange);text-transform:uppercase">Ataque a tierra · cañones</div>
+      <div class="stat"><span class="lab">Vel</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
+      <div class="stat"><span class="lab">Casco</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></div>
+      <div class="stat"><span class="lab">Carga</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div></div>
+  </div>
+</section>
+
+<section id="campana">
+  <div class="kicker">08 · Contenido</div>
+  <h2><span class="num">08</span>Campaña — 6 Misiones</h2>
+  <p class="lead">Orden histórico. Curva: <strong>enseñar → sigilo → lobo solitario → tierra → maestría → clímax.</strong> Cada misión = un avión, un piloto histórico real y un verbo de juego distinto. Las navales siguen la estructura en 3 actos.</p>
+  <div class="mcard"><div class="mno">1</div><div class="mbody"><h4>Bombardeo del 1 de Mayo — San Carlos</h4><div class="role">Tutorial · Vertical Slice</div><div class="meta"><span><b>A-4 Skyhawk</b></span><span>Pablo Carballo</span><span>1 May 1982</span></div></div></div>
+  <div class="mcard"><div class="mno">2</div><div class="mbody"><h4>Hundimiento del HMS Sheffield</h4><div class="role">Pilar de sigilo · Exocet</div><div class="meta"><span><b>Super Étendard</b></span><span>Bedacarratz</span><span>4 May 1982</span></div></div></div>
+  <div class="mcard"><div class="mno">3</div><div class="mbody"><h4>El Halcón Solitario — Crippa vs HMS Argonaut</h4><div class="role">Lobo solitario · evasión pura</div><div class="meta"><span><b>Aermacchi MB-339A</b></span><span>Owen Crippa</span><span>21 May 1982</span></div></div></div>
+  <div class="mcard"><div class="mno">4</div><div class="mbody"><h4>El Día de los Pucará — Goose Green</h4><div class="role">NIVEL TERRESTRE COMPLETO</div><div class="meta"><span><b>IA-58 Pucará</b></span><span>28 May 1982</span><span class="badge b-new">hito de arte</span></div></div></div>
+  <div class="mcard"><div class="mno">5</div><div class="mbody"><h4>Sir Galahad y Sir Tristram — Bahía Agradable</h4><div class="role">Test de maestría · prioridad de blancos</div><div class="meta"><span><b>A-4B Skyhawk</b></span><span>Grupo 5</span><span>8 Jun 1982</span></div></div></div>
+  <div class="mcard"><div class="mno">6</div><div class="mbody"><h4>El Raid al HMS Invincible</h4><div class="role">Clímax · gauntlet de Sea Harriers</div><div class="meta"><span><b>Super Étendard</b></span><span>Curilovic</span><span>medalla «Damaged Goal»</span></div></div></div>
+</section>
+
+<section id="pilotos">
+  <div class="kicker">09 · Personajes</div>
+  <h2><span class="num">09</span>Pilotos Jugables</h2>
+  <p class="lead">Pilotos históricos reales. Sus habilidades modulan el triángulo central — optimizan EMCON, Overdrive o el lock.</p>
+  <div class="grid g3">
+    <div class="card"><h4>Pablo Carballo</h4><div class="muted" style="font-size:12px">Alto riesgo / evasión</div><p class="muted"><em>Iron Fuselage</em> · M1</p></div>
+    <div class="card"><h4>Bedacarratz</h4><div class="muted" style="font-size:12px">Maestro del Exocet</div><p class="muted"><em>Seeker Optimization · Ghost Lock</em> · M2</p></div>
+    <div class="card"><h4>Owen Crippa</h4><div class="muted" style="font-size:12px">Lobo solitario</div><p class="muted"><em>Low Wall Overdrive</em> · M3</p></div>
+    <div class="card"><h4>Curilovic</h4><div class="muted" style="font-size:12px">Sigilo / precisión</div><p class="muted"><em>Phantom Emissions · Silent Strike</em> · M6</p></div>
+    <div class="card"><h4>Mateo «El Halcón» Rossi</h4><div class="muted" style="font-size:12px">Striker de baja cota</div><p class="muted"><em>Screaming Turbine · Static Burst</em></p></div>
+  </div>
+</section>
+
+<section id="arte">
+  <div class="kicker">10 · Dirección visual</div>
+  <h2><span class="num">10</span>Dirección de Arte</h2>
+  <p class="lead"><strong>«Cold Steel» en 3D estilizado:</strong> low-poly limpio con materiales mate, paleta Atlántico frío, contraste de la UI verde fósforo y el glow naranja del motor. Opcional: un post-proceso retro sutil para conservar identidad sin caer en lo genérico.</p>
+  <h3>Paleta</h3>
+  <div class="swatches">
+    <div class="sw" style="background:#060d16">#060d16 deep</div>
+    <div class="sw" style="background:#0f2336">#0f2336 sea</div>
+    <div class="sw" style="background:#2b3b4d">#2b3b4d steel</div>
+    <div class="sw" style="background:#d6eaf6;color:#0a1622;text-shadow:none">#d6eaf6 ice</div>
+    <div class="sw" style="background:#54f08a;color:#06120a;text-shadow:none">#54f08a fósforo</div>
+    <div class="sw" style="background:#ff7a1a;color:#1a0c00;text-shadow:none">#ff7a1a glow</div>
+  </div>
+  <div class="callout"><h4>Moodboard · referencias reales</h4><p class="muted">El moodboard con 35 fotos reales (Atlántico, flota Type 42/21/Invincible, Sea Harrier, Exocet, KC-130, tierra) vive en <code>docs/moodboard/</code> del repo. Se sigue sumando por bloques: propio / arsenal / flota / amenaza aérea / tierra.</p></div>
+</section>
+
+<section id="roadmap">
+  <div class="kicker">11 · Plan</div>
+  <h2><span class="num">11</span>Roadmap de Producción</h2>
+  <div class="road">
+    <div class="phase done"><div class="pt">Fase 0 · Prototipos (A/B/C)<span class="badge b-keep" style="margin-left:8px">✓ hecho</span></div><p class="muted">Tres perspectivas validadas. <strong>C (full 3D) elegido</strong> como dirección final.</p></div>
+    <div class="phase"><div class="pt">Fase 1 · Proyecto nuevo + GDD-C<span class="badge b-new" style="margin-left:8px">próximo</span></div><p class="muted">Godot 4.6 Forward+, estructura, input teclado/gamepad, autoload de game state. Este documento.</p></div>
+    <div class="phase"><div class="pt">Fase 2 · Vertical slice = Misión 1</div><p class="muted">Core de C portado + <strong>fuel + Wave Skimmer Overdrive</strong> + estructura en 3 actos. El «fun core» jugable: San Carlos.</p></div>
+    <div class="phase"><div class="pt">Fase 3 · Sigilo / Exocet + Sea Harriers (M2 + M6)</div><p class="muted">Refuel, primado del seeker, Surprise Strike, IA de caza enemigo, recon/diversión, arenas navales.</p></div>
+    <div class="phase"><div class="pt">Fase 4 · M3 + M5</div><p class="muted">Lobo solitario (MB-339) + prioridad de objetivos.</p></div>
+    <div class="phase"><div class="pt">Fase 5 · M4 terrestre (Goose Green)</div><p class="muted">Hito de arte/sistemas terrestres.</p></div>
+    <div class="phase"><div class="pt">Fase 6 · Meta + pulido</div><p class="muted">Sunken Cash, upgrades, pilotos, audio, balance.</p></div>
+  </div>
+  <div class="callout green"><h4>Tecnología · base validada en prototipo C</h4><p class="muted"><strong>Godot 4.6 · Forward+.</strong> Modelo de vuelo 6DOF, cámara chase/3·4, sombra real, EMCON, Exocet 2 fases, ADI y HUD de combate ya probados en <code>scenes/Main3D.tscn</code> (proyecto de prototipos). Se reescriben prolijos en el proyecto nuevo.</p></div>
+</section>
+
+</div>
+
+<footer><div class="wrap">
+  <span><b>ALTITUD CERO</b> · GDD v2.2 · dirección final Full 3D</span>
+  <span>Engine: <b>Godot 4.6 · Forward+</b> · Desktop-first · 2026</span>
+</div></footer>
+
+<script>
+  var prog=document.getElementById('prog');
+  function onScroll(){var h=document.documentElement,st=h.scrollTop||document.body.scrollTop;var sh=(h.scrollHeight-h.clientHeight)||1;prog.style.width=(st/sh*100)+'%';}
+  document.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+  var links=[].slice.call(document.querySelectorAll('nav a'));var map={};
+  links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  var obs=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.remove('on');});var a=map[e.target.id];if(a)a.classList.add('on');}});},{rootMargin:'-45% 0px -50% 0px'});
+  document.querySelectorAll('section[id]').forEach(function(s){obs.observe(s);});
+</script>
+</body>
+</html>

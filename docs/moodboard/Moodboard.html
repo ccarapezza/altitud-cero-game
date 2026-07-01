@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Altitud Cero — Moodboard / Dirección de Arte</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sea-deep:#060d16; --sea:#0b1826; --slate:#11202f; --steel:#1a3044;
+    --line:#23405c; --line-soft:#18293b;
+    --phosphor:#54f08a; --phosphor-dim:#2c9457; --orange:#ff7a1a; --ice:#d6eaf6;
+    --text:#bdd0de; --muted:#7790a4; --gold:#ffce4d; --cyan:#5ff0e6; --danger:#ff5d5d;
+    --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+    --head:"Oswald",sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:var(--body); color:var(--text); line-height:1.6;
+    background:radial-gradient(1100px 560px at 75% -8%, rgba(84,240,138,.06), transparent 60%),linear-gradient(180deg,var(--sea-deep),var(--sea) 45%,var(--sea-deep));}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 24px}
+  header.hero{padding:60px 0 30px; border-bottom:1px solid var(--line)}
+  .tag{font-family:var(--mono); color:var(--orange); font-size:12px; letter-spacing:3px; text-transform:uppercase}
+  h1{font-family:var(--head); font-weight:700; font-size:clamp(40px,7vw,76px); line-height:.95; margin:8px 0 4px; letter-spacing:2px; color:var(--ice); text-transform:uppercase}
+  h1 span{color:var(--phosphor)}
+  .sub{font-family:var(--head); font-weight:400; font-size:clamp(14px,2vw,19px); color:var(--muted); letter-spacing:3px; text-transform:uppercase}
+  .intro{margin-top:22px; max-width:840px; font-size:16px; color:#d4e4f0}
+  .intro strong{color:var(--ice)}
+
+  section{padding:38px 0; border-bottom:1px solid var(--line-soft)}
+  .shead{display:flex; align-items:baseline; gap:14px; margin-bottom:6px}
+  .shead h2{font-family:var(--head); font-weight:600; font-size:clamp(22px,3.2vw,30px); margin:0; color:var(--ice); text-transform:uppercase; letter-spacing:1px}
+  .shead .n{font-family:var(--mono); color:var(--phosphor-dim); font-size:14px}
+  .sdesc{color:var(--muted); max-width:900px; margin:0 0 18px; font-size:14.5px}
+  .sdesc b{color:var(--phosphor)}
+
+  .board{display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:170px; gap:12px}
+  @media(max-width:820px){.board{grid-template-columns:repeat(2,1fr)}}
+  .tile{position:relative; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#0b1826}
+  .tile.w2{grid-column:span 2} .tile.h2{grid-row:span 2}
+  .tile img{width:100%; height:100%; object-fit:cover; display:block}
+  .tile .cap{position:absolute; left:0; right:0; bottom:0; padding:18px 11px 9px; font-family:var(--mono); font-size:11px; color:var(--ice); background:linear-gradient(0deg,rgba(5,11,18,.94),rgba(5,11,18,.5) 55%,transparent)}
+  .tile .cap b{color:var(--phosphor); font-weight:500}
+  .tile .tag2{position:absolute; top:8px; left:8px; font-family:var(--mono); font-size:9.5px; letter-spacing:.5px; text-transform:uppercase; color:var(--sea-deep); background:var(--phosphor); padding:2px 6px; border-radius:4px; font-weight:700}
+  .tile .tag2.en{background:var(--orange)} .tile .tag2.air{background:var(--danger); color:#fff}
+
+  .swatches{display:flex; flex-wrap:wrap; gap:10px; margin:6px 0 0}
+  .sw{width:118px; height:78px; border-radius:9px; border:1px solid var(--line); display:flex; flex-direction:column; justify-content:flex-end; padding:8px; font-family:var(--mono); font-size:10px; color:#fff; text-shadow:0 1px 3px #000}
+  .sw small{opacity:.85; font-size:9px}
+
+  .notes{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:22px}
+  @media(max-width:820px){.notes{grid-template-columns:1fr}}
+  .note{border:1px solid var(--line); border-left:3px solid var(--phosphor-dim); border-radius:9px; padding:13px 15px; background:linear-gradient(180deg,rgba(17,32,47,.6),rgba(11,24,38,.6))}
+  .note h4{font-family:var(--head); text-transform:uppercase; letter-spacing:.6px; color:var(--ice); margin:0 0 6px; font-size:15px}
+  .note p{margin:0; font-size:13.5px; color:var(--muted)}
+  .note b{color:var(--phosphor)}
+
+  footer{padding:34px 0 60px; color:var(--muted); font-size:12.5px; display:flex; flex-wrap:wrap; gap:14px; justify-content:space-between}
+  footer b{color:var(--phosphor)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="tag">Moodboard · Dirección de Arte · referencias reales</div>
+  <h1>ALTITUD <span>CERO</span></h1>
+  <div class="sub">Cold Steel · Atlántico Sur 1982 · Full 3D estilizado</div>
+  <p class="intro"><strong>El tono:</strong> un Atlántico de plomo, niebla que come la distancia, costas de roca verde-gris. Sobre eso, máquinas argentinas analógicas cazando a un Goliat de acero — y un depredador en el cielo. El render es <strong>3D estilizado low-poly</strong> con materiales mate, paleta fría y la UI verde fósforo del HUD. Referencias reales del mundo: <strong>propio · arsenal · flota enemiga · amenaza aérea · tierra</strong>.</p>
+</header>
+
+<section>
+  <div class="shead"><span class="n">01</span><h2>El Atlántico Sur · el mundo</h2></div>
+  <p class="sdesc">El antagonista ambiental. <b>Mar de plomo, cielo bajo, niebla volumétrica</b>. La costa de roca define las arenas. Manda la paleta y la atmósfera.</p>
+  <div class="board">
+    <div class="tile w2 h2"><img src="sea_open.jpg" alt="mar abierto"><span class="tag2">mar</span><div class="cap"><b>Mar de plomo</b> — la superficie base del shader de agua.</div></div>
+    <div class="tile h2"><img src="fog.jpg" alt="niebla"><span class="tag2">niebla</span><div class="cap"><b>Niebla marina</b> — fog volumétrico que premia el vuelo bajo.</div></div>
+    <div class="tile"><img src="sea_calm.jpg" alt="mar calmo"><div class="cap">Mar calmo + islas lejanas.</div></div>
+    <div class="tile"><img src="coast_rocks.jpg" alt="costa roca"><div class="cap">Costa de roca.</div></div>
+    <div class="tile w2"><img src="coast_cliffs.jpg" alt="acantilados"><span class="tag2">costa</span><div class="cap"><b>Acantilados</b> — relieve para arenas costeras.</div></div>
+    <div class="tile w2"><img src="malvinas_coast.jpg" alt="malvinas"><div class="cap">Malvinas — turba verde-gris. El terreno de la M4.</div></div>
+  </div>
+</section>
+
+<section>
+  <div class="shead"><span class="n">02</span><h2>Paleta</h2></div>
+  <p class="sdesc">Azules fríos y grises de plomo del Atlántico, crema de la niebla, acentos de la UI (fósforo + glow naranja).</p>
+  <div class="swatches">
+    <div class="sw" style="background:#0a1622">#0a1622 <small>abismo</small></div>
+    <div class="sw" style="background:#1b2f40">#1b2f40 <small>mar profundo</small></div>
+    <div class="sw" style="background:#3f5666">#3f5666 <small>plomo</small></div>
+    <div class="sw" style="background:#8fa6ab">#8fa6ab <small>bruma</small></div>
+    <div class="sw" style="background:#cdd6cf;color:#0a1622;text-shadow:none">#cdd6cf <small>niebla</small></div>
+    <div class="sw" style="background:#6b6f4e;color:#0a1622;text-shadow:none">#6b6f4e <small>camo oliva</small></div>
+    <div class="sw" style="background:#54f08a;color:#06120a;text-shadow:none">#54f08a <small>fósforo UI</small></div>
+    <div class="sw" style="background:#ff7a1a;color:#1a0c00;text-shadow:none">#ff7a1a <small>glow motor</small></div>
+  </div>
+</section>
+
+<section>
+  <div class="shead"><span class="n">03</span><h2>Tu escuadrón · aviones argentinos</h2></div>
+  <p class="sdesc">Los cuatro perfiles jugables + Mirage/Dagger como desbloqueable. Camuflajes y siluetas para el modelado low-poly.</p>
+  <div class="board">
+    <div class="tile w2"><img src="a4.jpg" alt="A-4 Skyhawk"><span class="tag2">A-4</span><div class="cap"><b>A-4 Skyhawk</b> — el caballo de batalla (M1, M5).</div></div>
+    <div class="tile w2"><img src="etendard.jpg" alt="Super Etendard"><span class="tag2">Étendard</span><div class="cap"><b>Super Étendard</b> — portador del Exocet (M2, M6).</div></div>
+    <div class="tile"><img src="etendard_sheet.jpg" alt="Etendard perfil"><div class="cap">Étendard — perfil y librea.</div></div>
+    <div class="tile"><img src="pucara_flight.jpg" alt="Pucara"><span class="tag2">Pucará</span><div class="cap"><b>IA-58 Pucará</b> — ataque a tierra (M4).</div></div>
+    <div class="tile"><img src="mb339.jpg" alt="MB-339"><span class="tag2">MB-339</span><div class="cap"><b>Aermacchi MB-339A</b> (Armada) — el jet de Crippa (M3).</div></div>
+    <div class="tile"><img src="mirage_flight.jpg" alt="Mirage"><div class="cap">Mirage III / Dagger — desbloqueable.</div></div>
+    <div class="tile"><img src="dagger_crew.jpg" alt="Dagger crew"><div class="cap">Dagger + personal (escala humana).</div></div>
+  </div>
+</section>
+
+<section>
+  <div class="shead"><span class="n">04</span><h2>Tu arsenal &amp; el paquete de apoyo</h2></div>
+  <p class="sdesc">El armamento (el <b>Exocet</b> es el ícono) y <b>el paquete del Acto 1</b> a gran altitud: el KC-130 que te reabastece, y los aviones de apoyo — <b>Learjet Fénix</b> (diversión/señuelo), <b>Boeing 707</b> (recon marítimo) y <b>Canberra</b>.</p>
+  <div class="board">
+    <div class="tile w2 h2"><img src="exocet.jpg" alt="Exocet AM39"><span class="tag2">arma</span><div class="cap"><b>Misil Exocet AM39</b> — el arma icónica (M2, M6). Cae como bomba y enciende el motor.</div></div>
+    <div class="tile w2"><img src="hercules.jpg" alt="KC-130"><div class="cap"><b>KC-130 Hércules</b> — el tanque del reabastecimiento (M2).</div></div>
+    <div class="tile w2"><img src="refuel.jpg" alt="reabastecimiento"><div class="cap">Acople de reabastecimiento (drogue) — referencia del minijuego.</div></div>
+    <div class="tile"><img src="fenix.jpg" alt="Learjet Fenix"><span class="tag2">Fénix</span><div class="cap"><b>Learjet 35 · Esc. Fénix</b> — el señuelo de las misiones de diversión.</div></div>
+    <div class="tile"><img src="boeing707.jpg" alt="Boeing 707"><div class="cap"><b>Boeing 707</b> (FAA) — recon marítimo, rastrea la flota.</div></div>
+    <div class="tile w2"><img src="canberra.jpg" alt="Canberra"><div class="cap"><b>Canberra</b> — bombardeo/recon a gran altitud (apoyo del paquete).</div></div>
+  </div>
+</section>
+
+<section>
+  <div class="shead"><span class="n">05</span><h2>El enemigo · la flota</h2></div>
+  <p class="sdesc">El Goliat. Del <b>portaaviones HMS Invincible</b> (clímax M6) a los destructores y fragatas del piquete. Gris acero vs el camo cálido argentino = el contraste de materiales del juego.</p>
+  <div class="board">
+    <div class="tile w2 h2"><img src="invincible.jpg" alt="HMS Invincible"><span class="tag2 en">enemigo</span><div class="cap"><b>HMS Invincible</b> — el portaaviones. Clímax M6, y lanza los Sea Harriers.</div></div>
+    <div class="tile h2"><img src="sir_tristram.jpg" alt="Sir Tristram"><span class="tag2 en">jefe M5</span><div class="cap"><b>RFA Sir Tristram</b> — buque de desembarco (LSL). Bahía Agradable.</div></div>
+    <div class="tile"><img src="sheffield.jpg" alt="HMS Sheffield"><div class="cap"><b>HMS Sheffield</b> (Type 42) — el blanco del Exocet, M2.</div></div>
+    <div class="tile"><img src="type21.jpg" alt="Type 21"><div class="cap"><b>Fragata Type 21</b> (HMS Antelope) — escolta del piquete.</div></div>
+    <div class="tile"><img src="type42.jpg" alt="Type 42"><div class="cap">Destructor Type 42 — el piquete de radar.</div></div>
+    <div class="tile"><img src="argonaut.jpg" alt="HMS Argonaut"><div class="cap"><b>HMS Argonaut</b> (Leander) — M3, dañada por Crippa.</div></div>
+  </div>
+</section>
+
+<section>
+  <div class="shead"><span class="n">06</span><h2>Amenaza aérea · Sea Harrier</h2></div>
+  <p class="sdesc">El <b>depredador apex</b>. El Sea Harrier derribó ~20 aviones argentinos sin pérdidas aire-aire. En el juego es la amenaza a <b>evitar</b>: si el radar te ve y te vectorea uno, sobrevivís con maniobras + vuelo bajo + EMCON. La cara humana del Goliat electrónico.</p>
+  <div class="board">
+    <div class="tile w2 h2"><img src="seaharrier.jpg" alt="Sea Harrier"><span class="tag2 air">apex</span><div class="cap"><b>Sea Harrier FRS.1</b> — el cazador. Si te ve, casi muerte segura. Lo evadís, no lo ganás.</div></div>
+    <div class="tile h2"><img src="seaharrier_deck.jpg" alt="Sea Harrier hover"><div class="cap"><b>VTOL</b> — Sea Harrier en hover sobre cubierta. Su firma de vuelo única.</div></div>
+    <div class="tile w2"><img src="harrier_av8.jpg" alt="Harrier AV-8"><div class="cap">Variante AV-8 — referencia de airframe del Harrier.</div></div>
+  </div>
+</section>
+
+<section>
+  <div class="shead"><span class="n">07</span><h2>Tierra · Goose Green &amp; defensas</h2></div>
+  <p class="sdesc">La M4 y las amenazas SAM. Blancos terrestres (blindados, helicópteros) y los misiles que te baten: <b>Blowpipe</b> (MANPADS) y <b>Rapier</b>. Más el tono humano de Malvinas.</p>
+  <div class="board">
+    <div class="tile w2 h2"><img src="blowpipe.jpg" alt="Blowpipe"><span class="tag2 air">amenaza</span><div class="cap"><b>Misil Blowpipe</b> — el MANPADS de Goose Green. Derribó el MB-339 de Crippa (M3↔M4).</div></div>
+    <div class="tile"><img src="scorpion.jpg" alt="Scorpion"><span class="tag2 en">blanco</span><div class="cap"><b>Scorpion CVR(T)</b> — blindado ligero (blanco M4).</div></div>
+    <div class="tile"><img src="scimitar.jpg" alt="Scimitar"><div class="cap">Scimitar CVR(T) — el único blindado británico.</div></div>
+    <div class="tile"><img src="rapier.jpg" alt="Rapier"><span class="tag2 air">SAM</span><div class="cap"><b>Rapier SAM</b> — defensa de San Carlos.</div></div>
+    <div class="tile"><img src="seaking.jpg" alt="Sea King"><div class="cap">Westland Sea King — helicóptero (blanco/apoyo).</div></div>
+    <div class="tile"><img src="gazelle.jpg" alt="Gazelle"><div class="cap">Gazelle AH.1 — helicóptero ligero (blanco).</div></div>
+    <div class="tile w2 h2"><img src="soldier_fog.jpg" alt="soldado niebla"><div class="cap"><b>Tono emocional</b> — silueta en la niebla. Para menús, intros y la luz cálida-fría.</div></div>
+    <div class="tile w2"><img src="soldiers.jpg" alt="soldados"><div class="cap">Soldados argentinos en la turba — escala y humanidad.</div></div>
+  </div>
+  <div class="notes">
+    <div class="note"><h4>Contraste de materiales</h4><p>Avión <b>mate</b> (camo cálido) vs mar reflectante frío vs enemigo <b>gris acero</b>. Lectura instantánea de amigo/enemigo.</p></div>
+    <div class="note"><h4>La amenaza tiene cara</h4><p>El radar no es abstracto: invoca al <b>Sea Harrier</b>. Volar alto = el depredador apex. Le da peso a cada metro de altitud.</p></div>
+    <div class="note"><h4>Identidad retro opcional</h4><p>Low-poly limpio + un <b>post-proceso sutil</b> (grano/dither) para conservar el alma "Cold Steel" sin caer en lo genérico.</p></div>
+  </div>
+</section>
+
+<footer>
+  <span><b>ALTITUD CERO</b> · Moodboard v3 · 39 referencias reales</span>
+  <span>Dirección: 3D estilizado · Atlántico frío · UI fósforo</span>
+</footer>
+
+</div>
+</body>
+</html>

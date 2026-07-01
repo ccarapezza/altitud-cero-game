@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Altitud Cero — Guiones</title>
+<link rel="stylesheet" href="assets/altitud.css">
+</head>
+<body>
+<div id="prog"></div>
+
+<nav class="top"><div class="wrap">
+  <span class="brand">ALTITUD <b>CERO</b></span>
+  <span class="sep"></span>
+  <a href="index.html">Inicio</a>
+  <a href="gdd.html">GDD</a>
+  <a href="misiones.html">Misiones</a>
+  <a href="aviones.html">Aviones</a>
+  <a href="armamento.html">Armamento</a>
+  <a href="pilotos.html">Pilotos</a>
+  <a href="moodboard/Moodboard.html">Moodboard</a>
+  <a href="guiones.html" class="on">Guiones</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="tag">Espacio de trabajo · en construcción</div>
+  <h1>GUIONES</h1>
+  <div class="sub">Briefings · radio · cabina · cartelería</div>
+  <div class="hook">El lugar para escribir la voz del juego: lo que el jugador lee antes de despegar, lo que escucha en la radio, y los textos que cierran cada misión. Apoyado en los hechos verificados de cada misión.</div>
+</div></header>
+
+<div class="wrap">
+
+<section id="como">
+  <div class="kicker">Cómo trabajamos los guiones</div>
+  <h2>Estructura de un guion de misión</h2>
+  <p class="lead">Cada misión tendrá su guion con estas piezas. La idea es escribir sobre la base histórica ya verificada
+  (ver <a href="misiones.html">Misiones</a>) para que el tono sea fiel y no haya que inventar datos.</p>
+
+  <div class="grid g2">
+    <div class="card"><div class="ic">📋</div><h4>Briefing</h4><p class="muted">El parte previo: situación, objetivo, amenazas, regla de oro de la misión. Lo que el jugador lee en la pantalla de despegue.</p></div>
+    <div class="card"><div class="ic">📻</div><h4>Radio / cabina</h4><p class="muted">Diálogos de control, numerales y eventos en vuelo ("contacto, dos Harrier", "Zonda 2 alcanzado"). Disparados por triggers.</p></div>
+    <div class="card"><div class="ic">🏷️</div><h4>Cartelería</h4><p class="muted">Títulos, fechas y epílogos históricos. El tono documental que ancla cada misión en la realidad.</p></div>
+    <div class="card"><div class="ic">🎬</div><h4>Beats narrativos</h4><p class="muted">Los momentos guionados: el handoff Carballo→Cachón, la pérdida de Zonda 1 y 2, el reclamo disputado del Invincible.</p></div>
+  </div>
+
+  <div class="callout">
+    <h4>Plantilla</h4>
+    <p class="muted">Para cada misión: <b>(1)</b> Briefing · <b>(2)</b> Líneas de radio por fase (ingreso / aproximación / ataque / exfil) ·
+    <b>(3)</b> Cartel de apertura y de cierre · <b>(4)</b> Variantes según resultado (éxito / fracaso / bajas).</p>
+  </div>
+</section>
+
+<section id="estado">
+  <div class="kicker">Estado</div>
+  <h2>Guiones por misión</h2>
+  <p>Todos por escribir. Cada uno arranca de su ficha verificada.</p>
+
+  <div class="mcard"><div class="mno">M1</div><div class="mbody"><h4>San Carlos / Carballo</h4><div class="role">por escribir</div><div class="meta"><span>Tema: identificar antes de tirar (el <i>Formosa</i>)</span><span><a href="misiones.html#m1">ficha →</a></span></div></div></div>
+  <div class="mcard"><div class="mno">M2</div><div class="mbody"><h4>HMS Sheffield</h4><div class="role">por escribir</div><div class="meta"><span>Tema: sigilo + primado del seeker</span><span><a href="misiones.html#m2">ficha →</a></span></div></div></div>
+  <div class="mcard"><div class="mno">M3</div><div class="mbody"><h4>Crippa vs Argonaut</h4><div class="role">por escribir</div><div class="meta"><span>Tema: lobo solitario, evasión 360°</span><span><a href="misiones.html#m3">ficha →</a></span></div></div></div>
+  <div class="mcard"><div class="mno">M4</div><div class="mbody"><h4>Goose Green</h4><div class="role">por escribir</div><div class="meta"><span>Tema: nivel terrestre, el Scout</span><span><a href="misiones.html#m4">ficha →</a></span></div></div></div>
+  <div class="mcard"><div class="mno">M5</div><div class="mbody"><h4>Raid al Invincible</h4><div class="role">por escribir</div><div class="meta"><span>Tema: el último Exocet, la pérdida de Zonda 1/2</span><span><a href="misiones.html#m5">ficha →</a></span></div></div></div>
+  <div class="mcard"><div class="mno">M6</div><div class="mbody"><h4>Bahía Agradable</h4><div class="role">por escribir</div><div class="meta"><span>Tema: cierre sombrío, el handoff a Cachón</span><span><a href="misiones.html#m6">ficha →</a></span></div></div></div>
+
+  <div class="callout green">
+    <h4>Próximo paso</h4>
+    <p>Empezar por el guion de <strong>M1</strong> (es el vertical slice). Cuando quieras, arrancamos el briefing y las líneas
+    de radio de la primera misión acá mismo.</p>
+  </div>
+</section>
+
+</div>
+
+<footer><div class="wrap">
+  <span>ALTITUD <b>CERO</b> · Guiones · <a href="index.html">volver al inicio</a></span>
+  <span class="muted">Documento vivo · en construcción</span>
+</div></footer>
+
+<script>
+const prog=document.getElementById('prog');
+addEventListener('scroll',()=>{const h=document.documentElement;const p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100;prog.style.width=p+'%';},{passive:true});
+</script>
+</body>
+</html>
