@@ -54,6 +54,18 @@ impulso real del avión (`velocity`), **cae como bomba** `exocet_ignite`=0.45 s,
 (`exocet_cruise`, estela de partículas) y **guía** al buque lockeado (`exocet_turn`). Tunables en
 `combat_tuning.tres` (grupo *Ataque*). HUD muestra `LOCK <dist> · EXOCET x<n>`.
 
+**[RESUELTO] Planeo en flameout + velocidad terminal de picada** (verificado headless): dos ajustes en
+`aircraft.gd` `_fly_physical`. **(1) Planeo:** al vaciarse el tanque el **mantenedor de trayectoria**
+(`fp_hold`) se **suelta** (factor `powered`=0 con `fuel<=0`) → un motor muerto ya no sostiene altura, la
+física te lleva a un **planeo real** (picás y sostenés velocidad) en vez de mantener nivel, desangrar y caer
+en pérdida (era el conflicto pérdida↔planeo). **(2) Dive boost:** con drag puro la terminal de picada
+`√(gravity/drag_k)`≈840 km/h queda *debajo* del tope nivelado (empuje 40 > peso 24) y una picada muerta
+nunca cruzaba Vne. Se agrega un **"peso" extra hacia abajo** (`dive_boost`=23) activo **sólo** con el morro
+empinado **y** rápido (rampa `dive_boost_v0`=55 u → `vne`): en nivel/trepada o a velocidad de combate = **0**
+(no toca tope nivelado, punch, G, pérdida ni rasante). Verificado: tope nivelado sigue ~1074 km/h; picada
+vertical muerta ahora llega a **~1179 km/h** cruzando Vne a zona Mach tuck (el "graveyard dive"). Tunables en
+`flight_tuning.tres` (*Aerodinámica → Picada*).
+
 ## Estructura
 - `scenes/Main.tscn` → `src/sandbox.gd` — escena principal (feel sandbox): arma ambiente + océano +
   avión + cámara + referencias + HUD.

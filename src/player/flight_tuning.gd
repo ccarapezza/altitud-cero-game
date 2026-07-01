@@ -49,6 +49,14 @@ extends Resource
 @export var stall_break_deg := 6.0      ## en cuántos grados pasado el crítico la pérdida llega a full (rampa larga = entrada gradual)
 @export var speed_cap := 160.0          ## tope de seguridad DURO (no debería tocarse; los límites reales mandan)
 
+@export_subgroup("Picada (dive boost)")
+## Con drag puro la terminal de picada = √(gravity/drag_k) ≈ 840 km/h, por debajo del tope nivelado
+## (el empuje 40 > peso 24). Para que una picada EMPINADA —aún sin motor— pueda cruzar Vne y meterte
+## en zona Mach (el clásico "graveyard dive"), sumamos un "peso" extra hacia abajo, activo SÓLO con el
+## morro empinado y a alta velocidad. En nivel/trepada o a velocidad de combate = 0 (no toca el feel).
+@export var dive_boost := 23.0          ## tirón extra hacia abajo en picada vertical (u/s²). 0 = física pura (terminal ~840)
+@export var dive_boost_v0 := 55.0       ## velocidad (u) donde empieza a sentirse; rampa suave hasta Vne. Debajo, picadas normales sin cambios
+
 @export_group("Límites: piloto y estructura")
 @export var vne := 75.0                 ## velocidad a no exceder (unidades ≈ 1080 km/h): sobre esto, compresibilidad
 @export var compress_auth_min := 0.25   ## autoridad de control mínima en sobrevelocidad (controles "duros")

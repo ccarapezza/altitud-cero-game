@@ -37,3 +37,5 @@ fuel_idle = 0.4
 fuel_low_mult = 1.5
 fuel_warn = 0.2
 radar_full_alt = 150.0
+dive_boost = 23.0
+dive_boost_v0 = 55.0

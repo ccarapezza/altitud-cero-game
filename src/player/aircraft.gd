@@ -178,9 +178,13 @@ func _fly_physical(delta: float) -> void:
 	# cabeceo (vos mandás) o si estás INVERTIDO (ahí cae, no planea al revés).
 	var pitch_idle := 1.0 - clampf(absf(pitch_in) * 5.0, 0.0, 1.0)
 	var upright := clampf(lift_dir.y * 3.0, 0.0, 1.0)   # 0 si invertido/cuchillo → cae
+	# FLAMEOUT: un motor muerto NO sostiene altura. Al vaciarse el tanque se suelta la mantención
+	# → la física te lleva a un PLANEO real (picás y sostenés velocidad), en vez de mantener el
+	# nivel, desangrar velocidad y caer en pérdida. El planeo emerge del balance sustentación/peso.
+	var powered := 1.0 if fuel > 0.0 else 0.0
 	# PATA AGUA del triángulo: cerca del mar la mantención de trayectoria se DESVANECE (agua_t calculado
 	# arriba) → volar bajo exige pilotear a pulso; la física sola te hunde si te despreocupás.
-	var hold_scale := lerpf(1.0, tuning.agua_hold_floor, agua_t)
+	var hold_scale := lerpf(1.0, tuning.agua_hold_floor, agua_t) * powered
 	var net := lift + thrust + drag + grav
 	var net_perp := net - v_hat * net.dot(v_hat)        # parte de la fuerza que CURVA la trayectoria
 	var fp_hold := -net_perp * (tuning.bank_comp * hold_scale * pitch_idle * upright)
@@ -188,6 +192,15 @@ func _fly_physical(delta: float) -> void:
 	velocity += (net + fp_hold) * delta
 	if tuning.agua_sink > 0.0:
 		velocity.y -= tuning.agua_sink * agua_t * delta   # opcional: el mar "tira" hacia abajo, ∝ cercanía
+	# PICADA (dive boost): "peso" extra hacia abajo, activo SÓLO con el morro empinado Y a alta velocidad
+	# (rampa de dive_boost_v0 a Vne). Deja que una picada —aún sin motor— cruce Vne (zona Mach). En nivel,
+	# trepada o a velocidad de combate = 0 → no altera tope nivelado, punch, G, pérdida ni rasante.
+	if tuning.dive_boost > 0.0:
+		var vlen := velocity.length()
+		if vlen > 0.001:
+			var nose_down := maxf(0.0, -velocity.y / vlen)               # 0 nivel/trepada, 1 picada vertical (trayectoria)
+			var dive_ramp := smoothstep(tuning.dive_boost_v0, tuning.vne, vlen)
+			velocity.y -= tuning.dive_boost * nose_down * dive_ramp * delta
 	if velocity.length() > tuning.speed_cap:
 		velocity = velocity.normalized() * tuning.speed_cap
 
