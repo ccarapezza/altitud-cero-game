@@ -4,7 +4,7 @@ extends Control
 ## que se inclina con el banco y se desplaza con el cabeceo, escalera de pitch, escala de banco
 ## arriba y avioncito fijo en el centro. Lee pitch/bank del Aircraft.
 
-var aircraft: Aircraft
+var state: HudState
 
 const SKY := Color(0.24, 0.55, 0.88)
 const GROUND := Color(0.43, 0.28, 0.13)
@@ -14,15 +14,15 @@ const BEZEL := Color(0.07, 0.07, 0.08)
 
 
 func _process(_delta: float) -> void:
-	if aircraft:
+	if state:
 		queue_redraw()
 
 
 func _draw() -> void:
-	if aircraft == null:
+	if state == null:
 		return
-	var pitch := aircraft.pitch_deg()
-	var bank := deg_to_rad(aircraft.bank_deg())
+	var pitch := state.pitch_deg
+	var bank := deg_to_rad(state.bank_deg)
 	var c := size * 0.5
 	var r := minf(size.x, size.y) * 0.5 - 3.0
 	var ppd := r / 45.0                      # px por grado (≈45° del centro al borde)

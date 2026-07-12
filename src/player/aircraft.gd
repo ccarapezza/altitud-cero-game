@@ -158,6 +158,28 @@ func _fly_physical(delta: float) -> void:
 	# Actitud: el jugador apunta el morro (alabeo + cabeceo).
 	orient = orient.rotated(orient.x.normalized(), -roll_in * tuning.roll_rate * delta)
 	orient = orient.rotated(orient.z.normalized(), pitch_in * tuning.pitch_rate * pitch_auth * delta)
+
+	# AUTO-NIVELADO (assist): al SOLTAR el stick, las alas vuelven a nivel y el morro al horizonte.
+	# Gateado para NO pelear el juego: sólo actúa con el stick en reposo, dentro de `level_bank_limit`
+	# (más allá te deja hacer toneles / volar invertido) y `level_pitch_limit` (fuera te deja trepar o
+	# picar tranquilo). Se apaga en pérdida y en tirabuzón (ahí manda la física, no el assist).
+	if tuning.auto_level and stall_t <= 0.0 and absf(_spin) < 0.05:
+		var fwd_al := orient.x.normalized()
+		# Alas a nivel: roto alrededor del eje de vuelo hasta que el "arriba" del avión mire al cielo.
+		var roll_idle := 1.0 - clampf(absf(roll_in) * 5.0, 0.0, 1.0)
+		if roll_idle > 0.0 and tuning.roll_center_rate > 0.0 and absf(bank_deg()) < tuning.level_bank_limit:
+			var lvl_up := Vector3.UP - fwd_al * Vector3.UP.dot(fwd_al)   # "arriba" con las alas niveladas
+			if lvl_up.length() > 0.01:
+				var ang := orient.y.normalized().signed_angle_to(lvl_up.normalized(), fwd_al)
+				var kr := clampf(tuning.roll_center_rate * roll_idle * delta, 0.0, 1.0)
+				orient = orient.rotated(fwd_al, ang * kr).orthonormalized()
+		# Morro al horizonte, sólo si ya está cerca (no te arruina una trepada o una picada).
+		var pitch_idle_al := 1.0 - clampf(absf(pitch_in) * 5.0, 0.0, 1.0)
+		var nose_deg := rad_to_deg(asin(clampf(orient.x.normalized().y, -1.0, 1.0)))
+		if pitch_idle_al > 0.0 and tuning.pitch_center_rate > 0.0 and absf(nose_deg) < tuning.level_pitch_limit:
+			var kp := clampf(tuning.pitch_center_rate * pitch_idle_al * delta, 0.0, 1.0)
+			orient = orient.rotated(orient.z.normalized(), -deg_to_rad(nose_deg) * kp).orthonormalized()
+
 	if stall_t > 0.0:
 		var spd2 := velocity.length()
 		var nose := orient.x.normalized()
@@ -506,6 +528,10 @@ func stall_warning() -> bool:
 
 func is_stalled() -> bool:
 	return absf(aoa) > deg_to_rad(tuning.aoa_crit_deg)
+
+
+func is_spinning() -> bool:
+	return absf(_spin) > 0.4    # tirabuzón desarrollado (autorrotación)
 
 
 # ─────────────────────────────────────────────────────────────────────────────

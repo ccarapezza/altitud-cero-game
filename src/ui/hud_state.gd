@@ -1,0 +1,61 @@
+class_name HudState
+extends RefCounted
+## LA COSTURA DEL HUD. Foto de datos plana y read-only del estado del juego.
+##
+## Contrato: `hud.gd` es el ÚNICO archivo que conoce Aircraft/CombatSystem/Camera y llena esto
+## una vez por frame. TODOS los widgets del HUD leen SOLO de acá — nunca tocan el juego.
+##
+## Para un dev de HUD: si necesitás un dato nuevo, agregá el campo acá y pedí que `hud.gd::_sample()`
+## lo llene. No abras `aircraft.gd` ni `combat_system.gd`.
+
+# --- Vuelo ---
+var alt_m := 0.0            ## altitud (metros)
+var speed_kmh := 0.0
+var speed_kn := 0.0
+var throttle_pct := 0.0     ## 0..100
+var fuel_pct := 0.0         ## 0..100
+var aoa_deg := 0.0
+var g_load := 1.0
+var pitch_deg := 0.0        ## + = morro arriba
+var bank_deg := 0.0         ## + = alabeo derecha
+var bank := 0.0             ## alabeo normalizado -1..1
+var heading_rad := 0.0      ## rumbo (para la brújula del radar)
+
+# --- Piloto / daño (efectos de pantalla) ---
+var blackout := 0.0         ## 0..1 velo por G+ (greyout→blackout)
+var redout := 0.0           ## 0..1 tinte rojo por G−
+var hit_flash := 0.0        ## 0..1 flash de daño recibido
+var buffet := 0.0           ## 0..1 vibración (sobrevelocidad / pre-pérdida)
+
+# --- Estado de combate del avión ---
+var signature := 0.0        ## firma de radar 0..1 (alto = visible)
+var emcon := false
+var hp := 0
+var max_hp := 0
+var bombs := 0              ## bombas restantes en los pilones
+var exocets := 0
+
+# --- Avisos (el widget decide cómo mostrarlos y con qué prioridad) ---
+var is_gloc := false
+var stall_warning := false  ## pre-pérdida o pérdida
+var is_stalled := false     ## pérdida real
+var is_spinning := false    ## tirabuzón
+var is_overspeed := false
+var at_g_limit := false
+var is_flameout := false
+var is_fuel_low := false
+
+# --- Lock (blanco enganchado) ---
+var lock_valid := false
+var lock_dist_m := 0.0
+var lock_screen := Vector2.ZERO   ## posición en PANTALLA del blanco (ya proyectada) — para los brackets
+var lock_on_screen := false       ## false si está detrás de la cámara / fuera de vista
+
+# --- Contactos para el radar-scope ---
+## Cada contacto: { "pos": Vector2, "locked": bool }
+## `pos` ya viene en el marco del radar: +Y = adelante del avión, +X = derecha, en unidades de mundo.
+## El widget solo escala al radio del scope y dibuja. No necesita saber de rumbos ni mundo.
+var contacts: Array[Dictionary] = []
+
+# --- Contexto ---
+var cam_name := "—"

@@ -28,7 +28,7 @@ func _ready() -> void:
 	cam.tuning = tuning
 	add_child(cam)
 
-	var hud := DebugHud.new()
+	var hud := Hud.new()
 	hud.aircraft = plane
 	hud.camera = cam
 	add_child(hud)

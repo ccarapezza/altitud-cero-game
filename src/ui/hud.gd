@@ -1,0 +1,175 @@
+class_name Hud
+extends CanvasLayer
+## ROOT del HUD y ÚNICO punto de contacto con el juego.
+##
+## Responsabilidad única: leer Aircraft/CombatSystem/Camera y volcarlo en `state` (HudState),
+## una vez por frame. Después compone los widgets, que leen SOLO `state`.
+##
+## Para un dev de HUD: **no toques este archivo salvo para agregar un dato nuevo al state.**
+## El look & feel vive en los widgets (`flight_readout`, `radar_scope`, `weapon_panel`, …).
+
+# --- Dependencias del juego (las inyecta sandbox.gd) ---
+var aircraft: Aircraft
+var camera: FlightCamera
+var combat: CombatSystem
+
+# --- La costura ---
+var state := HudState.new()
+
+# --- Widgets ---
+var _readout: FlightReadout
+var _overlay: GOverlay
+var _adi: ArtificialHorizon
+var _alt: Altimeter
+var _radar: RadarScope
+var _weapons: WeaponPanel
+var _brackets: LockBracket
+
+
+func _ready() -> void:
+	# Overlay de pantalla (velo de G + flash de daño). Va al fondo, debajo de todo.
+	_overlay = GOverlay.new()
+	_overlay.state = state
+	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_overlay)
+
+	# Brackets de lock (dibujan sobre el mundo, así que van temprano en el orden).
+	_brackets = LockBracket.new()
+	_brackets.state = state
+	_brackets.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_brackets.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_brackets)
+
+	# Readout de texto + avisos (arriba a la izquierda).
+	_readout = FlightReadout.new()
+	_readout.state = state
+	_readout.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_readout)
+
+	# Instrumentos redondos, abajo.
+	_adi = ArtificialHorizon.new()
+	_adi.state = state
+	_place(_adi, 0.5, 1.0, -110, 110, -250, -30)
+
+	_alt = Altimeter.new()
+	_alt.state = state
+	_place(_alt, 1.0, 1.0, -210, -30, -210, -30)
+
+	# Radar-scope (abajo izquierda) + panel de armas (abajo derecha, sobre el altímetro).
+	_radar = RadarScope.new()
+	_radar.state = state
+	_place(_radar, 0.0, 1.0, 30, 230, -230, -30)
+
+	_weapons = WeaponPanel.new()
+	_weapons.state = state
+	_place(_weapons, 1.0, 1.0, -260, -30, -300, -220)
+
+
+## Ancla y ubica un widget (helper para no repetir 6 líneas por instrumento).
+func _place(w: Control, ax: float, ay: float, l: float, r: float, t: float, b: float) -> void:
+	w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	w.anchor_left = ax
+	w.anchor_right = ax
+	w.anchor_top = ay
+	w.anchor_bottom = ay
+	w.offset_left = l
+	w.offset_right = r
+	w.offset_top = t
+	w.offset_bottom = b
+	add_child(w)
+
+
+func _process(_delta: float) -> void:
+	if aircraft == null:
+		return
+	_sample()
+
+
+## ÚNICO lugar que lee el juego. Vuelca todo en `state`.
+func _sample() -> void:
+	var s := state
+	# Vuelo
+	s.alt_m = aircraft.altitude_m()
+	s.speed_kmh = aircraft.speed_kmh()
+	s.speed_kn = aircraft.speed_kn()
+	s.throttle_pct = aircraft.throttle_pct()
+	s.fuel_pct = aircraft.fuel_pct()
+	s.aoa_deg = aircraft.aoa_deg()
+	s.g_load = aircraft.g_load()
+	s.pitch_deg = aircraft.pitch_deg()
+	s.bank_deg = aircraft.bank_deg()
+	s.bank = aircraft.bank_amount()
+	var fwd := aircraft.forward()
+	s.heading_rad = atan2(fwd.x, -fwd.z)      # 0 = norte (-Z), horario
+
+	# Piloto / daño
+	s.blackout = aircraft.blackout_amount()
+	s.redout = aircraft.redout_amount()
+	s.hit_flash = clampf(aircraft.hit_flash() / 0.3, 0.0, 1.0)
+	s.buffet = aircraft.buffet_amount()
+
+	# Estado de combate del avión
+	s.signature = aircraft.signature()
+	s.emcon = aircraft.is_emcon()
+	s.hp = aircraft.hp
+	s.max_hp = aircraft.max_hp
+	s.bombs = aircraft.bombs_remaining()
+
+	# Avisos
+	s.is_gloc = aircraft.is_gloc()
+	s.stall_warning = aircraft.stall_warning()
+	s.is_stalled = aircraft.is_stalled()
+	s.is_spinning = aircraft.is_spinning()
+	s.is_overspeed = aircraft.is_overspeed()
+	s.at_g_limit = aircraft.at_g_limit()
+	s.is_flameout = aircraft.is_flameout()
+	s.is_fuel_low = aircraft.is_fuel_low()
+
+	s.cam_name = camera.mode_name() if camera else "—"
+
+	_sample_combat(s)
+
+
+func _sample_combat(s: HudState) -> void:
+	s.contacts.clear()
+	s.lock_valid = false
+	s.lock_on_screen = false
+	if combat == null:
+		s.exocets = 0
+		return
+	s.exocets = combat.exocet_stock
+
+	var m_per_u: float = aircraft.tuning.meters_per_unit
+	var p := aircraft.position
+	# Marco del radar: +Y adelante, +X derecha (para que el widget no sepa nada del mundo).
+	var f2 := Vector2(aircraft.forward().x, aircraft.forward().z)
+	if f2.length() < 0.001:
+		f2 = Vector2(1, 0)
+	f2 = f2.normalized()
+	var rgt := aircraft.orient.z.normalized()
+	var r2 := Vector2(rgt.x, rgt.z)
+	r2 = r2.normalized() if r2.length() > 0.001 else Vector2(f2.y, -f2.x)
+
+	var locked: Node3D = combat.locked_ship
+	var lock_ok: bool = locked != null and is_instance_valid(locked) and locked.is_alive()
+
+	for ship in get_tree().get_nodes_in_group("enemy_ships"):
+		if not ship.is_alive():
+			continue
+		var rel := Vector2(ship.position.x - p.x, ship.position.z - p.z)
+		s.contacts.append({
+			"pos": Vector2(rel.dot(r2), rel.dot(f2)),   # x = derecha, y = adelante (unidades de mundo)
+			"locked": ship == locked,
+		})
+
+	if lock_ok:
+		s.lock_valid = true
+		s.lock_dist_m = p.distance_to(locked.position) * m_per_u
+		# Proyecto el blanco a PANTALLA acá → el widget de brackets es 2D puro (no conoce la cámara).
+		if camera != null:
+			var wp: Vector3 = locked.position + Vector3(0, 6, 0)
+			s.lock_on_screen = not camera.is_position_behind(wp)
+			if s.lock_on_screen:
+				s.lock_screen = camera.unproject_position(wp)

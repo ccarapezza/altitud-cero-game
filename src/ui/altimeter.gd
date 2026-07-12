@@ -3,7 +3,7 @@ extends Control
 ## Altímetro redondo estilo instrumento: dial 0-9 (cada marca = 100 m, vuelta = 1000 m),
 ## aguja que gira con la altitud + ventanilla digital con los metros. Lee altitude_m() del Aircraft.
 
-var aircraft: Aircraft
+var state: HudState
 
 const FACE := Color(0.06, 0.07, 0.08)
 const TICK := Color(0.9, 0.92, 0.95)
@@ -13,14 +13,14 @@ const DIGI := Color(0.45, 1.0, 0.55)
 
 
 func _process(_delta: float) -> void:
-	if aircraft:
+	if state:
 		queue_redraw()
 
 
 func _draw() -> void:
-	if aircraft == null:
+	if state == null:
 		return
-	var alt := aircraft.altitude_m()
+	var alt := state.alt_m
 	var c := size * 0.5
 	var r := minf(size.x, size.y) * 0.5 - 3.0
 	var font := get_theme_default_font()
