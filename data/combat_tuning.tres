@@ -18,6 +18,7 @@ aa_damage = 1.0
 lock_range = 460.0
 bomb_gravity = 26.0
 bomb_damage = 4.0
+bomb_stock = 4
 exocet_stock = 3
 exocet_ignite = 0.45
 exocet_cruise = 80.0

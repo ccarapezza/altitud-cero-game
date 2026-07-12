@@ -26,6 +26,7 @@ extends Resource
 @export var lock_range := 460.0         ## alcance del lock de blancos (unidades)
 @export var bomb_gravity := 26.0        ## gravedad de la caída balística (u/s²)
 @export var bomb_damage := 4.0
+@export var bomb_stock := 4             ## bombas cargadas bajo el avión (se sueltan de a una)
 @export var exocet_stock := 3           ## misiles Exocet por vida
 @export var exocet_ignite := 0.45       ## seg de caída balística antes de encender el motor
 @export var exocet_cruise := 80.0       ## velocidad de crucero tras ignición (u/s)

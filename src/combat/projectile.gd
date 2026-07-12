@@ -56,6 +56,18 @@ func _process(delta: float) -> void:
 			_hit_ground_or_ships()
 		_:
 			_step_cannon(delta)
+	_align_to_vel()   # el cuerpo (eje X) apunta a lo largo de la velocidad → la bomba pica en el arco
+
+
+## Orienta el proyectil con su trayectoria (nariz = eje X del mesh a lo largo de vel).
+func _align_to_vel() -> void:
+	if vel.length() < 0.5:
+		return
+	var x := vel.normalized()
+	var ref := Vector3.UP if absf(x.dot(Vector3.UP)) < 0.98 else Vector3.FORWARD
+	var z := x.cross(ref).normalized()
+	var y := z.cross(x).normalized()
+	basis = Basis(x, y, z)
 
 
 func _step_cannon(delta: float) -> void:

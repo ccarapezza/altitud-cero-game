@@ -9,6 +9,7 @@ extends Node
 @warning_ignore("unused_signal") signal weapon_fired(kind: StringName)
 @warning_ignore("unused_signal") signal impact(world_pos: Vector3, big: bool)
 @warning_ignore("unused_signal") signal lock_changed(ship: Node)          # blanco lockeado (o null)
+@warning_ignore("unused_signal") signal player_respawned()                # reponer armamento/estado
 
 # --- Vuelo / sigilo ---
 @warning_ignore("unused_signal") signal emcon_toggled(active: bool)

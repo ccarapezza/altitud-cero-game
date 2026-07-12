@@ -128,4 +128,4 @@ func _combat_line() -> String:
 	if combat.locked_ship != null and is_instance_valid(combat.locked_ship) and combat.locked_ship.is_alive():
 		var d: float = aircraft.position.distance_to(combat.locked_ship.position)
 		lock = "BLANCO %4.0f m" % (d * aircraft.tuning.meters_per_unit)
-	return "LOCK %s   EXOCET x%d\n\n" % [lock, combat.exocet_stock]
+	return "LOCK %s   BOMBA x%d   EXOCET x%d\n\n" % [lock, aircraft.bombs_remaining(), combat.exocet_stock]

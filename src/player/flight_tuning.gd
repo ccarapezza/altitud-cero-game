@@ -40,14 +40,43 @@ extends Resource
 @export var drag_k := 0.007             ## resistencia parásita (sube con v²) — ajustada para tope ~1080 km/h (A-4)
 @export var induced_k := 0.016          ## resistencia inducida (sube con la sustentación²) — baja: conserva energía al trepar/virar
 @export var aoa_limit_margin := 5.0     ## fly-by-wire: dentro de estos grados del crítico cuesta más tirar (no te pasás de pérdida solo). 0 = sin límite
+@export var aoa_limit_v_lo := 20.0      ## bajo esta velocidad (u) el limitador se apaga → podés entrar en pérdida (habilita el tirabuzón)
+@export var aoa_limit_v_hi := 36.0      ## sobre esta velocidad el limitador va full (protege el stall acelerado en combate)
+@export var stall_aoa_max_deg := 12.0   ## grados sobre el crítico donde el AoA se topa (ala totalmente despegada) → evita tumbling a 90°
 @export var stall_drag := 0.045         ## resistencia EXTRA en pérdida (ala despegada frena → se desangra la velocidad)
 @export var weathervane := 0.8          ## estabilidad tipo veleta: qué tan rápido el morro se alinea con la trayectoria (CG/cola). ∝ velocidad. SIEMPRE < autoridad del stick
+
+@export_subgroup("Planeo dead-stick (stats del avión)")
+## Sin motor el avión trima a estos dos valores (de acá se derivan el AoA de trim y el factor de drag,
+## ver aircraft.gd _compute_glide_params). Cambiás el perfil de planeo del avión tocando sólo estos números.
+@export var glide_speed_kn := 200.0     ## velocidad de MEJOR PLANEO (kn). A-4 ~200. (200 km/h sería pérdida)
+@export var glide_ratio := 7.5          ## RELACIÓN DE PLANEO (L/D): km adelante por km de caída. A-4 ~7-8; planeador ~40
+@export var glide_wv_boost := 1.5       ## dead-stick: veleta ×esto para seguir la senda (más alto = sale de picadas más solo/rápido)
+@export var glide_drag_v0 := 45.0       ## dead-stick: sobre esta velocidad (u) el drag vuelve a full (rampa +15) → la picada muerta conserva su terminal
 ## Nota: el AoA objetivo de la veleta ya NO es fijo — se calcula para dar sustentación = peso
 ## a la velocidad actual (vuelo nivelado a cualquier velocidad; acelerar no trepa). Ver aircraft.gd.
 @export var stall_pitch_auth := 0.4     ## autoridad de cabeceo en pérdida — más alta: recuperás más fácil
 @export var stall_drop := 2.5           ## el morro cae en pérdida (rad/s) — más suave
 @export var stall_break_deg := 6.0      ## en cuántos grados pasado el crítico la pérdida llega a full (rampa larga = entrada gradual)
 @export var speed_cap := 160.0          ## tope de seguridad DURO (no debería tocarse; los límites reales mandan)
+
+@export_subgroup("Picada (dive boost)")
+## Con drag puro la terminal de picada = √(gravity/drag_k) ≈ 840 km/h, por debajo del tope nivelado
+## (empuje 40 > peso 24). Para que una picada EMPINADA —aún sin motor— pueda cruzar Vne (el clásico
+## "graveyard dive"), sumamos un "peso" extra hacia abajo, activo SÓLO con el morro empinado y rápido.
+## En nivel/trepada o a velocidad de combate = 0 (no toca el feel).
+@export var dive_boost := 23.0          ## tirón extra hacia abajo en picada vertical (u/s²). 0 = física pura (terminal ~840)
+@export var dive_boost_v0 := 55.0       ## velocidad (u) donde empieza a sentirse; rampa suave hasta Vne. Debajo, picadas normales sin cambios
+
+@export_subgroup("Tirabuzón (spin)")
+## En pérdida con asimetría de alabeo, un ala se pierde más → autorrotación que se auto-sostiene mientras
+## mantengas la palanca atrás (el instinto). Salís soltando/empujando (contraintuitivo). Subir spin_rate/hold
+## o bajar spin_recover = más difícil salir. Buscá que NO sea forzado: que pida asimetría real para arrancar.
+@export var spin_stall_min := 0.15      ## qué tan metido en pérdida (stall_t 0..1) para que arranque
+@export var spin_rate_max := 2.5        ## rotación máxima del tirabuzón (rad/s)
+@export var spin_build := 1.4           ## qué tan rápido acelera (rad/s²)
+@export var spin_recover := 2.0         ## qué tan rápido frena al soltar/empujar (rad/s²) — bajo = más difícil salir
+@export var spin_hold := 1.6            ## sostén: cuánto re-carga la nariz mientras gira (rad/s) → se auto-sostiene
 
 @export_group("Límites: piloto y estructura")
 @export var vne := 75.0                 ## velocidad a no exceder (unidades ≈ 1080 km/h): sobre esto, compresibilidad

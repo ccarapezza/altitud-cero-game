@@ -29,6 +29,12 @@ var hp := 4                            ## salud del avión (combate)
 var max_hp := 4                        ## salud máxima (la fija el CombatSystem)
 var _hit_flash := 0.0                  ## flash de daño para el HUD (0..0.3)
 var _last_sig := -1.0                  ## última firma emitida (para no spamear la señal)
+var _spin := 0.0                       ## autorrotación de tirabuzón (rad/s, con signo)
+var _glide_aoa := 0.18                 ## AoA de trim en planeo (rad), derivado de glide_speed_kn
+var _glide_drag_mult := 0.25           ## factor de drag en planeo, derivado de glide_ratio
+var _bomb_mounts: Array[Node3D] = []   ## bombas visibles colgadas bajo el ala (pilones)
+var _bombs := 0                        ## bombas restantes
+var _bomb_load := 0                    ## carga completa (para reponer al respawnear)
 var _model: Node3D
 var _engine_mat: StandardMaterial3D
 var _alarm: AudioStreamPlayer
@@ -44,9 +50,21 @@ func _ready() -> void:
 	velocity = orient.x.normalized() * tuning.speed_start
 	position.y = tuning.alt_start
 	hp = max_hp
+	_compute_glide_params()
 	EventBus.player_hit.connect(_on_player_hit)
 	_build_model()
 	_build_alarm()
+
+
+## Deriva el AoA de trim y el factor de drag del planeo dead-stick a partir de los STATS del avión
+## (glide_speed_kn = velocidad de mejor planeo; glide_ratio = relación de planeo L/D). Una vez, en _ready.
+func _compute_glide_params() -> void:
+	var vg: float = tuning.glide_speed_kn / maxf(tuning.meters_per_unit * 1.94384, 0.001)  # kn → unidades/s
+	var cl: float = tuning.gravity / maxf(tuning.lift_k * vg * vg, 0.001)                   # cl para lift=peso a esa velocidad
+	_glide_aoa = clampf(cl / tuning.cl_slope, deg_to_rad(2.0), deg_to_rad(tuning.aoa_crit_deg - 2.0))
+	var d_full: float = (tuning.drag_k + tuning.induced_k * cl * cl) * vg * vg              # drag "ladrillo" a esa velocidad
+	var d_target: float = tuning.gravity / maxf(tuning.glide_ratio, 0.1)                    # drag para el L/D pedido
+	_glide_drag_mult = clampf(d_target / maxf(d_full, 0.001), 0.05, 1.0)
 
 
 func _process(delta: float) -> void:
@@ -111,17 +129,27 @@ func _fly_physical(delta: float) -> void:
 	burn *= lerpf(1.0, tuning.fuel_low_mult, agua_t)
 	fuel = clampf(fuel - burn * delta, 0.0, 1.0)
 
+	var pitch_cmd := pitch_in   # INTENCIÓN del piloto (antes de límites/topes) — la usa el tirabuzón
 	# AoA actual (morro vs trayectoria, en el plano de cabeceo) — antes de mover.
 	aoa = _compute_aoa()
 	var crit := deg_to_rad(tuning.aoa_crit_deg)
-	# Limitador de AoA (fly-by-wire suave): cerca del crítico, reduzco la autoridad para
-	# subir el AoA → no entrás en pérdida por tirar a fondo (podés igual si insistís a baja vel).
+	# Limitador de AoA (fly-by-wire suave): cerca del crítico reduzco la autoridad para subir el AoA.
+	# GATEADO POR VELOCIDAD: a velocidad de combate protege del stall acelerado; a baja velocidad se
+	# DESVANECE → podés entrar en pérdida (y de ahí, tirabuzón). Sin esto la pérdida es inalcanzable.
 	if tuning.aoa_limit_margin > 0.0:
 		var margin := deg_to_rad(tuning.aoa_limit_margin)
+		var limit_gate := smoothstep(tuning.aoa_limit_v_lo, tuning.aoa_limit_v_hi, velocity.length())
 		if pitch_in > 0.0 and aoa > crit - margin:
-			pitch_in *= clampf((crit - aoa) / margin, 0.05, 1.0)
+			pitch_in *= lerpf(1.0, clampf((crit - aoa) / margin, 0.05, 1.0), limit_gate)
 		elif pitch_in < 0.0 and aoa < -(crit - margin):
-			pitch_in *= clampf((crit + aoa) / margin, 0.05, 1.0)
+			pitch_in *= lerpf(1.0, clampf((crit + aoa) / margin, 0.05, 1.0), limit_gate)
+	# Tope de PÉRDIDA PROFUNDA: pasado crítico+stall_aoa_max, el ala está totalmente despegada y el
+	# elevador ya no aumenta el AoA (evita que el avión "tumbe" a 90°). Vale siempre (no gateado).
+	var deep_aoa := crit + deg_to_rad(tuning.stall_aoa_max_deg)
+	if pitch_in > 0.0 and aoa >= deep_aoa:
+		pitch_in = 0.0
+	elif pitch_in < 0.0 and aoa <= -deep_aoa:
+		pitch_in = 0.0
 	# En pérdida los controles se ablandan y el morro tiende a caer.
 	var stall_t := clampf((absf(aoa) - crit) / deg_to_rad(tuning.stall_break_deg), 0.0, 1.0)
 	var pitch_auth := lerpf(1.0, tuning.stall_pitch_auth, stall_t)
@@ -146,6 +174,29 @@ func _fly_physical(delta: float) -> void:
 		else:
 			# Pérdida normal (con velocidad): el morro cae hacia la trayectoria.
 			orient = orient.rotated(orient.z.normalized(), -signf(aoa) * tuning.stall_drop * stall_t * delta)
+	# TIRABUZÓN (spin): en pérdida con asimetría de alabeo, un ala se pierde más que la otra → AUTORROTA.
+	# Se sostiene MIENTRAS mantengas la palanca ATRÁS en pérdida (pro-spin, el instinto): eso re-carga la
+	# nariz (sube el AoA) y no salís. Apenas SOLTÁS o EMPUJÁS adelante → decae y el morro NO sube solo.
+	# Recuperación contraintuitiva y difícil: soltar/empujar, no tirar (como en la realidad).
+	var pulling := pitch_cmd > 0.1     # intención del piloto (no el pitch_in ya capado por el tope de stall)
+	var pushing := pitch_cmd < -0.15
+	if stall_t > tuning.spin_stall_min and pulling and speed > 1.0:
+		var asym: float = _bank if absf(_bank) > 0.03 else roll_in * 0.5   # qué ala está más cargada
+		if absf(asym) > 0.02:
+			_spin = move_toward(_spin, signf(asym) * tuning.spin_rate_max, tuning.spin_build * delta)
+	# Sostén: mientras mantenés atrás y (en pérdida o ya girando). Al soltar/empujar → decae (sin nariz-arriba).
+	var holding := pulling and (stall_t > tuning.spin_stall_min or absf(_spin) > 0.05)
+	if not holding:
+		_spin = move_toward(_spin, 0.0, tuning.spin_recover * (2.0 if pushing else 1.0) * delta)
+	if absf(_spin) > 0.05:
+		# Autorrotación ALREDEDOR DE LA TRAYECTORIA (eje de velocidad): la nariz gira en helicoidal
+		# manteniendo el AoA ~constante → tirabuzón estable (no se va a 90° ni invierte).
+		var vdir := velocity.normalized() if velocity.length() > 0.001 else orient.x.normalized()
+		orient = orient.rotated(vdir, _spin * delta).orthonormalized()
+		if holding and aoa < crit + deg_to_rad(tuning.stall_aoa_max_deg):
+			# Sostén: mantiene el AoA en el stall profundo (contra la veleta) mientras mantenés atrás.
+			var sp := clampf(absf(_spin) / maxf(tuning.spin_rate_max, 0.01), 0.0, 1.0)
+			orient = orient.rotated(orient.z.normalized(), tuning.spin_hold * sp * delta)
 	if overspd > 0.0:
 		# Mach tuck: la compresibilidad hunde el morro, dificultando salir de la picada.
 		# Se desvanece si el morro YA apunta muy abajo → no lo voltea a invertido (no pasa la vertical).
@@ -170,6 +221,12 @@ func _fly_physical(delta: float) -> void:
 	var thrust := fwd * ((throttle if fuel > 0.0 else 0.0) * tuning.thrust_max)  # flameout = sin empuje
 	# Resistencia: parásita + inducida + EXTRA por pérdida (ala despegada = mucho drag).
 	var drag := -v_hat * ((tuning.drag_k + tuning.induced_k * cl * cl + tuning.stall_drag * stall_t) * speed * speed)
+	# DEAD-STICK: bajá el drag al L/D del avión (glide_ratio). El modelo base es "ladrillo" (L/D~1.9); sin
+	# motor eso frena de golpe y planea empinado. Con el drag reducido glidea plano y RETIENE velocidad
+	# (perdés altura, no velocidad). Se desvanece a alta velocidad → la picada muerta conserva su terminal.
+	if fuel <= 0.0:
+		var glide_f := 1.0 - smoothstep(tuning.glide_drag_v0, tuning.glide_drag_v0 + 15.0, speed)
+		drag *= lerpf(1.0, _glide_drag_mult, glide_f)
 	var grav := Vector3.DOWN * tuning.gravity
 
 	# Mantenedor de trayectoria (trim + altitude/attitude-hold): con el cabeceo en reposo y el
@@ -178,9 +235,12 @@ func _fly_physical(delta: float) -> void:
 	# cabeceo (vos mandás) o si estás INVERTIDO (ahí cae, no planea al revés).
 	var pitch_idle := 1.0 - clampf(absf(pitch_in) * 5.0, 0.0, 1.0)
 	var upright := clampf(lift_dir.y * 3.0, 0.0, 1.0)   # 0 si invertido/cuchillo → cae
+	# FLAMEOUT: un motor muerto NO sostiene altura → se suelta la mantención de trayectoria y el avión
+	# pasa a PLANEAR (pica y sostiene velocidad) en vez de mantener nivel y desangrarse en pérdida.
+	var powered := 1.0 if fuel > 0.0 else 0.0
 	# PATA AGUA del triángulo: cerca del mar la mantención de trayectoria se DESVANECE (agua_t calculado
 	# arriba) → volar bajo exige pilotear a pulso; la física sola te hunde si te despreocupás.
-	var hold_scale := lerpf(1.0, tuning.agua_hold_floor, agua_t)
+	var hold_scale := lerpf(1.0, tuning.agua_hold_floor, agua_t) * powered
 	var net := lift + thrust + drag + grav
 	var net_perp := net - v_hat * net.dot(v_hat)        # parte de la fuerza que CURVA la trayectoria
 	var fp_hold := -net_perp * (tuning.bank_comp * hold_scale * pitch_idle * upright)
@@ -188,6 +248,15 @@ func _fly_physical(delta: float) -> void:
 	velocity += (net + fp_hold) * delta
 	if tuning.agua_sink > 0.0:
 		velocity.y -= tuning.agua_sink * agua_t * delta   # opcional: el mar "tira" hacia abajo, ∝ cercanía
+	# PICADA (dive boost): "peso" extra hacia abajo, activo SÓLO con el morro empinado Y a alta velocidad
+	# (rampa de dive_boost_v0 a Vne). Deja que una picada —aún sin motor— cruce Vne (zona Mach). En nivel,
+	# trepada o a velocidad de combate = 0 → no altera tope nivelado, punch, G, pérdida ni rasante.
+	if tuning.dive_boost > 0.0:
+		var vlen := velocity.length()
+		if vlen > 0.001:
+			var nose_down := maxf(0.0, -velocity.y / vlen)               # 0 nivel/trepada, 1 picada vertical (trayectoria)
+			var dive_ramp := smoothstep(tuning.dive_boost_v0, tuning.vne, vlen)
+			velocity.y -= tuning.dive_boost * nose_down * dive_ramp * delta
 	if velocity.length() > tuning.speed_cap:
 		velocity = velocity.normalized() * tuning.speed_cap
 
@@ -209,14 +278,16 @@ func _fly_physical(delta: float) -> void:
 	# invertido), pero evita que el avión tumbe/quede al revés solo. ∝ velocidad.
 	if speed > 1.0:
 		var pitch_axis := orient.z.normalized()
-		# AoA objetivo = el que da sustentación ≈ peso a la velocidad ACTUAL → vuelo nivelado
-		# a cualquier velocidad (acelerar va más rápido, NO trepa; como el trim del elevador).
-		# El piloto lo override con el stick; al soltar, vuelve a nivel (veleta débil).
-		var target_aoa := tuning.gravity / maxf(tuning.lift_k * tuning.cl_slope * speed * speed, 0.001)
-		# En picadas/trepadas muy empinadas el "AoA de nivel" no tiene sentido (la sustentación
-		# apuntaría de costado y curvaría la trayectoria). Lo desvanecemos según lo horizontal del vuelo.
-		var horiz := maxf(1.0 - v_hat.y * v_hat.y, 0.0)  # cos²(ángulo de trayectoria): cae rápido en picadas empinadas
-		target_aoa *= horiz
+		var target_aoa: float
+		if fuel <= 0.0:
+			# DEAD-STICK: trim al AoA FIJO de MEJOR PLANEO (derivado de glide_speed_kn). Sin motor, apuntar
+			# a "lift=peso" sube la nariz al frenar → mushing → pérdida. El best-glide está a un AoA fijo
+			# (L/D máx): sosteniéndolo, converge (rápido→sube y frena, lento→pica y acelera; planeador trimado).
+			target_aoa = _glide_aoa
+		else:
+			# CON MOTOR: AoA para lift=peso → vuelo nivelado a cualquier velocidad (acelerar no trepa).
+			target_aoa = tuning.gravity / maxf(tuning.lift_k * tuning.cl_slope * speed * speed, 0.001)
+			target_aoa *= maxf(1.0 - v_hat.y * v_hat.y, 0.0)  # se desvanece en picadas/trepadas empinadas
 		target_aoa = clampf(target_aoa, 0.0, deg_to_rad(tuning.aoa_crit_deg - 1.0))
 		var target_nose := v_hat.rotated(pitch_axis, target_aoa)
 		var nose := orient.x.normalized()
@@ -224,7 +295,8 @@ func _fly_physical(delta: float) -> void:
 		if axis.length() > 0.00001:
 			var ang := nose.angle_to(target_nose)
 			var spd_f := clampf(speed / tuning.speed_start, 0.0, 1.5)
-			var k := clampf(tuning.weathervane * spd_f * delta, 0.0, 1.0)
+			var wv := tuning.weathervane * (tuning.glide_wv_boost if fuel <= 0.0 else 1.0)  # dead-stick: veleta firme para seguir la senda
+			var k := clampf(wv * spd_f * delta, 0.0, 1.0)
 			orient = orient.rotated(axis.normalized(), ang * k).orthonormalized()
 
 	position += velocity * delta
@@ -447,6 +519,9 @@ func _crash() -> void:
 	speed = tuning.speed_start
 	fuel = tuning.fuel_start   # respawn
 	hp = max_hp                # respawn con HP completo
+	_spin = 0.0                # cortar cualquier tirabuzón heredado
+	reload_bombs()             # rearme: bombas de vuelta en los pilones
+	EventBus.player_respawned.emit()   # el CombatSystem repone el Exocet
 
 
 func _update_engine() -> void:
@@ -537,3 +612,50 @@ func _box(size: Vector3, pos: Vector3, color: Color, mat: StandardMaterial3D = n
 		mat.roughness = 0.85
 	mi.material_override = mat
 	_model.add_child(mi)
+
+
+## Carga N bombas visibles en pilones bajo el ala. Lo llama el CombatSystem (combat_tuning.bomb_stock).
+func set_bomb_load(n: int) -> void:
+	for m in _bomb_mounts:
+		m.queue_free()
+	_bomb_mounts.clear()
+	_bombs = n
+	_bomb_load = n
+	for i in range(n):
+		var t := 0.0 if n <= 1 else float(i) / float(n - 1) * 2.0 - 1.0   # -1..1 a lo ancho del ala
+		_bomb_mounts.append(_bomb_box(Vector3(0.0, -0.32, t * 1.4)))
+
+
+## Repone la carga completa y vuelve a mostrar los pilones (respawn / rearme).
+func reload_bombs() -> void:
+	_bombs = _bomb_load
+	for m in _bomb_mounts:
+		m.visible = true
+
+
+func _bomb_box(pos: Vector3) -> Node3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.95, 0.2, 0.2)   # cuerpo alargado, nariz hacia adelante (X)
+	mi.mesh = bm
+	mi.position = pos
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.17, 0.18, 0.2)
+	m.roughness = 0.7
+	mi.material_override = m
+	_model.add_child(mi)
+	return mi
+
+
+func bombs_remaining() -> int:
+	return _bombs
+
+
+## Suelta la próxima bomba: oculta su pilón y devuelve su posición mundial (para spawnear el proyectil).
+func release_next_bomb() -> Vector3:
+	if _bombs <= 0:
+		return position
+	_bombs -= 1
+	var mount := _bomb_mounts[_bombs]
+	mount.visible = false
+	return mount.global_position

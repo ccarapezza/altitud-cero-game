@@ -21,9 +21,18 @@ func _ready() -> void:
 	if player != null:
 		player.max_hp = tuning.player_hp
 		player.hp = tuning.player_hp
+		player.set_bomb_load(tuning.bomb_stock)   # cuelga las bombas bajo el avión
 	exocet_stock = tuning.exocet_stock
+	EventBus.player_respawned.connect(_on_player_respawned)
 	# Fase 1: un buque para el primer encuentro.
 	_spawn_ship(Vector3(300, 0, -40))
+
+
+## Rearme al respawnear: las bombas las repone el propio avión (sus pilones); acá el Exocet + el lock.
+func _on_player_respawned() -> void:
+	exocet_stock = tuning.exocet_stock
+	locked_ship = null
+	EventBus.lock_changed.emit(null)
 
 
 func _spawn_ship(pos: Vector3) -> void:
@@ -83,10 +92,13 @@ func _process(delta: float) -> void:
 		_launch_exocet()
 
 
-## Bomba = SOLO la fase balística (la misma que la primera parte del Exocet). Sin lock, sin stock.
+## Bomba: se SUELTA de un pilón bajo el avión (no se dispara). Cae balística heredando la velocidad del
+## avión, arqueándose adelante-abajo. Stock finito = las bombas cargadas; sin lock.
 func _drop_bomb() -> void:
-	var fwd := player.forward()
-	spawn_projectile("bomb", player.position + fwd * 3.0 + Vector3(0, -1, 0), player.velocity, null, tuning.bomb_damage)
+	if player.bombs_remaining() <= 0:
+		return
+	var from := player.release_next_bomb()   # posición mundial del pilón + oculta la bomba visible
+	spawn_projectile("bomb", from, player.velocity, null, tuning.bomb_damage)
 	EventBus.weapon_fired.emit(&"bomb")
 
 

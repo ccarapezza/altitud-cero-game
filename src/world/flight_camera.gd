@@ -1,11 +1,17 @@
 class_name FlightCamera
 extends Camera3D
-## Cámara de vuelo con dos modos conmutables ([C]):
+## Cámara de vuelo con tres modos que cicla [C]:
 ##  - CHASE (After Burner): detrás del avión, sigue el cabeceo, FOV por velocidad,
 ##    up por transporte paralelo (sin flips al hacer loops), deja ver los rulos.
+##  - COCKPIT (1ª persona): pegada a la cabina, rota con el avión (roll/pitch) → inmersiva.
 ##  - TÁCTICA 3·4: altura fija relativa, no rota con el rumbo, mira al avión.
 
-enum Mode { CHASE, TACTICAL }
+enum Mode { CHASE, COCKPIT, TACTICAL }
+
+## Ubicación del ojo del piloto en coords locales del avión (la cabina está en ~(0.5, 0.34)).
+const COCKPIT_FWD := 0.55               ## adelante (hacia el morro)
+const COCKPIT_UP := 0.6                 ## arriba (sobre la cabina, para ver por encima del morro)
+const COCKPIT_FOV := 70.0               ## FOV más amplio = sensación de cabina
 
 var aircraft: Aircraft
 var tuning: FlightTuning
@@ -21,16 +27,19 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_camera"):
-		_mode = Mode.TACTICAL if _mode == Mode.CHASE else Mode.CHASE
+		_mode = (_mode + 1) % Mode.size()   # CHASE → COCKPIT → TÁCTICA → CHASE
 
 
 func _process(delta: float) -> void:
 	if aircraft == null:
 		return
-	if _mode == Mode.CHASE:
-		_chase(delta)
-	else:
-		_tactical(delta)
+	match _mode:
+		Mode.CHASE:
+			_chase(delta)
+		Mode.COCKPIT:
+			_cockpit(delta)
+		_:
+			_tactical(delta)
 
 
 func _chase(delta: float) -> void:
@@ -58,6 +67,21 @@ func _chase(delta: float) -> void:
 	fov = lerpf(fov, tuning.fov_base + sf * tuning.fov_boost, 3.0 * delta)
 
 
+## Cabina (1ª persona): el ojo va pegado a la cabina y la cámara rota EXACTAMENTE con el avión
+## (roll, cabeceo, guiñada, incluso invertido) → inmersión total. Sin lag: está buloneada al avión.
+func _cockpit(_delta: float) -> void:
+	var fwd := aircraft.forward()
+	var up := aircraft.orient.y.normalized()
+	var eye := aircraft.position + aircraft.orient * Vector3(COCKPIT_FWD, COCKPIT_UP, 0.0)
+	# Buffeting: temblor de cabina por sobrevelocidad / borde de pérdida (en ejes del avión).
+	var buf := aircraft.buffet_amount()
+	if buf > 0.01:
+		eye += aircraft.orient * (Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * buf * 0.25)
+	global_position = eye
+	look_at(eye + fwd, up)
+	fov = lerpf(fov, COCKPIT_FOV, 10.0 * _delta)
+
+
 func _tactical(delta: float) -> void:
 	var p := aircraft.position
 	var goal := p + Vector3(0, tuning.tac_height, tuning.tac_back)
@@ -67,4 +91,10 @@ func _tactical(delta: float) -> void:
 
 
 func mode_name() -> String:
-	return "CHASE" if _mode == Mode.CHASE else "3·4 TÁCTICA"
+	match _mode:
+		Mode.CHASE:
+			return "CHASE"
+		Mode.COCKPIT:
+			return "COCKPIT"
+		_:
+			return "3·4 TÁCTICA"
