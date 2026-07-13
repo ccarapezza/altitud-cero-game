@@ -15,6 +15,7 @@ extends Node
 @warning_ignore("unused_signal") signal emcon_toggled(active: bool)
 @warning_ignore("unused_signal") signal bandit_detected(harrier: Node)   # Sea Harrier te vectorea
 @warning_ignore("unused_signal") signal signature_changed(value: float)  # firma de radar 0..1
+@warning_ignore("unused_signal") signal overdrive_changed(active: bool)  # Wave Skimmer Overdrive on/off
 
 # --- Misión (estructura en 3 actos) ---
 @warning_ignore("unused_signal") signal act_changed(act: StringName)     # ingreso / picada / rasante

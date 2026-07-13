@@ -80,7 +80,7 @@ extends Resource
 
 @export_group("Límites: piloto y estructura")
 @export var vne := 75.0                 ## velocidad a no exceder (unidades ≈ 1080 km/h): sobre esto, compresibilidad
-@export var compress_auth_min := 0.25   ## autoridad de control mínima en sobrevelocidad (controles "duros")
+@export var compress_auth_min := 0.45   ## autoridad de control mínima en sobrevelocidad (más alto = menos "duro")
 @export var compress_tuck := 0.6        ## tendencia a picar por compresibilidad (Mach tuck), rad/s
 @export var g_grey_start := 4.0         ## G donde empieza el greyout (visión de túnel) — realista
 @export var g_black := 5.5              ## G de blackout (pantalla negra, aún consciente)
@@ -100,6 +100,19 @@ extends Resource
 @export var agua_sink := 0.0           ## empuje extra hacia abajo (u/s²) al ras, ∝ cercanía. 0 = solo hold-fade; >0 = el mar "tira"
 @export_range(0.05, 1.0) var agua_ctrl_floor := 0.5 ## autoridad de mando al ras (1=normal): más bajo = menos sensible, "se mueve poco"
 @export var agua_smooth := 5.0         ## amortiguación del mando al ras (rate del filtro; más bajo = más amortiguado/lento)
+
+@export_subgroup("Wave Skimmer Overdrive")
+## LA RECOMPENSA del riesgo (cierra el triángulo): volar al ras CASTIGA (te hunde, ×1.5 fuel, mandos
+## amortiguados). Esto es el PREMIO: aguantá el rasante `skim_arm_time` seg → OVERDRIVE = +empuje y
+## +daño. Y te dura `skim_hold_time` al salir de la banda → esa es tu VENTANA DE ATAQUE al asomarte.
+@export var skim_arm_time := 4.0       ## seg al ras (dentro de la banda Agua) para cargar el overdrive
+@export var skim_hold_time := 5.0      ## seg que aguanta al salir de la banda (la ventana para atacar)
+@export var skim_thrust_mult := 1.35   ## ×empuje en overdrive (la "+velocidad")
+@export var skim_damage_mult := 1.5    ## ×daño de tus armas en overdrive
+## El empuje base ya te deja JUSTO en Vne, así que el +empuje del overdrive te metería en
+## sobrevelocidad (buffet + mandos duros + Mach tuck) → el premio castigaría. Por eso el overdrive
+## también SUBE el Vne: por ese rato el avión aguanta más. La velocidad extra es premio puro.
+@export var skim_vne_mult := 1.25      ## ×Vne mientras el overdrive está activo (sobremarcha)
 
 @export_group("Fuel (pata del triángulo)")
 @export_range(0.0, 1.0) var fuel_start := 1.0  ## combustible inicial / al respawnear (1=lleno; bajalo para testear)

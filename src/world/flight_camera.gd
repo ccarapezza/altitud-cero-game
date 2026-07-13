@@ -61,7 +61,7 @@ func _chase(delta: float) -> void:
 	# Buffeting: vibración de cámara por sobrevelocidad / borde de pérdida.
 	var buf := aircraft.buffet_amount()
 	if buf > 0.01:
-		position += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * buf * 0.7
+		position += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * buf * 0.35
 	look_at(p + fwd * tuning.chase_look, up)
 	var sf := clampf((aircraft.speed - tuning.speed_min) / (tuning.speed_max - tuning.speed_min), 0.0, 1.0)
 	fov = lerpf(fov, tuning.fov_base + sf * tuning.fov_boost, 3.0 * delta)
@@ -76,7 +76,7 @@ func _cockpit(_delta: float) -> void:
 	# Buffeting: temblor de cabina por sobrevelocidad / borde de pérdida (en ejes del avión).
 	var buf := aircraft.buffet_amount()
 	if buf > 0.01:
-		eye += aircraft.orient * (Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * buf * 0.25)
+		eye += aircraft.orient * (Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * buf * 0.12)
 	global_position = eye
 	look_at(eye + fwd, up)
 	fov = lerpf(fov, COCKPIT_FOV, 10.0 * _delta)

@@ -30,6 +30,8 @@ var max_hp := 4                        ## salud máxima (la fija el CombatSystem
 var _hit_flash := 0.0                  ## flash de daño para el HUD (0..0.3)
 var _last_sig := -1.0                  ## última firma emitida (para no spamear la señal)
 var _spin := 0.0                       ## autorrotación de tirabuzón (rad/s, con signo)
+var _skim := 0.0                       ## carga del Wave Skimmer Overdrive 0..1 (sube al ras)
+var _overdrive := false                ## overdrive enganchado (+empuje, +daño)
 var _glide_aoa := 0.18                 ## AoA de trim en planeo (rad), derivado de glide_speed_kn
 var _glide_drag_mult := 0.25           ## factor de drag en planeo, derivado de glide_ratio
 var _bomb_mounts: Array[Node3D] = []   ## bombas visibles colgadas bajo el ala (pilones)
@@ -128,6 +130,23 @@ func _fly_physical(delta: float) -> void:
 	var burn := tuning.fuel_burn * (tuning.fuel_idle + (1.0 - tuning.fuel_idle) * throttle)
 	burn *= lerpf(1.0, tuning.fuel_low_mult, agua_t)
 	fuel = clampf(fuel - burn * delta, 0.0, 1.0)
+
+	# WAVE SKIMMER OVERDRIVE — la RECOMPENSA del riesgo (cierra el triángulo).
+	# Dentro de la banda Agua (rasante) la carga SUBE; afuera BAJA, pero despacio → al asomarte para
+	# atacar te queda una ventana con el bonus activo. Engancha al llenarse y suelta al vaciarse.
+	var in_band := agua_t > 0.0
+	if in_band:
+		_skim = clampf(_skim + delta / maxf(tuning.skim_arm_time, 0.01), 0.0, 1.0)
+	else:
+		_skim = clampf(_skim - delta / maxf(tuning.skim_hold_time, 0.01), 0.0, 1.0)
+	var od := _overdrive
+	if _skim >= 1.0:
+		od = true          # cargado → engancha
+	elif _skim <= 0.0:
+		od = false         # se agotó la ventana → suelta
+	if od != _overdrive:
+		_overdrive = od
+		EventBus.overdrive_changed.emit(_overdrive)
 
 	var pitch_cmd := pitch_in   # INTENCIÓN del piloto (antes de límites/topes) — la usa el tirabuzón
 	# AoA actual (morro vs trayectoria, en el plano de cabeceo) — antes de mover.
@@ -240,7 +259,8 @@ func _fly_physical(delta: float) -> void:
 	var l_mag := clampf(tuning.lift_k * cl * speed * speed, -l_cap, l_cap)
 	_g_load = l_mag / maxf(tuning.gravity, 0.001)
 	var lift := lift_dir * l_mag
-	var thrust := fwd * ((throttle if fuel > 0.0 else 0.0) * tuning.thrust_max)  # flameout = sin empuje
+	var t_max := tuning.thrust_max * (tuning.skim_thrust_mult if _overdrive else 1.0)   # overdrive = +empuje
+	var thrust := fwd * ((throttle if fuel > 0.0 else 0.0) * t_max)  # flameout = sin empuje
 	# Resistencia: parásita + inducida + EXTRA por pérdida (ala despegada = mucho drag).
 	var drag := -v_hat * ((tuning.drag_k + tuning.induced_k * cl * cl + tuning.stall_drag * stall_t) * speed * speed)
 	# DEAD-STICK: bajá el drag al L/D del avión (glide_ratio). El modelo base es "ladrillo" (L/D~1.9); sin
@@ -494,8 +514,11 @@ func is_gloc() -> bool:
 	return _gloc_time > 0.0
 
 
+## Sobrevelocidad 0..1. En OVERDRIVE el Vne efectivo SUBE (`skim_vne_mult`): por ese rato el avión
+## aguanta más, así el +empuje del premio no te mete en buffet / mandos duros / Mach tuck.
 func overspeed_amount() -> float:
-	return clampf((speed - tuning.vne) / (tuning.vne * 0.25), 0.0, 1.0)
+	var vne_eff := tuning.vne * (tuning.skim_vne_mult if _overdrive else 1.0)
+	return clampf((speed - vne_eff) / (vne_eff * 0.25), 0.0, 1.0)
 
 
 func is_overspeed() -> bool:
@@ -532,6 +555,20 @@ func is_stalled() -> bool:
 
 func is_spinning() -> bool:
 	return absf(_spin) > 0.4    # tirabuzón desarrollado (autorrotación)
+
+
+# --- Wave Skimmer Overdrive (la recompensa de la pata Agua) ---
+func skim_charge() -> float:
+	return _skim                # 0..1 (para la barra del HUD)
+
+
+func is_overdrive() -> bool:
+	return _overdrive
+
+
+## Multiplicador de daño de TUS armas. Lo lee el CombatSystem al spawnear proyectiles.
+func damage_mult() -> float:
+	return tuning.skim_damage_mult if _overdrive else 1.0
 
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -24,6 +24,7 @@ var _alt: Altimeter
 var _radar: RadarScope
 var _weapons: WeaponPanel
 var _brackets: LockBracket
+var _overdrive: OverdriveBar
 
 
 func _ready() -> void:
@@ -65,6 +66,11 @@ func _ready() -> void:
 	_weapons = WeaponPanel.new()
 	_weapons.state = state
 	_place(_weapons, 1.0, 1.0, -260, -30, -300, -220)
+
+	# Barra del Wave Skimmer Overdrive: centrada abajo, sobre el ADI.
+	_overdrive = OverdriveBar.new()
+	_overdrive.state = state
+	_place(_overdrive, 0.5, 1.0, -150, 150, -300, -262)
 
 
 ## Ancla y ubica un widget (helper para no repetir 6 líneas por instrumento).
@@ -112,6 +118,8 @@ func _sample() -> void:
 
 	# Estado de combate del avión
 	s.signature = aircraft.signature()
+	s.skim_charge = aircraft.skim_charge()
+	s.overdrive = aircraft.is_overdrive()
 	s.emcon = aircraft.is_emcon()
 	s.hp = aircraft.hp
 	s.max_hp = aircraft.max_hp

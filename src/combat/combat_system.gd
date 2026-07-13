@@ -24,8 +24,10 @@ func _ready() -> void:
 		player.set_bomb_load(tuning.bomb_stock)   # cuelga las bombas bajo el avión
 	exocet_stock = tuning.exocet_stock
 	EventBus.player_respawned.connect(_on_player_respawned)
-	# Fase 1: un buque para el primer encuentro.
-	_spawn_ship(Vector3(300, 0, -40))
+	# Fase 1: un buque para el primer encuentro. Lejos, para que haya aproximación: te da lugar a
+	# bajar al ras, cargar el Wave Skimmer Overdrive, y recién ahí asomarte a atacar.
+	# (En M1 esto pasa a ser una FORMACIÓN de buques con posiciones de misión — sub-fase 4.)
+	_spawn_ship(Vector3(1500, 0, -60))
 
 
 ## Rearme al respawnear: las bombas las repone el propio avión (sus pilones); acá el Exocet + el lock.
@@ -82,7 +84,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_pressed("fire_cannon") and _cannon_t <= 0.0:
 		_cannon_t = tuning.cannon_cd
 		var fwd := player.forward()
-		spawn_projectile("cannon", player.position + fwd * 4.0, fwd * tuning.cannon_speed, null, tuning.cannon_damage)
+		spawn_projectile("cannon", player.position + fwd * 4.0, fwd * tuning.cannon_speed, null, tuning.cannon_damage * player.damage_mult())
 		EventBus.weapon_fired.emit(&"cannon")
 	if Input.is_action_just_pressed("cycle_lock"):
 		_cycle_lock()
@@ -98,7 +100,7 @@ func _drop_bomb() -> void:
 	if player.bombs_remaining() <= 0:
 		return
 	var from := player.release_next_bomb()   # posición mundial del pilón + oculta la bomba visible
-	spawn_projectile("bomb", from, player.velocity, null, tuning.bomb_damage)
+	spawn_projectile("bomb", from, player.velocity, null, tuning.bomb_damage * player.damage_mult())
 	EventBus.weapon_fired.emit(&"bomb")
 
 
@@ -139,5 +141,5 @@ func _launch_exocet() -> void:
 		return
 	exocet_stock -= 1
 	var fwd := player.forward()
-	spawn_projectile("exocet", player.position + fwd * 4.0 + Vector3(0, -1, 0), player.velocity, locked_ship, tuning.exocet_damage)
+	spawn_projectile("exocet", player.position + fwd * 4.0 + Vector3(0, -1, 0), player.velocity, locked_ship, tuning.exocet_damage * player.damage_mult())
 	EventBus.weapon_fired.emit(&"exocet")

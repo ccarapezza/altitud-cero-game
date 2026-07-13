@@ -29,6 +29,8 @@ var buffet := 0.0           ## 0..1 vibración (sobrevelocidad / pre-pérdida)
 
 # --- Estado de combate del avión ---
 var signature := 0.0        ## firma de radar 0..1 (alto = visible)
+var skim_charge := 0.0      ## Wave Skimmer Overdrive: carga 0..1 (sube volando al ras)
+var overdrive := false      ## overdrive enganchado (+empuje, +daño)
 var emcon := false
 var hp := 0
 var max_hp := 0
