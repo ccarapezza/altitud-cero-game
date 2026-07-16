@@ -23,11 +23,20 @@ func _ready() -> void:
 	projection = PROJECTION_PERSPECTIVE
 	fov = tuning.fov_base if tuning else 50.0
 	current = true
+	if aircraft != null:
+		aircraft.set_model_visible(_mode != Mode.COCKPIT)
+
+
+func is_cockpit() -> bool:
+	return _mode == Mode.COCKPIT
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_camera"):
 		_mode = (_mode + 1) % Mode.size()   # CHASE → COCKPIT → TÁCTICA → CHASE
+		# Desde la cabina el modelo exterior no sirve (verías el interior de las cajas) → ocultarlo.
+		if aircraft != null:
+			aircraft.set_model_visible(_mode != Mode.COCKPIT)
 
 
 func _process(delta: float) -> void:

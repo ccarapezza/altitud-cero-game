@@ -557,6 +557,13 @@ func is_spinning() -> bool:
 	return absf(_spin) > 0.4    # tirabuzón desarrollado (autorrotación)
 
 
+## Muestra/oculta el modelo exterior. En vista de CABINA se oculta (desde adentro no sirve: verías
+## el interior de las cajas). La cabina dibuja su propio marco + panel.
+func set_model_visible(v: bool) -> void:
+	if _model != null:
+		_model.visible = v
+
+
 # --- Wave Skimmer Overdrive (la recompensa de la pata Agua) ---
 func skim_charge() -> float:
 	return _skim                # 0..1 (para la barra del HUD)

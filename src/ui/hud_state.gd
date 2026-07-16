@@ -59,5 +59,13 @@ var lock_on_screen := false       ## false si está detrás de la cámara / fuer
 ## El widget solo escala al radio del scope y dibuja. No necesita saber de rumbos ni mundo.
 var contacts: Array[Dictionary] = []
 
+# --- Cabina (vista interna) ---
+var in_cockpit := false           ## true = cámara de cabina → se dibuja el glass + el panel
+## Símbolos del HUD de combate, YA proyectados a pantalla por hud.gd (el widget es 2D puro):
+var fpm_screen := Vector2.ZERO    ## vector velocidad (flight path marker): hacia dónde vas DE VERDAD
+var fpm_on_screen := false
+var boresight_screen := Vector2.ZERO   ## a dónde apunta el MORRO (cruz de puntería del cañón)
+var boresight_on_screen := false
+
 # --- Contexto ---
 var cam_name := "—"

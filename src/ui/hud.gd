@@ -25,6 +25,8 @@ var _radar: RadarScope
 var _weapons: WeaponPanel
 var _brackets: LockBracket
 var _overdrive: OverdriveBar
+var _glass: CockpitGlass
+var _frame: CockpitFrame
 
 
 func _ready() -> void:
@@ -35,12 +37,27 @@ func _ready() -> void:
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_overlay)
 
+	# CABINA · glass del HUD de combate (solo en vista interna). Va sobre el mundo, bajo el marco.
+	_glass = CockpitGlass.new()
+	_glass.state = state
+	_glass.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_glass)
+
 	# Brackets de lock (dibujan sobre el mundo, así que van temprano en el orden).
 	_brackets = LockBracket.new()
 	_brackets.state = state
 	_brackets.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_brackets.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_brackets)
+
+	# CABINA · marco del canopy + panel. Va DESPUÉS del glass (lo recorta en los bordes) y ANTES de
+	# los relojes, para que queden "montados" sobre el panel.
+	_frame = CockpitFrame.new()
+	_frame.state = state
+	_frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_frame)
 
 	# Readout de texto + avisos (arriba a la izquierda).
 	_readout = FlightReadout.new()
@@ -136,6 +153,23 @@ func _sample() -> void:
 	s.is_fuel_low = aircraft.is_fuel_low()
 
 	s.cam_name = camera.mode_name() if camera else "—"
+
+	# Cabina: proyecto acá los símbolos del HUD de combate (vector velocidad + boresight) para que
+	# `cockpit_glass` sea 2D puro y no conozca la cámara.
+	s.in_cockpit = camera.is_cockpit() if camera else false
+	s.fpm_on_screen = false
+	s.boresight_on_screen = false
+	if camera != null and s.in_cockpit:
+		var far := 400.0
+		if aircraft.velocity.length() > 1.0:
+			var vp: Vector3 = aircraft.position + aircraft.velocity.normalized() * far
+			s.fpm_on_screen = not camera.is_position_behind(vp)
+			if s.fpm_on_screen:
+				s.fpm_screen = camera.unproject_position(vp)
+		var bp: Vector3 = aircraft.position + aircraft.forward() * far
+		s.boresight_on_screen = not camera.is_position_behind(bp)
+		if s.boresight_on_screen:
+			s.boresight_screen = camera.unproject_position(bp)
 
 	_sample_combat(s)
 
