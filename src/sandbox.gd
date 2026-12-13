@@ -7,7 +7,9 @@ const TUNING_PATH := "res://data/flight_tuning.tres"
 
 
 func _ready() -> void:
-	var tuning: FlightTuning = load(TUNING_PATH)
+	# Los tunables se cargan por el autoload `Tuning` (así aparecen en el panel de desarrollo, F1) y se
+	# inyectan a los sistemas, que los leen directo.
+	var tuning: FlightTuning = Tuning.add(&"flight", "Vuelo", TUNING_PATH) as FlightTuning
 	if tuning == null:
 		tuning = FlightTuning.new()
 
@@ -21,6 +23,11 @@ func _ready() -> void:
 
 	var plane := Aircraft.new()
 	plane.tuning = tuning
+	var pilot := PlayerController.new()      # quién maneja: el jugador (teclado / joystick)
+	pilot.tuning = tuning
+	plane.controller = pilot
+	plane.add_child(pilot)
+	plane.add_to_group(&"player")            # así lo encuentran las herramientas de debug, sin acoplarse
 	add_child(plane)
 
 	var cam := FlightCamera.new()
@@ -36,9 +43,16 @@ func _ready() -> void:
 	# Combate (Fase 1: primer encuentro — firma/EMCON + un buque con AA + cañón).
 	var combat := CombatSystem.new()
 	combat.player = plane
-	combat.tuning = load("res://data/combat_tuning.tres")
+	combat.tuning = Tuning.add(&"combat", "Combate", "res://data/combat_tuning.tres") as CombatTuning
 	add_child(combat)
 	hud.combat = combat
+
+	# Estructura de misión en 3 actos (ingreso alto → picada → rasante). Desacoplado: emite act_changed,
+	# la cámara y el HUD reaccionan por su cuenta.
+	var director := MissionDirector.new()
+	director.player = plane
+	director.camera = cam
+	add_child(director)
 
 
 func _build_environment() -> void:

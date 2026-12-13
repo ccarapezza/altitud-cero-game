@@ -1,0 +1,16 @@
+class_name PilotIntent
+extends RefCounted
+## Lo que el piloto QUIERE hacer en este tick. Lo escribe un `Controller` (jugador, IA, guion, replay) y lo
+## ejecuta el `Aircraft`, que así no sabe quién lo maneja. Patrón Command: el input es un dato.
+
+var pitch := 0.0      ## -1..1 · + = tirar (morro arriba)
+var roll := 0.0       ## -1..1 · + = alabeo a la derecha
+var throttle := 0.0   ## -1..1 · + = más acelerador (es una velocidad de cambio, no una posición)
+var emcon := false    ## estado deseado de EMCON (silencio de emisiones)
+
+
+## Suelta los mandos (EMCON se conserva: es un estado, no un gesto).
+func release() -> void:
+	pitch = 0.0
+	roll = 0.0
+	throttle = 0.0

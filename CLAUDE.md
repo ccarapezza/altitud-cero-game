@@ -7,6 +7,9 @@ Task Force británica, volando **a ras del mar** para esconderte del radar. Godo
 ## GDD (fuente de verdad)
 Documentación **HTML-first**, unificada y navegable. Hub: **[`docs/index.html`](docs/index.html)**.
 - **`docs/gdd.html`** — GDD: visión, pilares, **triángulo Agua↔Fuel↔Radar**, mecánicas, HUD, aviones, campaña, roadmap.
+- **`docs/arquitectura.html`** — documento de diseño técnico (**v0.2: fases A y B implementadas; C–F son
+  propuesta**): auditoría del prototipo, 5 capas, árbol de clases, patrones, panel de tuning, performance,
+  integridad histórica y plan de migración por fases A–F. El GDD define el *qué*; éste, el *cómo*.
 - **`docs/misiones.html`** — campaña de 6 misiones en **orden cronológico real**: M1 San Carlos / A-4 (1 may),
   M2 Sheffield / Étendard (4 may), M3 Crippa / MB-339 (21 may), M4 Pucará / Goose Green (28-29 may),
   **M5 Invincible / Étendard (30 may)**, **M6 Bahía Agradable / A-4 (8 jun)**. Fichas operativas verificadas.
@@ -54,10 +57,29 @@ impulso real del avión (`velocity`), **cae como bomba** `exocet_ignite`=0.45 s,
 (`exocet_cruise`, estela de partículas) y **guía** al buque lockeado (`exocet_turn`). Tunables en
 `combat_tuning.tres` (grupo *Ataque*). HUD muestra `LOCK <dist> · EXOCET x<n>`.
 
+**[HECHO] Arquitectura · fases A y B** (verificadas con `tools/check.sh`; **falta validar por feel** que el
+vuelo se siente igual tras pasar a tick fijo): **(A)** el avión ya no lee el teclado — lo maneja un `Controller`
+que escribe un `PilotIntent`; la simulación corre a **tick fijo de 120 Hz** (`_physics_process`) con
+interpolación; 9 **trazas doradas** protegen la matemática del vuelo. **(B)** autoload `Tuning` (tunables en
+vivo, A/B, guardar, recarga en caliente) + autoload `Debug` (panel `F1`, telemetría `F2`, pausa/tick,
+escenarios). **Sigue la fase C** (partir `aircraft.gd` en modelo de vuelo + componentes).
+
 ## Estructura
 - `scenes/Main.tscn` → `src/sandbox.gd` — escena principal (feel sandbox): arma ambiente + océano +
   avión + cámara + referencias + HUD.
-- `src/player/aircraft.gd` (~450 líneas) — **EL modelo de vuelo físico** (lo más importante).
+- `src/player/aircraft.gd` (~790 líneas) — **EL modelo de vuelo físico** (lo más importante). No lee `Input`:
+  ejecuta `intent` (lo escribe su `controller`). `step(dt)` = un tick; `reset_state(...)` = teletransporte limpio;
+  `view_transform()` = pose interpolada para cámara/HUD.
+- `src/sim/flight/pilot_intent.gd`, `src/sim/control/` (`controller.gd` @abstract, `player_controller.gd` =
+  ÚNICO lugar con `Input` de vuelo + curva expo).
+- `src/core/autoload/tuning.gd` — autoload **`Tuning`**: `Tuning.add(key, título, path)` carga y registra un
+  Resource de tunables (lo hace `sandbox.gd`); cualquier Resource registrado aparece solo en el panel.
+- `src/debug/` — autoload **`Debug`** (`debug.gd`) + `ui/` (panel F1) + `telemetry/` + `scenarios/`
+  (`FlightScenarios` = los 9 escenarios; `ScenarioController` vuela el guion). El juego NO conoce a `Debug`
+  (encuentra al avión por el grupo `"player"`); sólo existe en builds de debug.
+- `tests/` — `GoldenRunner.tscn` (trazas doradas, `tests/golden/*.csv` + tuning congelado `.json`),
+  `SmoothnessProbe.tscn` (interpolación), `ToolsTest.tscn` (Tuning/Debug/panel), `CombatSmoke.tscn` (cadena de
+  combate sobre la escena real). `tools/check.sh` corre todo.
 - `src/player/flight_tuning.gd` + `data/flight_tuning.tres` — **todos los tunables** (Resource editable
   en inspector): velocidad, sustentación, empuje, G, Vne, AoA, veleta, expo, etc. **Perfil A-4 Skyhawk.**
 - `src/world/flight_camera.gd` — cámara **chase** (After Burner) + **3·4 táctica**, toggle `[C]`.
@@ -67,7 +89,8 @@ impulso real del avión (`velocity`), **cae como bomba** `exocet_ignite`=0.45 s,
   `combat_tuning.gd` + `data/combat_tuning.tres`.
 - `shaders/sky.gdshader` (nubes procedurales), `shaders/vignette.gdshader` (overlay de G).
 - `src/ui/debug_hud.gd` + `artificial_horizon.gd` (ADI) + `altimeter.gd` — HUD con instrumentos.
-- `src/autoload/game_state.gd`, `event_bus.gd` — autoloads (singletons + bus de señales).
+- `src/autoload/game_state.gd`, `event_bus.gd` — autoloads (singletons + bus de señales). Autoloads en total:
+  `GameState`, `EventBus`, `Tuning`, `Debug`.
 - `scenes/AddonTest.tscn` + `src/addon_test.gd` — experimento con el addon `simplified_flightsim`
   (RigidBody). **Descartado como base de vuelo** (el nuestro es mejor para jet); se deja como referencia.
 
@@ -84,23 +107,40 @@ el ángulo; se desengancha al maniobrar o invertido), **viraje coordinado** (rot
 `Tab` lock · `R` Exocet · `F` EMCON · `C` cámara.
 **Joystick (Xbox):** stick izq cabeceo+roll (expo) · gatillos RT/LT acelerador · Ⓐ cañón · Ⓑ bomba ·
 LB lock · RB Exocet · Ⓧ EMCON · Ⓨ cámara.
+**Desarrollo (sólo builds de debug):** `F1` panel de tuning + laboratorio · `F2` telemetría · `F3` alterna tus
+cambios de tuning ↔ el archivo (A/B) · `F4` pausa · `F6` +1 tick. El panel se maneja sólo con el mouse.
 
 ## Cómo correr / verificar (IMPORTANTE)
 - **Binario Godot:** `/home/ccarapezza/Downloads/godot/Godot_v4.6.3-stable_linux.x86_64` (no está en PATH).
 - **Chequeo headless de compilación:**
   `"$BIN" --headless --path . --quit-after 3 2>&1 | grep -iE "error|parse|invalid|inferred"`
-- **Screenshot** (hay display real en `:1`):
-  `DISPLAY=:1 "$BIN" --path . res://scenes/Main.tscn & sleep 6; DISPLAY=:1 import -window root /tmp/x.png`
-  (recortá con `convert` para mirar instrumentos/HUD).
-- **Verificación de física por serie temporal:** insertá un `print(...)` temporal en `_fly_physical`
-  y corré headless con `--quit-after N` para medir comportamiento (subida/picada/viraje/etc.). Sacalo
-  siempre después (`grep -n DEBUG`/`DBG`).
+- **Batería completa (correla antes de dar por bueno un cambio):** `tools/check.sh` — compila + reglas de capas
+  + trazas doradas + suavidad + herramientas + humo de combate (~10 s). `--no-rescan` saltea el rescan de `class_name`.
+- **Trazas doradas:** si fallan, cambió la *matemática* del vuelo (tunear el `.tres` no las rompe: usan un
+  tuning congelado). Regrabar SÓLO tras un cambio de feel hecho a propósito y validado por el usuario:
+  `"$BIN" --headless --path . res://tests/GoldenRunner.tscn -- --record`.
+- **Screenshot** — tomalo desde ADENTRO del juego (anda aunque la pantalla esté bloqueada; hay display en `:1`):
+  `DISPLAY=:1 "$BIN" --path . res://scenes/Main.tscn -- --debug-shot=/abs/x.png --debug-shot-at=5`
+  Combinable con `--debug-panel[=flight|combat|lab]` · `--debug-telemetry` · `--debug-scenario=<id>` ·
+  `--debug-camera=<chase|cockpit|tactical>` · `--debug-set=flight.gravity=30` · `--debug-speed=0.25`.
+  La captura imprime además fps / ms de simulación / draw calls. (El viejo `import -window root` sólo sirve
+  con la sesión desbloqueada.)
+- **Verificación de física por serie temporal:** preferí un escenario guionado antes que un `print`:
+  `"$BIN" --headless --path . res://tests/GoldenRunner.tscn -- --out=/abs/carpeta [--only=<id>] [--hz=N]`
+  vuelca CSVs con el tuning ACTUAL sin tocar las doradas; o grabá telemetría en vivo (Laboratorio → Grabar CSV).
+  Si igual metés un `print(...)` temporal, sacalo (`tools/check.sh` falla si queda un `DEBUG`/`DBG`).
 
 ### Gotchas (este proyecto)
 - **La inferencia desde Variant se trata como ERROR.** Tipá explícito (`var x: Vector3 = ...`), usá
   `absi() % n` (no `absf()`), evitá `:=` cuando el valor es Variant. Si compila falla por esto, tipá.
 - **`class_name` nuevos** no se ven en headless hasta un rescan: `"$BIN" --headless --editor --quit --path .`
 - No uses `Date.now()`/`Math.random()` — irrelevante (es GDScript), pero ojo con `randf()` solo en runtime.
+- **Tick fijo (120 Hz) + interpolación.** La lógica de simulación va en `_physics_process` (nunca `_process`:
+  lo verifica `check.sh`). Lo que se DIBUJA siguiendo al avión (cámara, proyecciones del HUD) usa
+  `aircraft.view_transform()`, no `position`/`orient`. Un nodo que se teletransporta o nace lejos del origen
+  llama a `reset_physics_interpolation()`; uno animado por frame (tween) lleva `physics_interpolation_mode = OFF`.
+- **Herramientas de debug: medí su costo.** Con el monitor del panel (Laboratorio → Rendimiento) o el fps que
+  imprime `--debug-shot`. La primera versión del panel bajaba el juego de 165 a 46 fps.
 
 ## Notas de proceso
 - Loop de feel: editar tunable → headless print/serie temporal → screenshot → ajustar. Confirmá con el

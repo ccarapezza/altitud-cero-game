@@ -1,6 +1,7 @@
 class_name Aircraft
 extends Node3D
-## Avión del jugador. Dos modelos de vuelo (toggle tuning.physical_lift):
+## Un avión. NO sabe quién lo maneja: cada tick le pide la intención a su `controller` (jugador, IA, guion)
+## y la ejecuta. Dos modelos de vuelo (toggle tuning.physical_lift):
 ##  - FÍSICO (B): actitud directa con el stick + VECTOR VELOCIDAD con inercia.
 ##    La física (empuje, sustentación, resistencia, gravedad) decide hacia dónde te
 ##    movés de verdad. El AoA = ángulo entre el morro y la trayectoria → sustentación
@@ -8,6 +9,9 @@ extends Node3D
 ##  - VIEJO ("sobre rieles"): siempre avanza exactamente hacia donde apunta el morro.
 
 @export var tuning: FlightTuning
+
+var controller: Controller             ## quién maneja: jugador, IA o guion. null = manos libres
+var intent := PilotIntent.new()        ## lo que el piloto quiere en este tick (lo escribe el controller)
 
 var orient := Basis()                  ## actitud: col X = adelante, Y = arriba, Z = derecha
 var velocity := Vector3.ZERO           ## trayectoria real por el mundo (modelo físico)
@@ -38,6 +42,7 @@ var _bomb_mounts: Array[Node3D] = []   ## bombas visibles colgadas bajo el ala (
 var _bombs := 0                        ## bombas restantes
 var _bomb_load := 0                    ## carga completa (para reponer al respawnear)
 var _model: Node3D
+var _teleported := false               ## hubo un salto de posición en este tick → no interpolar a través de él
 var _engine_mat: StandardMaterial3D
 var _alarm: AudioStreamPlayer
 var _warning := false
@@ -53,13 +58,17 @@ func _ready() -> void:
 	position.y = tuning.alt_start
 	hp = max_hp
 	_compute_glide_params()
+	tuning.changed.connect(_compute_glide_params)   # el panel de tuning avisa → rederivar el planeo
 	EventBus.player_hit.connect(_on_player_hit)
 	_build_model()
 	_build_alarm()
+	process_physics_priority = -100   # el avión hace su tick ANTES que quien lo lee (combate, misión)
+	_sync_node()
 
 
 ## Deriva el AoA de trim y el factor de drag del planeo dead-stick a partir de los STATS del avión
-## (glide_speed_kn = velocidad de mejor planeo; glide_ratio = relación de planeo L/D). Una vez, en _ready.
+## (glide_speed_kn = velocidad de mejor planeo; glide_ratio = relación de planeo L/D). En _ready y cada vez
+## que cambia el tuning.
 func _compute_glide_params() -> void:
 	var vg: float = tuning.glide_speed_kn / maxf(tuning.meters_per_unit * 1.94384, 0.001)  # kn → unidades/s
 	var cl: float = tuning.gravity / maxf(tuning.lift_k * vg * vg, 0.001)                   # cl para lift=peso a esa velocidad
@@ -69,9 +78,18 @@ func _compute_glide_params() -> void:
 	_glide_drag_mult = clampf(d_target / maxf(d_full, 0.001), 0.05, 1.0)
 
 
-func _process(delta: float) -> void:
-	if Input.is_action_just_pressed("toggle_emcon"):
-		emcon = not emcon
+## La simulación corre a TICK FIJO (project.godot → physics_ticks_per_second), no por frame: el vuelo da lo
+## mismo a 60, 144 o 165 fps. Lo que se dibuja entre ticks lo interpola el motor (ver `view_transform`).
+func _physics_process(delta: float) -> void:
+	step(delta)
+
+
+## UN TICK de simulación. Lo llama el motor; las trazas doradas (`tests/flight/`) lo llaman a mano.
+func step(delta: float) -> void:
+	if controller != null:
+		controller.write_intent(intent, delta)
+	if intent.emcon != emcon:
+		emcon = intent.emcon
 		EventBus.emcon_toggled.emit(emcon)
 	if _hit_flash > 0.0:
 		_hit_flash = maxf(0.0, _hit_flash - delta)
@@ -84,8 +102,23 @@ func _process(delta: float) -> void:
 	if absf(sig - _last_sig) > 0.02:
 		_last_sig = sig
 		EventBus.signature_changed.emit(sig)
-	_model.transform.basis = orient
+	_sync_node()
 	_update_engine()
+
+
+## Vuelca la actitud al nodo. El nodo lleva posición + actitud para que el motor interpole las dos.
+func _sync_node() -> void:
+	transform.basis = orient
+	if _teleported:
+		_teleported = false
+		if is_inside_tree():
+			reset_physics_interpolation()
+
+
+## Pose para PRESENTACIÓN (cámara, proyecciones del HUD): interpolada entre ticks → suave a cualquier refresco.
+## La simulación usa `position` / `orient` (estado del último tick); lo que se dibuja usa esto.
+func view_transform() -> Transform3D:
+	return get_global_transform_interpolated()
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -100,9 +133,10 @@ func _fly_physical(delta: float) -> void:
 	var ctrl := lerpf(1.0, tuning.compress_auth_min, overspd)
 	if _gloc_time > 0.0:
 		ctrl = 0.0
-	# Curva expo: centro blando, extremos sensibles (para el analógico del stick).
-	var pitch_in := _expo(-Input.get_axis("pitch_down", "pitch_up"), tuning.pitch_expo) * ctrl
-	var roll_in := _expo(-Input.get_axis("roll_left", "roll_right"), tuning.roll_expo) * ctrl
+	# La intención ya viene con la curva expo aplicada si la escribió un humano (PlayerController).
+	# Signos internos del modelo: pitch_in + = morro arriba · roll_in + = alabeo a la IZQUIERDA.
+	var pitch_in := intent.pitch * ctrl
+	var roll_in := -intent.roll * ctrl
 
 	# PATA AGUA — altura normalizada en la banda baja (0 arriba, 1 al ras). Se reusa más abajo.
 	var alt_m := position.y * tuning.meters_per_unit
@@ -122,7 +156,7 @@ func _fly_physical(delta: float) -> void:
 		_pitch_sm = pitch_in
 		_roll_sm = roll_in
 
-	var thr := Input.get_axis("throttle_down", "throttle_up") * ctrl
+	var thr := intent.throttle * ctrl
 	throttle = clampf(throttle + thr * tuning.throttle_change * delta, 0.0, 1.0)
 	_bank = lerpf(_bank, roll_in, 6.0 * delta)
 
@@ -384,11 +418,6 @@ func _update_pilot_g(delta: float) -> void:
 	_redout = move_toward(_redout, tr, delta * 1.0)
 
 
-## Curva expo del stick: e=0 lineal, e=1 cúbica pura (centro blando, extremos sensibles). Conserva el signo.
-func _expo(x: float, e: float) -> float:
-	return e * x * x * x + (1.0 - e) * x
-
-
 ## Curva CL(AoA): lineal hasta el crítico; pasado el crítico la sustentación se desploma.
 func _lift_coef(a: float) -> float:
 	var crit := deg_to_rad(tuning.aoa_crit_deg)
@@ -405,9 +434,9 @@ func _lift_coef(a: float) -> float:
 # Modelo VIEJO "sobre rieles" (toggle OFF)
 # ─────────────────────────────────────────────────────────────────────────────
 func _fly_railed(delta: float) -> void:
-	var pitch_in := -Input.get_axis("pitch_down", "pitch_up")
-	var roll_in := -Input.get_axis("roll_left", "roll_right")
-	var thr := Input.get_axis("throttle_down", "throttle_up")
+	var pitch_in := intent.pitch
+	var roll_in := -intent.roll
+	var thr := intent.throttle
 	speed = clampf(speed + thr * tuning.throttle_rate * delta, tuning.speed_min, tuning.speed_max)
 	_bank = lerpf(_bank, roll_in, 6.0 * delta)
 
@@ -557,6 +586,10 @@ func is_spinning() -> bool:
 	return absf(_spin) > 0.4    # tirabuzón desarrollado (autorrotación)
 
 
+func spin_rate() -> float:
+	return _spin                # rad/s con signo (telemetría / trazas)
+
+
 ## Muestra/oculta el modelo exterior. En vista de CABINA se oculta (desde adentro no sirve: verías
 ## el interior de las cajas). La cabina dibuja su propio marco + panel.
 func set_model_visible(v: bool) -> void:
@@ -579,6 +612,35 @@ func damage_mult() -> float:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+## Lleva el avión a un estado conocido y limpia todos los acumuladores (escenarios de prueba, trazas doradas).
+## `attitude`: X adelante · Y arriba · Z derecha, ortonormal. El vector velocidad arranca alineado al morro.
+func reset_state(pos: Vector3, attitude: Basis, p_speed: float, p_throttle: float, p_fuel: float) -> void:
+	position = pos
+	orient = attitude
+	velocity = orient.x.normalized() * p_speed
+	speed = p_speed
+	throttle = p_throttle
+	fuel = p_fuel
+	aoa = 0.0
+	hp = max_hp
+	_g_load = 1.0
+	_veil = 0.0
+	_redout = 0.0
+	_g_stress = 0.0
+	_gloc_time = 0.0
+	_buffet = 0.0
+	_bank = 0.0
+	_pitch_sm = 0.0
+	_roll_sm = 0.0
+	_spin = 0.0
+	_skim = 0.0
+	if _overdrive:
+		_overdrive = false
+		EventBus.overdrive_changed.emit(false)
+	_teleported = true
+	_sync_node()
+
+
 func _crash() -> void:
 	position.y = 14.0
 	var f := Vector3(orient.x.x, 0.0, orient.x.z).normalized()
@@ -591,6 +653,8 @@ func _crash() -> void:
 	hp = max_hp                # respawn con HP completo
 	_spin = 0.0                # cortar cualquier tirabuzón heredado
 	reload_bombs()             # rearme: bombas de vuelta en los pilones
+	_teleported = true
+	_sync_node()               # salto de posición: que el motor no interpole a través del respawn
 	EventBus.player_respawned.emit()   # el CombatSystem repone el Exocet
 
 

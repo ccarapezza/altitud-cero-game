@@ -42,7 +42,7 @@ func take_damage(d: float) -> void:
 		hide()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not _alive:
 		return
 	if _flash > 0.0:

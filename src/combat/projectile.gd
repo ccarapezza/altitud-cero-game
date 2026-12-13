@@ -38,9 +38,10 @@ func setup(k: String, pos: Vector3, v: Vector3, tgt: Node3D, dmg: float, combat:
 	_ignite_t = tuning.exocet_ignite
 	_turn = tuning.exocet_turn if k == "exocet" else tuning.aa_turn
 	_build()
+	_align_to_vel()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_life -= delta
 	if _life <= 0.0:
 		queue_free()

@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Altitud Cero — Arquitectura</title>
+<link rel="stylesheet" href="assets/altitud.css">
+<style>
+/* ---- Propio de esta página: código, capas, flujo de tick y maqueta del panel ---- */
+code{font-family:var(--mono); font-size:.88em; color:var(--ice); background:rgba(35,64,92,.38); padding:1px 5px; border-radius:4px}
+pre.code{font-family:var(--mono); font-size:12.5px; line-height:1.55; color:var(--text); background:rgba(6,13,22,.82);
+  border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:14px 0; overflow-x:auto; tab-size:2}
+pre.code .c{color:var(--muted)} pre.code .k{color:var(--phosphor)} pre.code .o{color:var(--orange)} pre.code .h{color:var(--ice); font-weight:700}
+.toc{display:flex; flex-wrap:wrap; gap:7px; margin-top:26px}
+.toc a{font-family:var(--mono); font-size:11px; color:var(--text); border:1px solid var(--line); background:rgba(17,32,47,.6); padding:6px 10px; border-radius:7px}
+.toc a:hover{border-color:var(--phosphor-dim); color:var(--ice); text-decoration:none}
+.toc a b{color:var(--phosphor); font-weight:500; margin-right:5px}
+
+.layers{display:grid; grid-template-columns:1fr 150px; gap:10px; margin:18px 0 8px}
+.lstack{display:grid; gap:8px}
+.layer{display:grid; grid-template-columns:38px 150px 1fr; align-items:center; gap:14px; border:1px solid var(--line);
+  border-radius:10px; padding:12px 15px; background:linear-gradient(90deg,rgba(26,48,68,.75),rgba(11,24,38,.75))}
+.layer .n{font-family:var(--head); font-size:26px; font-weight:700; color:var(--phosphor); line-height:1}
+.layer .nm{font-family:var(--head); text-transform:uppercase; letter-spacing:.6px; color:var(--ice); font-size:16px}
+.layer .ds{font-size:13px; color:var(--muted)}
+.layer.sim{border-color:var(--phosphor-dim); box-shadow:0 0 0 1px rgba(84,240,138,.12)}
+.lside{border:1px dashed #7a3d12; border-radius:10px; background:rgba(255,122,26,.05); padding:14px 12px; display:flex;
+  flex-direction:column; justify-content:center; gap:8px; font-size:12.5px; color:var(--muted)}
+.lside b{font-family:var(--head); text-transform:uppercase; letter-spacing:.6px; color:var(--orange); font-size:14px; font-weight:600}
+@media(max-width:760px){.layers{grid-template-columns:1fr} .layer{grid-template-columns:30px 1fr} .layer .ds{grid-column:1 / -1}}
+
+.flow{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:12px 0; font-family:var(--mono); font-size:11.5px}
+.flow span{border:1px solid var(--line); background:rgba(17,32,47,.7); padding:6px 10px; border-radius:7px; color:var(--text)}
+.flow span b{color:var(--phosphor); font-weight:500}
+.flow i{color:var(--phosphor-dim); font-style:normal}
+.flow .lbl{border:none; background:none; color:var(--orange); padding-left:0; text-transform:uppercase; letter-spacing:1px}
+
+.pm{display:grid; grid-template-columns:150px 1fr 230px; border:1px solid var(--phosphor-dim); border-radius:12px; overflow:hidden;
+  background:rgba(6,13,22,.9); font-family:var(--mono); font-size:11px; margin:16px 0 6px; box-shadow:0 14px 40px rgba(0,0,0,.4)}
+.pm h5{margin:0 0 8px; font-family:var(--mono); font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--orange); font-weight:500}
+.pm-side{border-right:1px solid var(--line); padding:12px 10px}
+.pm-side div{padding:5px 8px; border-radius:5px; color:var(--muted); margin:2px 0}
+.pm-side div.on{color:var(--phosphor); background:rgba(84,240,138,.10)}
+.pm-main{padding:12px 14px}
+.pm-tel{border-left:1px solid var(--line); padding:12px 10px}
+.pr{display:grid; grid-template-columns:128px 1fr 48px; align-items:center; gap:9px; margin:6px 0; color:var(--text)}
+.pr .bar{height:4px; background:var(--line); border-radius:2px; position:relative}
+.pr .bar i{position:absolute; left:0; top:0; bottom:0; background:var(--phosphor-dim); border-radius:2px}
+.pr .bar i::after{content:""; position:absolute; right:-5px; top:-4px; width:10px; height:12px; border-radius:3px; background:var(--phosphor)}
+.pr .v{text-align:right; color:var(--ice)}
+.pr.mod{color:var(--orange)} .pr.mod .bar i{background:#7a3d12} .pr.mod .bar i::after{background:var(--orange)} .pr.mod .v{color:var(--orange)}
+.pm .grp{color:var(--muted); margin:11px 0 3px; letter-spacing:1px; text-transform:uppercase; font-size:10px}
+.pm .btns{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px}
+.pm .btns span{border:1px solid var(--line); padding:4px 8px; border-radius:5px; color:var(--text)}
+.pm .btns span.go{border-color:var(--phosphor-dim); color:var(--phosphor)}
+.pm svg{display:block; width:100%; height:34px; margin:2px 0 8px; background:rgba(17,32,47,.6); border-radius:4px}
+.pm .tl{display:flex; justify-content:space-between; color:var(--muted)} .pm .tl b{color:var(--ice); font-weight:500}
+@media(max-width:820px){.pm{grid-template-columns:1fr} .pm-side,.pm-tel{border:none; border-top:1px solid var(--line)} .pm-side{display:flex; flex-wrap:wrap; gap:4px; order:-1; border-top:none}}
+
+.tbl td code{white-space:nowrap}
+.ok{color:var(--phosphor)} .part{color:var(--gold)} .no{color:var(--danger)}
+@media print{ pre.code{white-space:pre-wrap; break-inside:avoid} .layers,.pm{break-inside:avoid} }
+</style>
+</head>
+<body>
+<div id="prog"></div>
+
+<nav class="top"><div class="wrap">
+  <span class="brand">ALTITUD <b>CERO</b></span>
+  <span class="sep"></span>
+  <a href="index.html">Inicio</a>
+  <a href="gdd.html">GDD</a>
+  <a href="arquitectura.html" class="on">Arquitectura</a>
+  <a href="misiones.html">Misiones</a>
+  <a href="aviones.html">Aviones</a>
+  <a href="armamento.html">Armamento</a>
+  <a href="pilotos.html">Pilotos</a>
+  <a href="moodboard/Moodboard.html">Moodboard</a>
+  <a href="guiones.html">Guiones</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="tag">Documento de Diseño Técnico · v0.2 · fases A y B implementadas</div>
+  <h1>ARQUI<span>TECTURA</span></h1>
+  <div class="sub">Del prototipo al juego real</div>
+  <div class="hook">El GDD dice <em>qué</em> juego hacemos. Este documento dice <em>cómo</em> lo construimos para que aguante seis misiones, cuatro aviones y una flota entera — sin perder el vuelo que ya validamos.</div>
+  <div class="metabar">
+    <span class="chip"><b>Base:</b> prototipo jugable (commit 161039c + cambios locales)</span>
+    <span class="chip"><b>Motor:</b> Godot 4.6 · GDScript tipado</span>
+    <span class="chip"><b>Estado:</b> fases A y B implementadas y verificadas · C a F son propuesta</span>
+  </div>
+  <div class="toc noprint">
+    <a href="#arranque"><b>00</b>Por dónde arrancar</a>
+    <a href="#principios"><b>01</b>Principios</a>
+    <a href="#auditoria"><b>02</b>Auditoría del prototipo</a>
+    <a href="#capas"><b>03</b>Capas</a>
+    <a href="#clases"><b>04</b>Árbol de clases</a>
+    <a href="#patrones"><b>05</b>Patrones</a>
+    <a href="#datos"><b>06</b>Datos</a>
+    <a href="#panel"><b>07</b>Panel de configuración</a>
+    <a href="#performance"><b>08</b>Performance</a>
+    <a href="#historia"><b>09</b>Integridad histórica</a>
+    <a href="#carpetas"><b>10</b>Carpetas</a>
+    <a href="#verificacion"><b>11</b>Verificación</a>
+    <a href="#plan"><b>12</b>Plan de migración</a>
+    <a href="#decisiones"><b>13</b>Decisiones</a>
+  </div>
+</div></header>
+
+<div class="wrap">
+
+<!-- ============================================================ 00 -->
+<section id="arranque">
+  <div class="kicker">00 · Resumen</div>
+  <h2><span class="num">00</span>Por dónde arrancar</h2>
+  <p class="lead">No hace falta escribir otro GDD: <a href="gdd.html">ya existe</a>, con sus fichas de misiones, aviones,
+  armamento y pilotos, y define bien el <strong>qué</strong>. Lo que falta es el <strong>cómo</strong> — este documento —
+  y, antes de escribir una sola clase nueva, la red de seguridad que permite reordenar el prototipo sin perder el feel.</p>
+
+  <div class="grid g3">
+    <div class="card pillar"><div class="ic">🔧</div><h4>1 · Reestructurar, no reescribir</h4>
+      <p class="muted">Lo más valioso del prototipo no es el código: es el <strong>vuelo validado</strong> — la matemática de
+      <code>_fly_physical</code> y los valores de <code>flight_tuning.tres</code>. Se migra por fases en este mismo repo,
+      con el juego volable al final de cada una.</p></div>
+    <div class="card pillar"><div class="ic">🎛️</div><h4>2 · Primero las herramientas</h4>
+      <p class="muted">Trazas doradas del vuelo, panel de tuning en vivo y telemetría. Son el tablero de instrumentos del
+      desarrollo: todo lo demás se construye mirándolos.</p></div>
+    <div class="card pillar"><div class="ic">🧱</div><h4>3 · Una regla de dependencias</h4>
+      <p class="muted">Cinco capas; cada una conoce sólo a las de abajo. La simulación no sabe que existe una pantalla,
+      así que puede correr sin ella: para tests, para la IA y para los replays.</p></div>
+  </div>
+
+  <div class="callout green">
+    <h4>El orden de trabajo</h4>
+    <p class="muted"><strong>A</strong> · red de seguridad (trazas doradas + tick fijo) → <strong>B</strong> · panel de tuning y telemetría →
+    <strong>C</strong> · partir el avión en piezas → <strong>D</strong> · combate como sistemas → <strong>E</strong> · flujo de juego y misión →
+    <strong>F</strong> · vertical slice M1. Detalle y criterios de "listo" en <a href="#plan">§12</a>.
+    Hay seis decisiones que son tuyas (<a href="#decisiones">§13</a>); ninguna frena la fase C.</p>
+  </div>
+  <div class="callout">
+    <h4>Dónde estamos</h4>
+    <p class="muted"><strong>A y B están hechas.</strong> El avión ya no lee el teclado (lo maneja un <code>Controller</code>), la simulación
+    corre a tick fijo de 120 Hz con interpolación, hay nueve trazas doradas que protegen el vuelo, y el juego tiene panel de tuning
+    (<code>F1</code>), telemetría (<code>F2</code>), comparación A/B (<code>F3</code>), pausa y avance por tick (<code>F4</code> / <code>F6</code>).
+    Todo se verifica con un comando: <code>tools/check.sh</code>. <strong>Falta una sola cosa que no puede hacer una máquina:</strong> que
+    vueles y confirmes que se siente igual que antes (<a href="#performance">§08</a>).</p>
+  </div>
+</section>
+
+<!-- ============================================================ 01 -->
+<section id="principios">
+  <div class="kicker">01 · Criterios</div>
+  <h2><span class="num">01</span>Principios rectores</h2>
+  <p>Seis reglas que desempatan cualquier discusión de diseño técnico. Cuando dos opciones parecen igual de buenas, gana la que las respeta.</p>
+  <div class="grid g2">
+    <div class="card"><h4>El feel validado no se toca por accidente</h4><p class="muted">Todo refactor del vuelo se compara contra trazas doradas.
+      Si la traza cambia, no es un refactor: es un cambio de diseño, y se valida con el stick en la mano.</p></div>
+    <div class="card"><h4>Todo número es un dato</h4><p class="muted">Ningún valor de gameplay vive en el código. Vive en un
+      <code>Resource</code>, y por estar ahí aparece solo en el panel de tuning.</p></div>
+    <div class="card"><h4>La simulación no conoce la pantalla</h4><p class="muted">HUD, cámara, audio y efectos leen y escuchan;
+      nunca escriben el estado del juego. La simulación corre igual en modo headless.</p></div>
+    <div class="card"><h4>Componer antes que heredar</h4><p class="muted">Herencia propia de dos niveles como máximo. La variedad
+      sale de los datos (un <code>.tres</code> por avión) y de componentes enchufables, no de subclases.</p></div>
+    <div class="card"><h4>Medir antes de optimizar</h4><p class="muted">Presupuesto de milisegundos por sistema y monitores propios.
+      Sólo se diseñan "para datos" desde el día uno los dos caminos que seguro van a doler: balas y sensores.</p></div>
+    <div class="card pillar"><h4>Honrar es ser exacto</h4><p class="muted">La desigualdad se modela en sistemas y datos, y no se "balancea"
+      hasta falsearla. Cada dato histórico lleva su fuente y su nivel de confianza. Sobriedad con los muertos de los dos lados.
+      Ver <a href="#historia">§09</a>.</p></div>
+  </div>
+</section>
+
+<!-- ============================================================ 02 -->
+<section id="auditoria">
+  <div class="kicker">02 · Punto de partida</div>
+  <h2><span class="num">02</span>Auditoría del prototipo</h2>
+  <p class="lead">El prototipo son 2.981 líneas en 27 scripts. Lo que está bien es mucho. Lo que no escala son los problemas
+  normales de un prototipo que creció validando mecánicas: se resolvió rápido lo que había que <em>sentir</em>, no lo que había que <em>sostener</em>.</p>
+
+  <div class="callout green">
+    <h4>Lo que se conserva tal cual</h4>
+    <ul class="muted">
+      <li><strong>El modelo de vuelo</strong>: la matemática de <code>_fly_physical</code>, en el mismo orden de operaciones, y los valores de <code>flight_tuning.tres</code>.</li>
+      <li><strong>La costura del HUD</strong> (<code>HudState</code>): un único archivo lee el juego y los widgets son 2D puros. Ya es el patrón correcto.</li>
+      <li><strong>EventBus</strong> y los tunables como <code>Resource</code>.</li>
+      <li><strong>MissionDirector</strong> detectando los actos por estado del juego, no por guion rígido.</li>
+      <li>Shaders de mar y cielo, ADI, altímetro, cabina y radar-scope.</li>
+    </ul>
+  </div>
+
+  <h3>Lo que no escala</h3>
+  <p class="muted">La auditoría se hizo sobre el prototipo <em>antes</em> de la fase A; los números de línea son de ese momento. En la
+  última columna figura lo que ya se resolvió.</p>
+  <table class="tbl">
+    <thead><tr><th>Hallazgo</th><th>Evidencia</th><th>Qué rompe</th><th>Salida</th></tr></thead>
+    <tbody>
+      <tr><td class="hl">Avión-dios</td>
+        <td><code>aircraft.gd</code>: 731 líneas y once responsabilidades — input, física, fuel, overdrive, fisiología de G, HP, EMCON y firma, pilones de bombas, audio procedural, malla procedural, respawn. Lee el teclado dentro de la física (<code>:104</code>, <code>:125</code>).</td>
+        <td>No puede existir un segundo avión (Sea Harrier, numerales, KC-130), ni otro perfil (Étendard, Pucará), ni un replay, ni un test con input guionado.</td>
+        <td><a href="#clases">§04</a><br><span class="part">en parte (A): ya no lee el teclado</span></td></tr>
+      <tr><td class="hl">Simulación a paso variable</td>
+        <td>Todo corre en <code>_process</code>: <code>aircraft.gd:72</code>, <code>projectile.gd:43</code>, <code>enemy_ship.gd:45</code>.</td>
+        <td>El feel depende del framerate (los <code>lerpf(a, b, k·delta)</code> no dan lo mismo a 60 que a 144 Hz), nada es reproducible y un proyectil rápido puede atravesar su blanco.</td>
+        <td><a href="#performance">§08</a><br><span class="ok">hecho (A): tick fijo</span></td></tr>
+      <tr><td class="hl">Un tuning para todo</td>
+        <td><code>FlightTuning</code> (142 líneas) mezcla el perfil del A-4, las reglas del triángulo, la fisiología, las asistencias y la cámara. La cámara calcula el FOV con <code>speed_min/max</code>, campos del modelo viejo "sobre rieles" (<code>flight_camera.gd:89</code>).</td>
+        <td>El segundo avión obliga a duplicar todo el archivo, reglas de juego incluidas.</td>
+        <td><a href="#datos">§06</a></td></tr>
+      <tr><td class="hl">Armas por <code>String</code></td>
+        <td><code>match kind</code> (<code>projectile.gd:48</code>). Cada proyectil crea su malla y su material (<code>:170-181</code>) y muere con <code>queue_free</code>. El impacto recorre <code>get_nodes_in_group</code> por proyectil y por frame (<code>:75</code>, <code>:122</code>).</td>
+        <td>Con un buque anda. Con el muro de fuego de una flota son miles de trazadoras: memoria nueva en cada frame, un draw call por bala y costo balas × buques.</td>
+        <td><a href="#clases">§04</a> · <a href="#performance">§08</a></td></tr>
+      <tr><td class="hl">Daño global</td>
+        <td><code>EventBus.player_hit(amount)</code> (<code>projectile.gd:145</code> → <code>aircraft.gd:459</code>). Los buques reciben daño por otra vía (<code>take_damage</code>).</td>
+        <td>Sólo puede haber un avión dañable en el mundo. Un numeral o el tanquero no pueden ser alcanzados.</td>
+        <td><a href="#clases">§04</a></td></tr>
+      <tr><td class="hl">Detección caso por caso</td>
+        <td>Cada buque decide si te ve con su propia fórmula (<code>enemy_ship.gd:53-57</code>); el misil AA le pregunta al blanco <code>is_emcon()</code> (<code>projectile.gd:136</code>).</td>
+        <td>El pilar del juego —el radar— no tiene sistema: no hay horizonte, ni contactos compartidos por la flota, ni alerta radar, ni lugar para vectorear un Harrier.</td>
+        <td><a href="#clases">§04</a></td></tr>
+      <tr><td class="hl">Referencias cruzadas</td>
+        <td><code>has_method("spawn_projectile")</code> en buque y proyectil; <code>CombatSystem</code> escribe el HP y los pilones del avión (<code>combat_system.gd:22-24</code>); <code>MissionDirector</code> llama directo a la cámara (<code>mission_director.gd:59</code>).</td>
+        <td>Nada se puede probar ni reemplazar por separado; el compilador no avisa si se rompe un contrato.</td>
+        <td><a href="#capas">§03</a></td></tr>
+      <tr><td class="hl">Todo armado por código</td>
+        <td><code>sandbox.gd</code> instancia el mundo entero; los modelos son <code>BoxMesh</code> creados en scripts.</td>
+        <td>No se puede armar una misión en el editor 3D ni cambiar un modelo sin tocar código.</td>
+        <td><a href="#carpetas">§10</a></td></tr>
+      <tr><td class="hl">Sin flujo de juego</td>
+        <td><code>_crash()</code> reposiciona el avión en el lugar (<code>aircraft.gd:582</code>). No hay menú, briefing, pausa, fin de misión ni guardado; <code>GameState</code> es un esqueleto.</td>
+        <td>No existe "ganar" ni "perder" una misión.</td>
+        <td><a href="#clases">§04</a></td></tr>
+      <tr><td class="hl">Input repartido</td>
+        <td>Polling directo de <code>Input</code> en tres archivos: avión, combate y cámara.</td>
+        <td>No hay pausa limpia, ni remapeo centralizado, ni forma de que otro "piloto" (IA, replay) use los mismos mandos.</td>
+        <td><a href="#clases">§04</a><br><span class="part">en parte (A): el vuelo, sí; las armas, en D</span></td></tr>
+    </tbody>
+  </table>
+
+  <p class="muted"><strong>Hallazgos menores</strong>, que se corrigen de paso:
+  <code>is_overspeed()</code> compara contra <code>vne</code> y no contra el Vne efectivo del overdrive, así que en overdrive el HUD puede
+  avisar OVERSPEED mientras la física no lo aplica (<code>aircraft.gd:519-525</code>) ·
+  las 81 boyas son 81 mallas con 81 materiales (un <code>MultiMesh</code> las dibuja en un solo draw call) ·
+  <code>_build_ship</code> en <code>reference_field.gd</code> es código muerto ·
+  el experimento <code>addons/simplified_flightsim</code> + <code>AddonTest</code> ya dio su conclusión y puede salir del proyecto (queda en el historial de git).</p>
+</section>
+
+<!-- ============================================================ 03 -->
+<section id="capas">
+  <div class="kicker">03 · Estructura</div>
+  <h2><span class="num">03</span>Arquitectura objetivo: cinco capas</h2>
+  <p class="lead">Una sola regla ordena todo el proyecto: <strong>cada capa conoce únicamente a las que tiene debajo</strong>.
+  Hacia arriba se habla con señales.</p>
+
+  <div class="layers">
+    <div class="lstack">
+      <div class="layer"><div class="n">5</div><div class="nm">Presentación</div><div class="ds">Cámara, HUD, efectos, audio, menús. Lee fotos del estado y escucha eventos. Nunca escribe la simulación.</div></div>
+      <div class="layer"><div class="n">4</div><div class="nm">Flujo</div><div class="ds">Pantallas del juego (<code>GameFlow</code>), fases y objetivos de la misión (<code>MissionDirector</code>), guardado.</div></div>
+      <div class="layer sim"><div class="n">3</div><div class="nm">Simulación</div><div class="ds">Entidades (avión, buque, munición) y sistemas (sensores, balística, IA). Corre a tick fijo, con o sin pantalla.</div></div>
+      <div class="layer"><div class="n">2</div><div class="nm">Datos</div><div class="ds">Archivos <code>.tres</code>: definiciones (avión, arma, buque, piloto, misión) y reglas. Sin lógica.</div></div>
+      <div class="layer"><div class="n">1</div><div class="nm">Núcleo</div><div class="ds">Autoloads mínimos, máquina de estados base, pools, utilidades. No sabe que el juego es de aviones.</div></div>
+    </div>
+    <div class="lside"><b>Herramientas de desarrollo</b>Panel de tuning, telemetría, escenarios, consola.<br><br>Ven todas las capas; ninguna depende de ellas. No entran al build final.</div>
+  </div>
+
+  <h3>Cómo se hablan las piezas</h3>
+  <table class="tbl">
+    <thead><tr><th>Dirección</th><th>Mecanismo</th><th>Ejemplo</th></tr></thead>
+    <tbody>
+      <tr><td class="hl">Hacia abajo</td><td>Llamada directa a una API tipada.</td><td><code>armament.fire(slot)</code> · <code>health.apply(info)</code></td></tr>
+      <tr><td class="hl">Hacia arriba, al dueño</td><td>Señal local del nodo.</td><td><code>health.died</code> → la entidad decide qué hacer</td></tr>
+      <tr><td class="hl">Entre sistemas</td><td><code>EventBus</code>: sólo <em>hechos</em> que ya ocurrieron.</td><td><code>entity_destroyed</code> · <code>act_changed</code> · <code>track_changed</code></td></tr>
+      <tr><td class="hl">Datos continuos</td><td>Foto por frame, no señales.</td><td><code>HudState</code> (altitud, G, firma, contactos)</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <h4>Disciplina del EventBus</h4>
+    <p class="muted">Un evento se nombra en pasado y no espera respuesta: <code>ship_destroyed</code>, nunca <code>destroy_ship</code>.
+    Si alguien necesita <em>pedir</em> algo, es una llamada directa. Si un dato cambia todos los frames, va en una foto. Con esa regla
+    el bus no se convierte en un segundo sistema de llamadas imposible de seguir.</p>
+  </div>
+
+  <h3>Autoloads: sólo lo que sobrevive a una misión</h3>
+  <table class="tbl">
+    <thead><tr><th>Autoload</th><th>Responsabilidad</th><th>Hoy</th></tr></thead>
+    <tbody>
+      <tr><td class="hl">EventBus</td><td>Señales globales entre sistemas.</td><td class="ok">existe</td></tr>
+      <tr><td class="hl">GameState</td><td>Progreso de campaña y guardado.</td><td class="part">esqueleto</td></tr>
+      <tr><td class="hl">GameFlow</td><td>Máquina de estados de pantallas y carga de escenas.</td><td class="no">falta</td></tr>
+      <tr><td class="hl">Tuning</td><td>Registro de Resources tunables: cambios en vivo, comparación A/B, guardado y recarga en caliente.</td><td class="ok">existe</td></tr>
+      <tr><td class="hl">Settings</td><td>Opciones del jugador y remapeo de controles.</td><td class="no">falta</td></tr>
+      <tr><td class="hl">Audio</td><td>Buses, música y voces de radio.</td><td class="no">falta</td></tr>
+      <tr><td class="hl">Debug</td><td>Panel, telemetría, control del tiempo y escenarios. Sólo en builds de desarrollo.</td><td class="ok">existe</td></tr>
+    </tbody>
+  </table>
+  <p>Todo lo que <strong>muere con la misión</strong> —sensores, balística, registro de entidades, mundo— <strong>no es autoload</strong>:
+  son nodos de la escena de misión. Así no queda estado colgado entre una misión y la siguiente. Las entidades los reciben
+  por un único objeto de contexto, que en un test se reemplaza por uno falso:</p>
+<pre class="code"><span class="k">class_name</span> <span class="h">MissionContext</span>
+<span class="k">extends</span> RefCounted
+<span class="c">## Lo que una entidad necesita del mundo. Se inyecta al spawnear.</span>
+<span class="k">var</span> world: WorldService            <span class="c"># nivel del mar, altura del terreno, línea de visión, clima</span>
+<span class="k">var</span> entities: EntityRegistry       <span class="c"># quién existe, por bando y tipo (reemplaza a get_nodes_in_group)</span>
+<span class="k">var</span> sensors: SensorSystem          <span class="c"># quién ve a quién</span>
+<span class="k">var</span> ballistics: BallisticsSystem   <span class="c"># balas y trazadoras</span>
+<span class="k">var</span> munitions: MunitionPool        <span class="c"># bombas y misiles</span>
+<span class="k">var</span> rules: TriangleRules           <span class="c"># Agua · Fuel · Radar</span></pre>
+</section>
+
+<!-- ============================================================ 04 -->
+<section id="clases">
+  <div class="kicker">04 · Jerarquía</div>
+  <h2><span class="num">04</span>Árbol de clases</h2>
+  <p class="lead">Godot ya trae la herencia que importa (<code>Node</code> → <code>Node3D</code> → …). La nuestra es corta:
+  <strong>una clase por tipo de cosa</strong>, no por modelo. Un A-4 y un Sea Harrier son la misma clase con datos distintos.</p>
+
+<pre class="code"><span class="o">ENTIDADES</span>  <span class="c">— escenas; lo que existe en el mundo</span>
+Node3D
+└─ <span class="h">Entity</span>                    <span class="c">id · bando · definición · contexto · se anota en EntityRegistry</span>
+   ├─ <span class="h">Aircraft</span>               <span class="c">un cuerpo que vuela: estado de vuelo + componentes. Sin teclado, sin HUD.</span>
+   ├─ <span class="h">Ship</span>                   <span class="c">casco + montajes antiaéreos + radares</span>
+   ├─ <span class="h">GroundUnit</span>             <span class="c">M4: Rapier, Blowpipe, blindados</span>
+   └─ <span class="h">Munition</span>               <span class="c">bomba o misil guiado; sale de un pool</span>
+
+   <span class="c">A-4B · Super Étendard · MB-339 · Pucará · Sea Harrier · KC-130  →  NO son subclases:</span>
+   <span class="c">cada uno es un AircraftDef (.tres) + una escena con su modelo y sus pilones.</span>
+
+<span class="o">COMPONENTES</span>  <span class="c">— nodos hijos; se cuelgan de cualquier entidad</span>
+Node
+├─ <span class="h">HealthComponent</span>           <span class="c">hp · apply(DamageInfo) · señal died</span>
+├─ <span class="h">SignatureComponent</span>        <span class="c">firma radar 0..1: altura, EMCON, enmascaramiento        ← pata Radar</span>
+├─ <span class="h">SensorComponent</span>           <span class="c">un radar: alcance, horizonte, período de barrido, modo</span>
+├─ <span class="h">FuelSystem</span>                <span class="c">consumo, flameout, reabastecimiento                     ← pata Fuel</span>
+├─ <span class="h">PilotPhysiology</span>           <span class="c">G: greyout → blackout → G-LOC</span>
+├─ <span class="h">SkimOverdrive</span>             <span class="c">carga al ras y ventana de ataque                        ← premio de la pata Agua</span>
+├─ <span class="h">Armament</span>                  <span class="c">pilones, selección de arma, stock</span>
+│  └─ <span class="h">Hardpoint</span> <span class="c">(Marker3D)   WeaponDef + munición + el modelo colgado</span>
+└─ <span class="h">AAMount</span>                   <span class="c">un arma de buque: arco de tiro + control de fuego</span>
+
+<span class="o">CONTROLADORES</span>  <span class="c">— quién maneja un Aircraft; todos producen un PilotIntent</span>
+Node
+└─ <span class="h">Controller</span>  <span class="k">@abstract</span>
+   ├─ <span class="h">PlayerController</span>       <span class="c">teclado/joystick → intención. El ÚNICO lugar con Input de vuelo.</span>
+   ├─ <span class="h">AIController</span>           <span class="c">Sea Harrier (patrulla → vector → ataque → regreso), numeral, tanquero</span>
+   ├─ <span class="h">ReplayController</span>       <span class="c">reproduce intenciones grabadas: trazas doradas, kill-cam</span>
+   └─ <span class="h">ScenarioController</span>     <span class="c">vuela el guion de un FlightScenario: trazas doradas y laboratorio</span>
+
+<span class="o">MODELOS DE VUELO</span>  <span class="c">— lógica pura, sin nodos</span>
+RefCounted
+└─ <span class="h">FlightModel</span>  <span class="k">@abstract</span>    <span class="c">step(estado, intención, stats, entorno, dt)</span>
+   ├─ <span class="h">PhysicalFlightModel</span>    <span class="c">el modelo de hoy, trasladado 1:1</span>
+   └─ <span class="h">RailedFlightModel</span>      <span class="c">el "sobre rieles" viejo: barato, para el tanquero y la IA lejana</span>
+
+<span class="o">ARMAS</span>
+Resource    <span class="h">WeaponDef</span> ── CannonDef · BombDef · MissileDef · RocketDef       <span class="c">datos</span>
+RefCounted  <span class="h">Guidance</span>  <span class="k">@abstract</span> ── Ballistic · Pursuit · ProNav · SeaSkim   <span class="c">leyes de guiado</span>
+Node        <span class="h">BallisticsSystem</span>     <span class="c">balas y trazadoras en arrays + MultiMesh</span>
+Node        <span class="h">MunitionPool</span>         <span class="c">Munition con estados: Colgada → Caída → Ignición → Crucero → Terminal</span>
+
+<span class="o">SENSORES</span>
+Node        <span class="h">SensorSystem</span>         <span class="c">radares × firmas, 5–10 veces por segundo → Track</span>
+RefCounted  <span class="h">Track</span>                <span class="c">un contacto: DETECTADO → SEGUIDO → ENGANCHADO → PERDIDO</span>
+RefCounted  <span class="h">TacticalPicture</span>      <span class="c">la pizarra de la flota: si un buque te ve, todos lo saben</span>
+
+<span class="o">FLUJO</span>
+Node        <span class="h">StateMachine</span> + <span class="h">State</span>  <span class="c">base reutilizable: enter / exit / tick</span>
+            <span class="h">GameFlow</span>             <span class="c">Menú → Hangar → Briefing → Misión ⇄ Pausa → Debrief → Archivo</span>
+            <span class="h">MissionDirector</span>      <span class="c">Ingreso → Picada → Rasante → Ataque → Egreso → Regreso (+ Reabastecimiento)</span>
+            <span class="h">Objective</span> <span class="k">@abstract</span>  <span class="c">Destruir · Alcanzar · Sobrevivir · Identificar · Reabastecer</span></pre>
+
+  <h3>El corte más importante: el avión deja de leer el teclado</h3>
+  <p>En el prototipo <code>_fly_physical</code> llamaba a <code>Input.get_axis</code>. Desde la fase A, quien maneja escribe una
+  <strong>intención</strong> y el avión la ejecuta, venga de un humano, de la IA o de una grabación (las armas se suman en la fase D). De ese único cambio salen el
+  Sea Harrier, los numerales, los replays y los tests automáticos.</p>
+<pre class="code"><span class="k">class_name</span> <span class="h">PilotIntent</span>
+<span class="k">extends</span> RefCounted
+<span class="k">var</span> pitch := 0.0        <span class="c"># -1..1 (con expo, si viene de un humano)</span>
+<span class="k">var</span> roll := 0.0
+<span class="k">var</span> throttle := 0.0     <span class="c"># -1..1: cambio de acelerador</span>
+<span class="k">var</span> trigger := <span class="k">false</span>
+<span class="k">var</span> release := <span class="k">false</span>
+<span class="k">var</span> emcon := <span class="k">false</span></pre>
+<pre class="code"><span class="c"># aircraft.gd — lo que queda: unas 120 líneas que sólo coordinan</span>
+<span class="k">func</span> _physics_process(dt: float) -&gt; void:
+	controller.write_intent(intent, dt)            <span class="c"># humano, IA o replay: al avión le da igual</span>
+	physiology.tick(state, dt)                     <span class="c"># mismo orden que hoy: G del tick anterior,</span>
+	fuel.tick(state, intent, dt)                   <span class="c"># después fuel y overdrive,</span>
+	overdrive.tick(state, dt)
+	model.step(state, intent, stats, env, dt)      <span class="c"># y recién entonces las fuerzas</span>
+	global_transform = state.transform()</pre>
+  <p class="muted"><code>stats</code> es la definición del avión con sus <strong>modificadores</strong> aplicados. El overdrive deja de ser un
+  <code>if _overdrive</code> metido en la física y pasa a ser un modificador (<em>empuje ×1,35 · Vne ×1,25 · daño ×1,5</em>); las
+  habilidades de piloto y los daños usan el mismo mecanismo.</p>
+
+  <h3>El triángulo queda a la vista</h3>
+  <div class="grid g3">
+    <div class="card"><span class="badge b-keep">Agua</span><p class="muted">Banda baja dentro de <code>PhysicalFlightModel</code> (mandos amortiguados, tirón, sin mantenedor) + <code>SkimOverdrive</code> como premio.</p></div>
+    <div class="card"><span class="badge b-new">Fuel</span><p class="muted"><code>FuelSystem</code>: consumo por acelerador, ×1,5 al ras, flameout. Es el punto de enganche del reabastecimiento y de una futura pérdida por daño.</p></div>
+    <div class="card"><span class="badge b-done">Radar</span><p class="muted"><code>SignatureComponent</code> en vos, <code>SensorComponent</code> en ellos, y <code>SensorSystem</code> decidiendo quién ve a quién.</p></div>
+  </div>
+  <p>Los números de las tres patas viven juntos en <code>data/rules/triangle.tres</code>, y cada sistema nuevo se evalúa con la
+  pregunta del GDD: ¿qué pata tensiona o alivia?</p>
+
+  <h3>Sensores: el corazón del juego, con sistema propio</h3>
+  <p>Hoy la firma es <code>altura / 150 m</code> y cada buque la interpreta por su cuenta. En la arquitectura nueva hay un único lugar
+  donde se decide quién ve a quién, a un ritmo bajo y escalonado:</p>
+  <div class="flow">
+    <span>por cada <b>radar</b></span><i>→</i><span>¿en <b>alcance</b>?</span><i>→</i><span>¿sobre el <b>horizonte</b>?</span><i>→</i>
+    <span>¿hay <b>línea de visión</b>?</span><i>→</i><span>¿la <b>firma</b> alcanza?</span><i>→</i><span><b>Track</b> sube o decae</span>
+  </div>
+  <p>Del <code>Track</code> cuelga todo lo demás: la alerta radar en tu cabina, la pizarra compartida de la flota, la decisión de
+  vectorear un Sea Harrier y el enganche de los misiles. Y habilita modelar "La Tiranía del Horizonte" con la física real en vez de
+  una rampa lineal:</p>
+  <div class="callout green">
+    <h4>El horizonte radar, como opción de diseño <span class="badge b-val" style="margin-left:6px">a validar por feel</span></h4>
+    <p class="muted">La distancia a la que un radar puede verte es <code>d ≈ 4,12 · (√h_antena + √h_avión)</code> km, con las alturas en metros.
+    Para una antena a 20 m: volando a <strong>15 m</strong> te ven recién a unos <strong>34 km</strong>; a 150 m, a 69 km; a 3.000 m, a 244 km.
+    Esa es la razón exacta por la que se entraba a ras del agua. Con un único tunable de escala reemplaza a
+    <code>radar_full_alt</code> y le da al pilar un fundamento que se puede explicar en el briefing.</p>
+  </div>
+
+  <h3>Armas: una clase, muchas definiciones</h3>
+  <p>El Exocet, el Sea Dart, el Sea Wolf, el Sea Cat y el AIM-9L son la misma clase <code>Munition</code> con otro
+  <code>MissileDef</code> y otra ley de guiado. Las dos fases del Exocet (cae como bomba, enciende y guía) pasan de un
+  <code>if _ignited</code> a estados con nombre. Un arma nueva es un <code>.tres</code> nuevo, no una rama más en un <code>match</code>.</p>
+
+  <h3>Daño: dirigido, no global</h3>
+  <p>Un impacto arma un <code>DamageInfo</code> (cantidad, tipo, origen, punto, arma) y se lo entrega al
+  <code>HealthComponent</code> del blanco. El <code>EventBus</code> sólo <em>anuncia</em> el resultado
+  (<code>entity_destroyed</code>). Cualquier entidad puede recibir daño por el mismo camino.</p>
+
+  <h3>Flujo de juego y estados de vida</h3>
+  <p><code>GameFlow</code> es una máquina de estados con pila (la pausa se apila sobre la misión sin destruirla). El avión tiene
+  sus propios estados —<em>en vuelo → dañado → derribado / eyectado</em>— y el respawn en el lugar desaparece: qué pasa al ser
+  derribado es una decisión de diseño pendiente (<a href="#decisiones">§13</a>). Los modos de cámara también pasan a ser estados
+  con transición, y la cámara <em>escucha</em> <code>act_changed</code> en vez de que el director la llame.</p>
+</section>
+
+<!-- ============================================================ 05 -->
+<section id="patrones">
+  <div class="kicker">05 · Vocabulario común</div>
+  <h2><span class="num">05</span>Stack de patrones</h2>
+  <p>Los patrones clásicos de videojuegos que usa esta arquitectura, cada uno atado a un lugar concreto del juego.
+  <span class="ok">✓</span> ya está en el prototipo · <span class="part">~</span> a medias · <span class="no">✗</span> falta.</p>
+  <table class="tbl">
+    <thead><tr><th>Patrón</th><th>Dónde</th><th>Qué resuelve</th><th>Hoy</th></tr></thead>
+    <tbody>
+      <tr><td class="hl">Tick fijo</td><td>Toda la simulación en <code>_physics_process</code>; el render interpola.</td><td>Feel independiente del framerate; resultados reproducibles.</td><td class="no">✗</td></tr>
+      <tr><td class="hl">Componente</td><td>Health, Signature, Sensor, Fuel, Armament, AAMount.</td><td>Un Harrier y un buque comparten piezas sin heredar uno del otro.</td><td class="no">✗</td></tr>
+      <tr><td class="hl">Type Object + Flyweight</td><td><code>AircraftDef</code>, <code>WeaponDef</code>, <code>ShipDef</code>, <code>PilotDef</code>, <code>MissionDef</code>.</td><td>Contenido nuevo = un <code>.tres</code> nuevo. Mallas y materiales compartidos.</td><td class="part">~</td></tr>
+      <tr><td class="hl">Command</td><td><code>PilotIntent</code>.</td><td>IA, replays, kill-cam y tests guionados con los mismos mandos.</td><td class="no">✗</td></tr>
+      <tr><td class="hl">Strategy</td><td><code>FlightModel</code>, <code>Guidance</code>, <code>Controller</code>.</td><td>Cambiar el algoritmo sin tocar al dueño.</td><td class="no">✗</td></tr>
+      <tr><td class="hl">State / máquina de estados</td><td>GameFlow, fases de misión, IA, munición, control de fuego, cámara.</td><td>Transiciones explícitas en vez de booleanos sueltos.</td><td class="part">~</td></tr>
+      <tr><td class="hl">Observer / Event Bus</td><td>Señales locales + <code>EventBus</code>.</td><td>Emisor y receptor no se conocen.</td><td class="ok">✓</td></tr>
+      <tr><td class="hl">Foto de estado</td><td><code>HudState</code>; interpolación entre ticks.</td><td>La presentación lee un estado coherente sin tocar la simulación.</td><td class="ok">✓</td></tr>
+      <tr><td class="hl">Object Pool</td><td>Munición, explosiones, estelas, reproductores de audio.</td><td>Sin crear ni destruir nodos en combate: sin tirones.</td><td class="no">✗</td></tr>
+      <tr><td class="hl">Diseño orientado a datos</td><td><code>BallisticsSystem</code>; barrido de sensores por lotes.</td><td>Miles de balas en arrays contiguos y un solo draw call.</td><td class="no">✗</td></tr>
+      <tr><td class="hl">Inyección de contexto</td><td><code>MissionContext</code>.</td><td>Sin singletons por sistema; testeable con un contexto falso.</td><td class="no">✗</td></tr>
+      <tr><td class="hl">Factory / Spawner</td><td><code>EntityFactory.spawn(def, transform, ctx)</code> y marcadores en la escena de misión.</td><td>Un solo camino para crear entidades bien armadas.</td><td class="no">✗</td></tr>
+      <tr><td class="hl">Modificadores de stats</td><td>Overdrive, habilidades de piloto, daños.</td><td>Efectos temporales sin <code>if</code> dentro de la física.</td><td class="no">✗</td></tr>
+      <tr><td class="hl">Blackboard</td><td><code>TacticalPicture</code>; memoria de la IA.</td><td>La flota reacciona como un conjunto, no buque por buque.</td><td class="no">✗</td></tr>
+      <tr><td class="hl">Dirty flag</td><td>Valores derivados del tuning; redibujado del HUD.</td><td>Recalcular sólo cuando algo cambió (hoy los parámetros de planeo se calculan una sola vez).</td><td class="no">✗</td></tr>
+      <tr><td class="hl">LOD de simulación</td><td>IA lejana "sobre rieles"; sensores a 5–10 Hz escalonados.</td><td>Gastar CPU donde el jugador mira.</td><td class="no">✗</td></tr>
+      <tr><td class="hl">Serialización</td><td>Guardado de campaña; replays.</td><td>Persistir y reproducir.</td><td class="no">✗</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <h4>Lo que se deja afuera a propósito</h4>
+    <p class="muted"><strong>ECS completo:</strong> el juego tiene decenas de entidades, no miles; los nodos-componente alcanzan y sólo las balas van en arrays.
+    <strong>RigidBody para el avión:</strong> ya se probó con el addon y se descartó a velocidad de jet.
+    <strong>Una subclase por avión</strong>, <strong>un "Manager" global por sistema</strong> y <strong>un lenguaje propio para guionar misiones</strong>:
+    los tres envejecen mal y hay alternativas más simples en este mismo documento.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 06 -->
+<section id="datos">
+  <div class="kicker">06 · Capa de datos</div>
+  <h2><span class="num">06</span>Datos: partir el tuning</h2>
+  <p class="lead">El <code>FlightTuning</code> único se divide por <strong>dueño</strong>: qué pertenece al avión, qué a las reglas del
+  juego y qué a la presentación. Los valores no cambian; cambia dónde viven.</p>
+  <table class="tbl">
+    <thead><tr><th>Hoy en <code>FlightTuning</code> / <code>CombatTuning</code></th><th>Destino</th><th>Por qué</th></tr></thead>
+    <tbody>
+      <tr><td>Maniobra, aerodinámica, planeo, picada, tirabuzón, Vne, G estructural, consumo base</td><td class="hl">AircraftDef</td><td>Uno por avión: <code>data/aircraft/a4b.tres</code>. Es lo que hace que el Pucará no sea un A-4.</td></tr>
+      <tr><td>Banda Agua, overdrive, multiplicador de fuel al ras, alarma de fuel, radar</td><td class="hl">TriangleRules</td><td>Reglas del juego, iguales para todos los aviones.</td></tr>
+      <tr><td>Umbrales de greyout, blackout, G-LOC y redout</td><td class="hl">PhysiologyRules</td><td>El cuerpo del piloto no cambia con el avión.</td></tr>
+      <tr><td>Auto-nivelado, mantenedor de trayectoria, asistencia de viraje, expo</td><td class="hl">AssistProfile</td><td>Dependen del jugador y la dificultad, no del avión.</td></tr>
+      <tr><td>Cámara chase y 3·4</td><td class="hl">CameraTuning</td><td>Presentación.</td></tr>
+      <tr><td><code>gravity</code>, <code>meters_per_unit</code>, <code>crash_y</code></td><td class="hl">WorldRules</td><td>Constantes del mundo.</td></tr>
+      <tr><td><code>speed_min/max</code>, <code>throttle_rate</code>, <code>turn_from_bank</code></td><td class="hl">RailedFlightModel</td><td>Sólo los usa el modelo "sobre rieles".</td></tr>
+      <tr><td>Cañón, bomba, Exocet, misil AA</td><td class="hl">WeaponDef × N</td><td>Un archivo por arma.</td></tr>
+      <tr><td>HP y AA del buque; umbrales de detección</td><td class="hl">ShipDef · SensorComponent</td><td>Cada clase de buque con sus radares y sus armas.</td></tr>
+    </tbody>
+  </table>
+  <h3>Reglas de la capa de datos</h3>
+  <ul>
+    <li><strong>Un Resource por concepto.</strong> Ningún "tuning general" que crezca sin dueño.</li>
+    <li><strong>Las definiciones no cambian durante el juego.</strong> El estado mutable (fuel actual, HP actual) vive en los componentes. El panel de tuning es la única excepción, y sólo en desarrollo.</li>
+    <li><strong>Identificadores estables</strong> (<code>&amp;"a4b"</code>, <code>&amp;"exocet_am39"</code>), nunca rutas de archivo, para que el guardado sobreviva a una reorganización de carpetas.</li>
+    <li><strong>Guardados y opciones en JSON o <code>ConfigFile</code></strong>, no en <code>.tres</code> dentro de <code>user://</code>: un Resource puede traer scripts embebidos, y cargar uno ajeno es ejecutar código ajeno.</li>
+    <li><strong>Lo histórico separado de lo jugable</strong> dentro de cada definición (<a href="#historia">§09</a>).</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 07 -->
+<section id="panel">
+  <div class="kicker">07 · Herramienta central</div>
+  <h2><span class="num">07</span>Panel de configuración</h2>
+  <p class="lead">Tres capas, <strong>las tres funcionando</strong>. Todas editan los mismos <code>.tres</code>, que siguen siendo la
+  única fuente de verdad y quedan versionados en git.</p>
+
+  <div class="grid g3">
+    <div class="card"><span class="badge b-keep">1 · Inspector de Godot</span><h4 style="margin-top:8px">Edición con persistencia</h4>
+      <p class="muted">Ya lo usabas. Lo nuevo: <strong>recarga en caliente</strong>. En desarrollo, el autoload <code>Tuning</code> vigila la fecha de
+      cada <code>.tres</code> registrado; guardás en el Inspector y el juego que está corriendo toma el valor (en menos de un segundo). El Inspector pasa a ser un panel en vivo.</p></div>
+    <div class="card"><span class="badge b-new">2 · Panel en el juego · F1</span><h4 style="margin-top:8px">Tunear volando</h4>
+      <p class="muted">Un overlay con barras que se genera solo a partir de los <code>@export</code>. <code>F3</code> alterna tus cambios
+      con el original para comparar con el stick en la mano, y un botón guarda al <code>.tres</code>. Se maneja sólo con el mouse:
+      las teclas siguen siendo del avión.</p></div>
+    <div class="card"><span class="badge b-done">3 · Telemetría · F2</span><h4 style="margin-top:8px">Ver lo que se siente</h4>
+      <p class="muted">Gráficos en vivo de altitud, velocidad, velocidad vertical, G, AoA, acelerador, fuel, firma y palanca, con
+      grabación a CSV. Reemplaza al <code>print(DEBUG)</code> temporal que había que acordarse de sacar.</p></div>
+  </div>
+
+  <div class="pm">
+    <div class="pm-side">
+      <h5>Tuning</h5>
+      <div class="on">Avión · A-4B</div><div>Triángulo</div><div>Fisiología</div><div>Asistencias</div><div>Cámara</div><div>Armas</div><div>Sensores</div><div>Mundo</div>
+    </div>
+    <div class="pm-main">
+      <h5>Avión · A-4B &nbsp;·&nbsp; 3 valores modificados</h5>
+      <div class="grp">▾ Maniobra</div>
+      <div class="pr"><span>pitch_rate</span><div class="bar"><i style="width:50%"></i></div><span class="v">2.00</span></div>
+      <div class="pr mod"><span>● roll_rate</span><div class="bar"><i style="width:68%"></i></div><span class="v">3.40</span></div>
+      <div class="pr"><span>pitch_expo</span><div class="bar"><i style="width:82%"></i></div><span class="v">0.82</span></div>
+      <div class="grp">▾ Aerodinámica</div>
+      <div class="pr"><span>thrust_max</span><div class="bar"><i style="width:40%"></i></div><span class="v">40.0</span></div>
+      <div class="pr mod"><span>● aoa_crit_deg</span><div class="bar"><i style="width:57%"></i></div><span class="v">17.0</span></div>
+      <div class="pr"><span>weathervane</span><div class="bar"><i style="width:27%"></i></div><span class="v">0.80</span></div>
+      <div class="pr mod"><span>● stall_drop</span><div class="bar"><i style="width:30%"></i></div><span class="v">1.50</span></div>
+      <div class="grp">▾ Límites</div>
+      <div class="pr"><span>vne</span><div class="bar"><i style="width:47%"></i></div><span class="v">75.0</span></div>
+      <div class="pr"><span>max_load</span><div class="bar"><i style="width:73%"></i></div><span class="v">7.33</span></div>
+      <div class="grp">▸ Planeo dead-stick &nbsp; ▸ Picada &nbsp; ▸ Tirabuzón</div>
+      <div class="btns"><span class="go">Guardar</span><span>Revertir todo</span><span>Ver original · F3</span><span>Sólo cambios</span></div>
+    </div>
+    <div class="pm-tel">
+      <h5>Telemetría</h5>
+      <div class="tl"><span>AoA</span><b>+6.2°</b></div>
+      <svg viewBox="0 0 200 34" preserveAspectRatio="none"><polyline fill="none" stroke="#54f08a" stroke-width="1.5" points="0,24 20,23 40,20 60,12 80,8 100,13 120,18 140,19 160,17 180,18 200,18"/></svg>
+      <div class="tl"><span>G</span><b>+3.1</b></div>
+      <svg viewBox="0 0 200 34" preserveAspectRatio="none"><polyline fill="none" stroke="#ff7a1a" stroke-width="1.5" points="0,26 20,26 40,22 60,9 80,5 100,10 120,20 140,24 160,25 180,25 200,25"/></svg>
+      <div class="tl"><span>ALT</span><b>38 m</b></div>
+      <svg viewBox="0 0 200 34" preserveAspectRatio="none"><polyline fill="none" stroke="#5ff0e6" stroke-width="1.5" points="0,8 20,10 40,14 60,20 80,25 100,27 120,26 140,26 160,27 180,26 200,27"/></svg>
+      <h5 style="margin-top:10px">Tiempo</h5>
+      <div class="btns" style="margin-top:0"><span>Pausa · F4</span><span>×0.25</span><span class="go">×1</span><span>+1 tick · F6</span></div>
+      <h5 style="margin-top:12px">Escenarios</h5>
+      <div class="btns" style="margin-top:0"><span>Rasante</span><span>Picada −60°</span><span>Sin combustible</span><span>Pérdida ▶</span></div>
+    </div>
+  </div>
+  <p class="muted" style="font-size:12.5px">Maqueta. El panel real agrupa por los <code>@export_group</code> del script (una pestaña por
+  Resource: hoy <em>Vuelo</em> y <em>Combate</em>, más <em>Laboratorio</em>); los valores resaltados son ilustrativos.</p>
+
+  <h3>Qué cubre "física y funcionamiento general"</h3>
+  <table class="tbl">
+    <thead><tr><th>Función</th><th>Cómo se usa</th><th>Estado</th></tr></thead>
+    <tbody>
+      <tr><td class="hl">Cualquier Resource registrado se edita en vivo</td><td><code>Tuning.add(&amp;"flight", "Vuelo", "res://data/flight_tuning.tres")</code> en la raíz de composición. Un sistema nuevo gana su pestaña sin escribir una línea de interfaz. El comentario <code>##</code> de cada tunable aparece como ayuda al pasar el mouse.</td><td class="ok">hecho</td></tr>
+      <tr><td class="hl">Ver qué tocaste, y volver atrás</td><td>Lo modificado se pinta en ámbar, con una marca donde estaba el valor del archivo. <code>↺</code> revierte un valor; <em>Revertir todo</em>, el conjunto. <em>Sólo cambios</em> filtra la lista.</td><td class="ok">hecho</td></tr>
+      <tr><td class="hl">Comparar A/B en vuelo</td><td><code>F3</code> alterna entre <strong>tus cambios</strong> y <strong>el archivo</strong> sin perder nada. Es la forma honesta de comparar feel.</td><td class="ok">hecho</td></tr>
+      <tr><td class="hl">Guardar</td><td>Escribe el <code>.tres</code>; lo guardado pasa a ser el nuevo original. Sólo corriendo desde el editor o el binario de desarrollo (un build exportado no puede escribir <code>res://</code>).</td><td class="ok">hecho</td></tr>
+      <tr><td class="hl">Control del tiempo</td><td>Pausa (<code>F4</code>), avance de a un tick (<code>F6</code>) y cámara lenta ×0,5 / ×0,25 / ×0,1. La cámara lenta es <strong>exacta</strong>: baja el reloj y los ticks por segundo en la misma proporción, así cada tick simula el mismo <code>dt</code> — verificado contra las trazas doradas.</td><td class="ok">hecho</td></tr>
+      <tr><td class="hl">Escenarios</td><td>Los nueve de las trazas doradas (<a href="#verificacion">§11</a>). <em>Ir</em> te deja en la condición inicial y volás vos; <em>Guion</em> repite la maniobra con mandos grabados, siempre igual: cambiás un valor, la repetís y mirás la telemetría.</td><td class="ok">hecho</td></tr>
+      <tr><td class="hl">Ayudas</td><td>Combustible infinito y sin daño. Congelar la IA y spawnear amenazas llegan con los sistemas de la fase D.</td><td class="part">en parte</td></tr>
+      <tr><td class="hl">Monitores</td><td>Fps, milisegundos de simulación por frame, draw calls y nodos. Balas activas y chequeos de sensor por tick llegan con la fase D.</td><td class="part">en parte</td></tr>
+      <tr><td class="hl">Presets con nombre, buscador y entrada numérica</td><td>Guardar variantes ("A-4 pesado", "A-4 ágil") como archivos, buscar un tunable por nombre y tipear un valor exacto.</td><td class="no">pendiente</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">También se maneja por línea de comandos, para verificar sin manos (lo usa la batería de chequeos y sirve para sacar capturas):
+  <code>-- --debug-panel=flight --debug-telemetry --debug-scenario=perdida --debug-set=flight.gravity=30 --debug-shot=/ruta/captura.png</code>.</p>
+
+  <h3>Por qué es barato de construir</h3>
+  <p>El panel no conoce a <code>FlightTuning</code> ni a ningún otro Resource: recorre sus propiedades por reflexión. Los
+  grupos de <code>@export_group</code> se vuelven secciones y los <code>@export_range</code>, sliders con sus límites.</p>
+<pre class="code"><span class="k">for</span> p <span class="k">in</span> res.get_property_list():
+	<span class="k">if</span> p.usage &amp; PROPERTY_USAGE_GROUP:        _add_section(p.name)
+	<span class="k">elif</span> p.usage &amp; PROPERTY_USAGE_SUBGROUP:   _add_subsection(p.name)
+	<span class="k">elif</span> p.usage &amp; PROPERTY_USAGE_SCRIPT_VARIABLE <span class="k">and</span> p.usage &amp; PROPERTY_USAGE_EDITOR:
+		<span class="k">match</span> p.type:
+			TYPE_FLOAT, TYPE_INT:  _add_slider(res, p)    <span class="c"># @export_range → mín, máx y paso en p.hint_string</span>
+			TYPE_BOOL:             _add_toggle(res, p)</pre>
+  <p>Y funciona sin tocar la física, porque el código ya lee <code>tuning.x</code> en cada tick: cambiar el Resource en memoria se
+  siente al instante. La única excepción son los valores derivados que se calculan una vez
+  (<code>_compute_glide_params</code> en <code>aircraft.gd</code>), que ahora se recalculan cuando el Resource emite <code>changed</code>.
+  Los tunables sin <code>@export_range</code> (casi todos, hoy) reciben un rango cómodo alrededor de su valor; agregarles el rango en
+  el script es la forma de fijar límites de diseño.</p>
+  <div class="callout">
+    <h4>Una lección ya pagada: el panel no puede costarle fps al juego que se tunea</h4>
+    <p class="muted">La primera versión usaba controles estándar (7 nodos por tunable) y un gráfico que recorría todas las muestras en cada
+    frame: con panel y telemetría abiertos, el juego caía de 165 a 46 fps — se tuneaba un juego distinto del que se juega. La versión
+    actual dibuja cada fila a mano en un solo nodo y guarda la telemetría decimada (30 tramos por segundo, con mínimo y máximo); con todo
+    abierto se mantiene en 165 fps. Regla para lo que venga: toda herramienta de debug se mide con el propio monitor del panel.</p>
+  </div>
+  <p class="muted">Por ser por reflexión, el panel funciona <strong>hoy</strong> sobre <code>FlightTuning</code> y
+  <code>CombatTuning</code> y sigue sirviendo sin cambios cuando se dividan (<a href="#datos">§06</a>). Más adelante, si el overlay
+  queda corto, la misma información puede mostrarse en un dock del editor de Godot hablando con el juego por el canal del debugger
+  (<code>EditorDebuggerPlugin</code>); no hace falta para empezar.</p>
+</section>
+
+<!-- ============================================================ 08 -->
+<section id="performance">
+  <div class="kicker">08 · Rendimiento</div>
+  <h2><span class="num">08</span>Performance</h2>
+  <p class="lead">Objetivo propuesto: <strong>60 fps sostenidos</strong> con una flota completa en pantalla, en un equipo de referencia
+  a definir (<a href="#decisiones">§13</a>). Eso da 16,6 ms por frame, repartidos así como punto de partida:</p>
+  <table class="tbl">
+    <thead><tr><th>Sistema</th><th>Carga de diseño</th><th>Presupuesto</th></tr></thead>
+    <tbody>
+      <tr><td class="hl">Vuelo</td><td>Jugador + hasta 12 aeronaves</td><td>0,5 ms</td></tr>
+      <tr><td class="hl">Balas y trazadoras</td><td>Hasta 2.000 activas</td><td>1,5 ms</td></tr>
+      <tr><td class="hl">Munición guiada</td><td>Hasta 40 en vuelo</td><td>0,3 ms</td></tr>
+      <tr><td class="hl">Sensores</td><td>~20 radares × ~15 firmas, repartidos en el tiempo</td><td>0,3 ms</td></tr>
+      <tr><td class="hl">IA</td><td>Buques, Harriers, numerales</td><td>0,5 ms</td></tr>
+      <tr><td class="hl">Misión y eventos</td><td>—</td><td>0,2 ms</td></tr>
+      <tr><td class="hl">HUD</td><td>Foto + dibujo</td><td>1,0 ms</td></tr>
+      <tr><td class="hl">Render y margen</td><td>Mar, cielo, sombras, partículas</td><td>el resto (~12 ms)</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Son presupuestos iniciales, no mediciones: se ajustan con el profiler. Un presupuesto roto se trata como un bug.
+  Los de simulación son <strong>por frame</strong>: con el tick a 120 Hz, a 60 fps entran dos ticks en cada frame.
+  Primera medición real (prototipo, un avión y un buque, en la máquina de desarrollo): la simulación completa cuesta ~0,4 ms por frame a 165 fps.</p>
+
+  <h3>Reglas</h3>
+  <ol>
+    <li><strong>Tick fijo a 120 Hz</strong> <span class="ok">(hecho en la fase A)</span>. La simulación corre en <code>_physics_process</code> y está activo
+      <code>physics/common/physics_interpolation</code> para que el render sea fluido a cualquier refresco. La cámara y el HUD siguen en
+      <code>_process</code>, leyendo la pose interpolada del avión (<code>Aircraft.view_transform()</code>). Al
+      teletransportar (escenarios, reinicios) se llama a <code>reset_physics_interpolation()</code>. Regla práctica:
+      <em>lo que decide algo usa el estado del tick; lo que se dibuja usa la pose interpolada.</em></li>
+    <li><strong>Orden de actualización explícito</strong>, con <code>process_physics_priority</code>:
+      <div class="flow">
+        <span class="lbl">tick</span><span><b>1</b> controladores</span><i>→</i><span><b>2</b> vuelo</span><i>→</i><span><b>3</b> buques e IA</span><i>→</i>
+        <span><b>4</b> sensores</span><i>→</i><span><b>5</b> armas</span><i>→</i><span><b>6</b> balística e impactos</span><i>→</i><span><b>7</b> misión</span>
+      </div>
+      <div class="flow"><span class="lbl">frame</span><span>cámara</span><i>→</i><span>foto del HUD</span><i>→</i><span>efectos y audio</span></div></li>
+    <li><strong>Cero memoria nueva por frame en los caminos calientes.</strong> Nada de <code>get_nodes_in_group()</code> en un
+      <code>_process</code> (devuelve un array nuevo cada vez): el <code>EntityRegistry</code> mantiene arrays tipados que sólo cambian
+      cuando algo nace o muere. Nada de <code>Dictionary</code> por contacto ni de <code>.new()</code> de malla o material por disparo.</li>
+    <li><strong>Pools precalentados</strong> al cargar la misión: munición, explosiones, estelas, audio.</li>
+    <li><strong>Balas orientadas a datos.</strong> Posición, velocidad y vida en <code>PackedVector3Array</code> / <code>PackedFloat32Array</code>;
+      un único <code>MultiMeshInstance3D</code> las dibuja en un draw call. Las del enemigo se prueban contra las pocas aeronaves con un
+      test segmento–esfera; las tuyas contra los buques con <code>intersect_ray</code>, aprovechando la partición espacial que Jolt ya tiene.
+      Al probar el <em>segmento</em> recorrido en el tick, no hay túnel.</li>
+    <li><strong>Mallas y materiales compartidos</strong>, uno por tipo. Boyas, trazadoras y flak, por <code>MultiMesh</code>.</li>
+    <li><strong>LOD de simulación.</strong> El tanquero y la IA lejana vuelan con <code>RailedFlightModel</code>; los sensores corren 5–10 veces
+      por segundo, escalonados para no coincidir en el mismo tick; la IA decide a ese ritmo y ejecuta en cada tick.</li>
+    <li><strong>GDScript tipado estricto</strong> (ya es regla del proyecto). Si el profiler señala a las balas, ese sistema —y sólo ese—
+      se porta a C++; al estar aislado y basado en arrays, el cambio queda encerrado ahí.</li>
+  </ol>
+  <div class="callout">
+    <h4>Por qué 120 Hz y no 60: se midió</h4>
+    <p class="muted">Los suavizados del vuelo dependen del <code>delta</code>, así que el feel que validaste es el del paso al que corría el
+    juego: tu monitor es de <strong>165 Hz</strong>, unos 6 ms por frame. Antes de elegir el tick se volaron los nueve escenarios a 60, 120,
+    180 y 240 Hz y se compararon. En vuelo tranquilo no hay diferencia (menos de 0,3° y 3 km/h incluso a 60 Hz). En maniobra brusca, sí:</p>
+    <table class="tbl" style="margin:8px 0">
+      <thead><tr><th>Escenario (diferencia contra 180 Hz)</th><th>a 60 Hz</th><th>a 120 Hz</th></tr></thead>
+      <tbody>
+        <tr><td class="hl">Banco 80° + tirón, 14 s</td><td>41 m de altura · 23 km/h · 2,1° de cabeceo</td><td>11 m · 6 km/h · 0,6°</td></tr>
+        <tr><td class="hl">Tirabuzón, 17 s</td><td>8 m · 3,2°</td><td>2 m · 1,4°</td></tr>
+        <tr><td class="hl">Pérdida sostenida, 18 s</td><td>0,8°</td><td>0,5°</td></tr>
+      </tbody>
+    </table>
+    <p class="muted">El error crece en proporción al paso, así que 120 Hz queda unas cuatro veces más cerca de lo que validaste que 60, y
+    cuesta poco (la simulación entera son ~0,4 ms por frame). Las trazas doradas están grabadas a 120 Hz con el avión <em>sin tocar</em>;
+    después del refactor y del cambio de tick coinciden — por paso manual y por el bucle real del motor. Lo que ninguna traza puede decir
+    es si <strong>se siente</strong> igual: esa última palabra es tuya, volando.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 09 -->
+<section id="historia">
+  <div class="kicker">09 · El porqué del juego</div>
+  <h2><span class="num">09</span>Integridad histórica</h2>
+  <p class="lead">Honrar a los pilotos de la Fuerza Aérea y de la Aviación Naval no se resuelve con una pantalla de dedicatoria.
+  Se resuelve con <strong>exactitud</strong>, y la exactitud es un requisito de arquitectura.</p>
+
+  <div class="grid g2">
+    <div class="card pillar"><h4>La desigualdad vive en los sistemas</h4>
+      <p class="muted">El horizonte radar, el Sea Dart arriba y el Sea Wolf abajo, el AIM-9L, el combustible al límite, un solo Exocet por avión,
+      las bombas que no se arman si se sueltan demasiado bajo: son datos y sistemas (<code>SensorComponent</code>, <code>MissileDef</code>, un
+      <code>arming_time</code> en <code>BombDef</code>), no escenas guionadas. El jugador entiende por qué se volaba a ras del agua porque el
+      juego no le deja otra salida.</p></div>
+    <div class="card pillar"><h4>No se debilita al adversario</h4>
+      <p class="muted">La dificultad se regula con asistencias al jugador (<code>AssistProfile</code>), no falseando a la flota. Lo que hace enorme
+      lo que hicieron esos pilotos es justamente lo que tenían enfrente.</p></div>
+    <div class="card"><h4>Hecho y gancho de diseño, separados en los datos</h4>
+      <p class="muted">Cada <code>PilotDef</code> y <code>MissionDef</code> tiene un bloque <code>historical</code> (nombre, grado, fuerza —FAA o
+      Aviación Naval—, unidad, matrícula, indicativo, fuentes, nivel de confianza) y un bloque <code>gameplay</code> (habilidades, stats). Las
+      fichas ya hacen esa distinción en texto; acá se vuelve estructura, y la interfaz los muestra distinto.</p></div>
+    <div class="card"><h4>Validación automática</h4>
+      <p class="muted">El chequeo del proyecto falla si un dato que el juego presenta como hecho no tiene fuente o está marcado "a confirmar".
+      Usa los mismos niveles V · S · G · ? de <a href="misiones.html">Misiones</a>.</p></div>
+    <div class="card"><h4>Lo que pasó de verdad, siempre a la vista</h4>
+      <p class="muted"><code>MissionDef.historical_outcome</code> alimenta el debrief, que compara tu resultado con el real, y un
+      <strong>Archivo</strong> que desbloquea la ficha histórica de cada misión. El jugador puede fallar o lograr otra cosa; el juego nunca reescribe la historia.</p></div>
+    <div class="card"><h4>Sobriedad con los muertos, de los dos lados</h4>
+      <p class="muted">Sin festejo de bajas ni puntaje por personas: los resultados se cuentan en buques y en misión cumplida. Ser derribado no es un
+      "game over" de arcade. Los marinos británicos son adversarios, no villanos. Un memorial de caídos, con el mismo estándar de verificación.</p></div>
+  </div>
+<pre class="code"><span class="k">class_name</span> <span class="h">HistoricalRecord</span>
+<span class="k">extends</span> Resource
+<span class="k">enum</span> Confidence { VERIFIED, SOURCED, GENERAL, UNCONFIRMED }   <span class="c"># V · S · G · ? de las fichas</span>
+<span class="k">@export_multiline var</span> text: String
+<span class="k">@export var</span> confidence: Confidence
+<span class="k">@export var</span> sources: PackedStringArray</pre>
+  <p><strong>Idioma:</strong> todos los textos pasan por <code>tr()</code> desde el primer día, con el castellano rioplatense como idioma
+  fuente. Traducirlo después es lo que permite contar esta historia afuera.</p>
+  <div class="callout">
+    <h4>Tres puntos del diseño actual para revisar con este criterio</h4>
+    <ul class="muted">
+      <li><strong>"Sunken Cash".</strong> Cobrar dinero por buques hundidos choca con el tono. La progresión puede medirse en horas de vuelo, experiencia del escuadrón o condecoraciones.</li>
+      <li><strong>Habilidades con nombre propio.</strong> "Iron Fuselage" o "Ghost Lock" asignadas a personas reales, varias de ellas vivas. Pueden pertenecer al avión o al escuadrón, o nombrarse con más sobriedad.</li>
+      <li><strong>Nombres reales.</strong> Conviene buscar el contacto y la conformidad de los veteranos, sus familias o sus asociaciones. Como previsión técnica, cada <code>PilotDef</code> lleva un modo de presentación (nombre real o sólo indicativo) para poder retirar un nombre sin tocar código.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ 10 -->
+<section id="carpetas">
+  <div class="kicker">10 · Organización</div>
+  <h2><span class="num">10</span>Estructura de carpetas</h2>
+  <p>Las capas de <a href="#capas">§03</a> se ven en el disco. Cada entidad vive con su escena al lado de su script.</p>
+<pre class="code">res://
+├─ <span class="h">scenes/</span>                   <span class="c">escenas de entrada</span>
+│  ├─ Main.tscn               <span class="c">arranque → GameFlow</span>
+│  ├─ lab/FlightLab.tscn      <span class="c">el sandbox de hoy, promovido a banco de pruebas permanente</span>
+│  └─ missions/M1.tscn        <span class="c">layout de cada misión: marcadores de spawn, rutas, disparadores</span>
+├─ <span class="h">src/</span>
+│  ├─ <span class="h">core/</span>     <span class="o">1</span>            <span class="c">autoload/ · fsm/ · pool/ · util/</span>
+│  ├─ <span class="h">sim/</span>      <span class="o">3</span>
+│  │  ├─ entity/              <span class="c">entity · entity_registry · components/</span>
+│  │  ├─ flight/              <span class="c">flight_state · pilot_intent · flight_model · physical_… · railed_…</span>
+│  │  ├─ aircraft/            <span class="c">aircraft.gd + aircraft.tscn · fuel_system · pilot_physiology · skim_overdrive</span>
+│  │  ├─ control/             <span class="c">controller · player_controller · ai/ · replay_controller</span>
+│  │  ├─ weapons/             <span class="c">armament · hardpoint · munition · guidance/ · ballistics_system</span>
+│  │  ├─ sensors/             <span class="c">sensor_system · sensor_component · signature_component · track</span>
+│  │  ├─ ships/               <span class="c">ship.gd + ship.tscn · aa_mount</span>
+│  │  └─ world/               <span class="c">world_service · ocean</span>
+│  ├─ <span class="h">mission/</span>  <span class="o">4</span>            <span class="c">mission_director · mission_context · objectives/ · threat_director</span>
+│  ├─ <span class="h">flow/</span>     <span class="o">4</span>            <span class="c">game_flow · screens/ (menú, hangar, briefing, debrief, archivo)</span>
+│  ├─ <span class="h">view/</span>     <span class="o">5</span>            <span class="c">camera/ · hud/ (hud, hud_state, widgets/) · vfx/ · audio/</span>
+│  └─ <span class="h">debug/</span>                 <span class="c">debug.gd (autoload) · ui/ · telemetry/ · scenarios/   — fuera del build final</span>
+├─ <span class="h">data/</span>        <span class="o">2</span>
+│  ├─ aircraft/               <span class="c">a4b · super_etendard · mb339 · pucara · sea_harrier · kc130</span>
+│  ├─ weapons/                <span class="c">cannon_20mm · bomb_brp250 · exocet_am39 · sea_dart · sea_wolf · …</span>
+│  ├─ ships/ · pilots/ · missions/
+│  ├─ rules/                  <span class="c">triangle · physiology · assists_* · camera · world</span>
+│  └─ history/                <span class="c">registros históricos con fuente y nivel de confianza</span>
+├─ assets/ · shaders/
+├─ <span class="h">tests/</span>                    <span class="c">golden/ (trazas + tuning congelado) · flight/ · tools/</span>
+├─ tools/check.sh             <span class="c">compila + reglas de capas + trazas + suavidad + herramientas + combate</span>
+└─ docs/</pre>
+  <p class="muted"><strong>Hoy existen</strong> de este árbol: <code>src/core/autoload/tuning.gd</code>, <code>src/sim/flight/pilot_intent.gd</code>,
+  <code>src/sim/control/</code> (<code>controller</code>, <code>player_controller</code>), <code>src/debug/</code> completo, <code>tests/</code> y
+  <code>tools/check.sh</code>. El resto del código sigue en las carpetas del prototipo (<code>src/player</code>, <code>src/combat</code>,
+  <code>src/ui</code>, <code>src/world</code>, <code>src/mission</code>) y se muda fase por fase, cuando cada pieza se toca.</p>
+  <h3>Convenciones</h3>
+  <ul>
+    <li><strong>Nombres:</strong> <code>class_name</code> en PascalCase, archivos en snake_case, identificadores en inglés y comentarios en castellano. Los términos propios del juego (EMCON, rasante, firma) se respetan.</li>
+    <li><strong>Tipado estricto</strong> en todo, <code>@abstract</code> en las clases base, y nada de <code>has_method()</code>: si dos piezas se hablan, hay un tipo que lo dice.</li>
+    <li><strong>La regla de capas se verifica sola</strong> con un chequeo de texto en <code>tools/check.sh</code>. Hoy comprueba seis reglas: la simulación no lee <code>Input</code> (sólo los <code>Controller</code>); nada de <code>_process</code> por frame en la simulación; la simulación no nombra <code>Hud</code>, <code>Control</code> ni cámaras; los widgets del HUD sólo leen <code>HudState</code>; el juego no conoce las herramientas de debug; y no quedan prints temporales. Las violaciones heredadas del prototipo están anotadas ahí mismo como <strong>deuda conocida</strong>, con la fase que las salda (hoy dos: las armas leen el teclado → D; el director de misión mueve la cámara → E).</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 11 -->
+<section id="verificacion">
+  <div class="kicker">11 · Red de seguridad</div>
+  <h2><span class="num">11</span>Verificación</h2>
+  <p class="lead">Lo que se comprobaba a mano con un <code>print</code> temporal y una corrida headless es ahora una batería que se corre con
+  un comando: <code>tools/check.sh</code> (unos 10 segundos).</p>
+  <h3>Trazas doradas del vuelo</h3>
+  <p>Cada escenario maneja el avión con un input guionado durante unos segundos, a paso fijo de 120 Hz, y guarda la serie temporal
+  (posición, velocidad, actitud, AoA, G, fuel, overdrive… diez muestras por segundo). La línea de base se grabó con el avión del prototipo
+  <strong>sin modificar</strong>; cada corrida se compara contra ella con una tolerancia. Tres detalles que la hacen confiable:</p>
+  <ul>
+    <li><strong>Dos pasadas.</strong> Una llama a <code>Aircraft.step(dt)</code> en un bucle; la otra deja que el avión vuele con el
+      <code>_physics_process</code> real de Godot. Si coinciden, el juego corriendo hace la misma cuenta que el test.</li>
+    <li><strong>Tuning congelado.</strong> Usan una copia de los 87 tunables (<code>tests/golden/flight_tuning.golden.json</code>), así que tunear
+      <code>flight_tuning.tres</code> no las rompe: sólo fallan si cambia la <em>matemática</em>.</li>
+    <li><strong>Regrabar es una decisión.</strong> Después de un cambio de feel hecho a propósito y validado volando:
+      <code>godot --headless --path . res://tests/GoldenRunner.tscn -- --record</code>.</li>
+  </ul>
+  <table class="tbl">
+    <thead><tr><th>Escenario</th><th>Qué protege</th></tr></thead>
+    <tbody>
+      <tr><td class="hl">Nivelado manos libres, 25 s</td><td>Estabilidad: altura y velocidad sin deriva ni fugoide.</td></tr>
+      <tr><td class="hl">Acelerador a fondo, nivelado</td><td>Acelerar no trepa.</td></tr>
+      <tr><td class="hl">Banco 80° + tirón sostenido</td><td>La veleta: el avión no vuelca solo.</td></tr>
+      <tr><td class="hl">Picada a −60° manos libres</td><td>Picada comprometida; recuperación lenta; Vne y Mach tuck.</td></tr>
+      <tr><td class="hl">Tirón sostenido a baja velocidad</td><td>Pérdida: cae la sustentación, el morro baja, se recupera soltando.</td></tr>
+      <tr><td class="hl">Pérdida + alabeo</td><td>Tirabuzón: entra con asimetría, sale soltando o empujando.</td></tr>
+      <tr><td class="hl">Sin combustible desde 3.000 m</td><td>Planeo dead-stick: velocidad y relación de planeo.</td></tr>
+      <tr><td class="hl">Rasante a 20 m manos libres</td><td>Pata Agua: el mar tira, los mandos se amortiguan.</td></tr>
+      <tr><td class="hl">4 s al ras y salida</td><td>Overdrive: engancha, dura su ventana, suelta.</td></tr>
+    </tbody>
+  </table>
+  <h3>El resto de la batería</h3>
+  <table class="tbl">
+    <thead><tr><th>Chequeo</th><th>Qué comprueba</th><th>Estado</th></tr></thead>
+    <tbody>
+      <tr><td class="hl">Compilación headless</td><td>Sin errores ni inferencias desde <code>Variant</code>.</td><td class="ok">hecho</td></tr>
+      <tr><td class="hl">Reglas de capas</td><td>El chequeo de texto de <a href="#carpetas">§10</a>, con su lista de deuda conocida.</td><td class="ok">hecho</td></tr>
+      <tr><td class="hl">Suavidad</td><td>A 144 fps simulados contra un tick de 120 Hz, la pose que se dibuja avanza pareja (irregularidad 0 %; la del último tick, 127 %).</td><td class="ok">hecho</td></tr>
+      <tr><td class="hl">Herramientas</td><td><code>Tuning</code> (cambiar, comparar, revertir, guardar, recargar desde disco), <code>Debug</code> (pausa, +1 tick, cámara lenta exacta, escenarios, ayudas) y el panel, con clics y teclas inyectados en el viewport.</td><td class="ok">hecho</td></tr>
+      <tr><td class="hl">Combate (prueba de humo)</td><td>Sobre la escena real del juego: el buque detecta y dispara, el misil AA impacta; lock, cañón, bomba y Exocet que hunde al buque; no quedan proyectiles colgados. Avisa si un refactor rompe la cadena; no mide balance.</td><td class="ok">hecho</td></tr>
+      <tr><td class="hl">Tests de las clases puras</td><td><code>FlightModel</code>, leyes de guiado, horizonte radar: no necesitan escena.</td><td class="no">con C y D</td></tr>
+      <tr><td class="hl">Validación histórica</td><td>Fuentes y niveles de confianza (<a href="#historia">§09</a>).</td><td class="no">con E y F</td></tr>
+      <tr><td class="hl">Escenario de carga</td><td>Una flota y 2.000 trazadoras, midiendo contra los presupuestos de <a href="#performance">§08</a>.</td><td class="no">con D</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Las trazas protegen contra roturas, no reemplazan el criterio: un cambio de feel se sigue validando jugando.</p>
+</section>
+
+<!-- ============================================================ 12 -->
+<section id="plan">
+  <div class="kicker">12 · Camino</div>
+  <h2><span class="num">12</span>Plan de migración</h2>
+  <p class="lead">Seis fases. Al final de cada una el juego se puede volar y la batería de chequeos pasa. Es la parte técnica de la
+  "Fase 1 · Vertical slice = M1" del <a href="gdd.html#roadmap">roadmap del GDD</a>.</p>
+  <div class="road">
+    <div class="phase"><div class="pt">Fase A · Red de seguridad<span class="badge b-done" style="margin-left:8px">hecha</span></div>
+      <p class="muted">Sacar el <code>Input</code> de <code>_fly_physical</code> hacia un <code>PilotIntent</code> (las trazas quedaron idénticas) ·
+      <code>ScenarioController</code> y los nueve escenarios · trazas doradas grabadas con el avión sin tocar · simulación a tick fijo de 120 Hz
+      con interpolación · <code>tools/check.sh</code>.<br>
+      <strong>Listo cuando:</strong> un comando corre la batería completa <span class="ok">(sí)</span> y el vuelo se siente igual que antes
+      <span class="part">(falta tu validación volando)</span>.<br>
+      <strong>Etiqueta <code>prototipo-v0</code>:</strong> puesta al cierre de A y B. Marca el prototipo jugable con la red de
+      seguridad y las herramientas ya instaladas — el punto de partida de la fase C.</p></div>
+    <div class="phase"><div class="pt">Fase B · Panel de tuning y telemetría<span class="badge b-done" style="margin-left:8px">hecha</span></div>
+      <p class="muted">Autoload <code>Tuning</code> (registro, cambios en vivo, A/B, guardado, recarga en caliente) · panel por reflexión ·
+      telemetría con gráficos y CSV · escenarios, control del tiempo y ayudas. Detalle de lo hecho y lo pendiente en <a href="#panel">§07</a>.<br>
+      <strong>Listo cuando:</strong> tuneás el A-4 completo, comparando A/B en vuelo, sin abrir un archivo <span class="ok">(sí)</span>.</p></div>
+    <div class="phase"><div class="pt">Fase C · Partir el avión<span class="badge b-new" style="margin-left:8px">sigue</span></div>
+      <p class="muted"><code>FlightState</code> y <code>PhysicalFlightModel</code> (traslado 1:1) · componentes Fuel, Physiology, SkimOverdrive, Health y Signature ·
+      dividir <code>FlightTuning</code> en <code>AircraftDef</code> y reglas · <code>aircraft.tscn</code>.<br>
+      <strong>Listo cuando:</strong> las trazas coinciden, <code>aircraft.gd</code> baja de 150 líneas y un segundo avión guionado vuela en la misma escena.</p></div>
+    <div class="phase"><div class="pt">Fase D · Combate como sistemas</div>
+      <p class="muted"><code>Entity</code>, <code>EntityRegistry</code> y <code>MissionContext</code> · <code>HealthComponent</code> y <code>DamageInfo</code> ·
+      <code>WeaponDef</code>, <code>Armament</code> y pilones · <code>MunitionPool</code> con el Exocet por estados · <code>BallisticsSystem</code> ·
+      <code>SensorSystem</code> y <code>Ship</code> con <code>AAMount</code>.<br>
+      <strong>Listo cuando:</strong> el encuentro actual se juega igual, y seis buques con 1.000 trazadoras sostienen 60 fps.</p></div>
+    <div class="phase"><div class="pt">Fase E · Flujo de juego y misión</div>
+      <p class="muted"><code>StateMachine</code> · <code>GameFlow</code> con menú, briefing, pausa y debrief · <code>MissionDef</code> + escena de misión con marcadores ·
+      objetivos · estados de vida del avión · cámara por estados con transiciones.<br>
+      <strong>Listo cuando:</strong> una misión de prueba se puede empezar, ganar, perder y reintentar.</p></div>
+    <div class="phase"><div class="pt">Fase F · Vertical slice M1</div>
+      <p class="muted">Recién acá entra contenido: la formación de buques, la identificación del blanco (el <em>Formosa</em>), el briefing y el debrief
+      con la ficha real. Lo que haga falta de numerales y reabastecimiento según lo que se decida en <a href="#decisiones">§13</a>.<br>
+      <strong>Listo cuando:</strong> M1 se juega de punta a punta.</p></div>
+  </div>
+</section>
+
+<!-- ============================================================ 13 -->
+<section id="decisiones">
+  <div class="kicker">13 · Pendiente</div>
+  <h2><span class="num">13</span>Decisiones</h2>
+  <h3>Abiertas — son tuyas</h3>
+  <p>Con mi recomendación en cada una. Ninguna impide empezar: la columna de la derecha dice para qué fase hace falta tenerla resuelta.</p>
+  <table class="tbl">
+    <thead><tr><th>#</th><th>Decisión</th><th>Recomendación</th><th>Hace falta para</th></tr></thead>
+    <tbody>
+      <tr><td class="hl">1</td><td>¿Qué pasa cuando te derriban?</td><td>Reinicio desde el comienzo del acto en curso: los tres actos son puntos de control naturales. Sin respawn en el lugar.</td><td>Fase E</td></tr>
+      <tr><td class="hl">2</td><td>¿Volás con numerales manejados por IA?</td><td>Que la arquitectura lo permita desde el inicio (ya lo hace con <code>Controller</code>); decidir misión por misión cuántos se ven.</td><td>Fases D y F</td></tr>
+      <tr><td class="hl">3</td><td>¿Cuándo entra el terreno?</td><td><code>WorldService</code> desde el día uno con una implementación "sólo mar"; costa e islas reales cuando una misión las necesite. La altura pasa a medirse sobre el suelo, no sobre el nivel del mar.</td><td>Fase C en adelante</td></tr>
+      <tr><td class="hl">4</td><td>Firma lineal actual u horizonte radar físico.</td><td>Probar el horizonte en el laboratorio de vuelo y decidir por feel.</td><td>Fase D</td></tr>
+      <tr><td class="hl">5</td><td>"Sunken Cash", habilidades con nombre propio y uso de nombres reales.</td><td>Revisarlos con el criterio de <a href="#historia">§09</a> antes de construir la progresión.</td><td>La progresión, después de F</td></tr>
+      <tr><td class="hl">6</td><td>Equipo de referencia para los 60 fps.</td><td>Elegir una máquina concreta de gama media y medir siempre ahí.</td><td>Fase D</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Tomadas</h3>
+  <table class="tbl">
+    <thead><tr><th>Decisión</th><th>Por qué</th><th>Alternativa descartada</th></tr></thead>
+    <tbody>
+      <tr><td class="hl">Reestructurar en este repo, por fases</td><td>El valor está en el feel validado; cada fase se puede volar y comparar.</td><td>Proyecto nuevo desde cero</td></tr>
+      <tr><td class="hl">GDScript tipado</td><td>Velocidad de iteración; el único cuello probable (balas) queda aislado.</td><td>C# o C++ para todo</td></tr>
+      <tr><td class="hl">Vuelo cinemático propio</td><td>Ya validado; el <code>RigidBody</code> del addon resultó inestable a velocidad de jet.</td><td>Física de cuerpo rígido</td></tr>
+      <tr><td class="hl">Jolt sólo para consultas</td><td>Rayos, áreas y terreno; no mueve ninguna aeronave.</td><td>Colisiones hechas a mano</td></tr>
+      <tr><td class="hl">Se mantiene 1 unidad = 4 m</td><td>Todos los valores tuneados dependen de esa escala, y mantiene las coordenadas chicas.</td><td>Reescalar a metros</td></tr>
+      <tr><td class="hl">Nodos-componente</td><td>Decenas de entidades; sólo las balas justifican arrays.</td><td>ECS completo</td></tr>
+      <tr><td class="hl">Panel propio, por reflexión, con filas dibujadas a mano</td><td>Cero dependencias; y con controles estándar por fila el panel le costaba dos tercios de los fps al juego (<a href="#panel">§07</a>).</td><td>Dear ImGui (extensión nativa); un control por valor</td></tr>
+      <tr><td class="hl">Tick de simulación a 120 Hz</td><td>El feel se validó en un monitor de 165 Hz; medido, 120 Hz queda cuatro veces más cerca de eso que 60 (<a href="#performance">§08</a>).</td><td>60 Hz</td></tr>
+      <tr><td class="hl">Las herramientas encuentran al avión por grupo</td><td>El juego no nombra a <code>Debug</code>: quitar el autoload no rompe nada.</td><td>Que el juego le avise al panel</td></tr>
+      <tr><td class="hl">Misión = escena + <code>MissionDef</code></td><td>Se arma en el editor 3D con marcadores.</td><td>Lenguaje de guion propio</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</div>
+
+<footer><div class="wrap">
+  <span><b>ALTITUD CERO</b> · Arquitectura · v0.2 · <a href="index.html">volver al inicio</a></span>
+  <span class="muted">Complementa al <a href="gdd.html">GDD</a>: el GDD define el qué; este documento, el cómo</span>
+</div></footer>
+
+<script>
+const prog=document.getElementById('prog');
+addEventListener('scroll',()=>{const h=document.documentElement;const p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100;prog.style.width=p+'%';},{passive:true});
+</script>
+</body>
+</html>

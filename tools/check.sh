@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# CHEQUEO DEL PROYECTO — correlo antes de dar por bueno un cambio:  tools/check.sh
+#
+#   1. compila            (este proyecto trata la inferencia desde Variant como error)
+#   2. reglas de capas    (lo que la arquitectura promete, verificado con grep)
+#   3. trazas doradas     (la matemática del vuelo no cambió — paso manual + bucle del motor)
+#   4. suavidad           (tick fijo + interpolación: la pose que se dibuja no avanza a saltos)
+#   5. herramientas       (autoloads Tuning y Debug)
+#   6. combate            (prueba de humo: detección → AA, lock → Exocet, cañón, bomba)
+#
+# Binario de Godot: variable GODOT, o `godot` en el PATH.   Opción: --no-rescan (saltea el rescan de clases).
+set -u
+cd "$(dirname "$0")/.."
+
+BIN="${GODOT:-}"
+[ -z "$BIN" ] && command -v godot >/dev/null 2>&1 && BIN="$(command -v godot)"
+[ -z "$BIN" ] && [ -x "$HOME/Downloads/godot/Godot_v4.6.3-stable_linux.x86_64" ] && BIN="$HOME/Downloads/godot/Godot_v4.6.3-stable_linux.x86_64"
+if [ -z "$BIN" ]; then echo "No encuentro Godot. Definí GODOT=/ruta/al/binario"; exit 2; fi
+
+fails=0
+section() { printf '\n── %s\n' "$1"; }
+bad() { fails=$((fails + 1)); printf '   FALLA  %s\n' "$1"; }
+good() { printf '   ok     %s\n' "$1"; }
+godot() { "$BIN" --headless --path . "$@" 2>&1 | grep -vE '^Godot Engine|^$'; return "${PIPESTATUS[0]}"; }
+
+# ── 1. Compila ───────────────────────────────────────────────────────────────
+section "1. Compila"
+if [ "${1:-}" != "--no-rescan" ]; then
+	"$BIN" --headless --editor --quit --path . >/dev/null 2>&1   # registra los class_name nuevos
+fi
+errors="$("$BIN" --headless --path . --quit-after 3 2>&1 | grep -iE 'error|parse|invalid|inferred')"
+if [ -n "$errors" ]; then bad "errores de compilación:"; echo "$errors" | sed 's/^/          /'; else good "sin errores"; fi
+
+# ── 2. Reglas de capas ───────────────────────────────────────────────────────
+# Cada regla: una descripción, un patrón que NO debe aparecer, y dónde. Los comentarios no cuentan.
+section "2. Reglas de capas"
+
+# Deuda conocida: violaciones que vienen del prototipo, con la fase del plan que las salda. No hacen fallar el
+# chequeo, pero se listan siempre. Formato: "archivo|regex|nota". Cuando una se salda, BORRÁ su línea.
+DEBT=(
+	"src/combat/combat_system.gd|Input\\.|las armas leen el teclado → pasan a PilotIntent / Armament (fase D)"
+	"src/mission/mission_director.gd|FlightCamera|el director mueve la cámara → que la cámara escuche act_changed (fase E)"
+)
+
+rule() {  # rule "<descripción>" "<regex prohibida>" <archivos...>
+	local desc="$1" pattern="$2"; shift 2
+	local hits entry file rx note owed
+	hits="$(grep -nHE "$pattern" "$@" 2>/dev/null | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | sed -E 's/[[:space:]]+#.*$//' | grep -E "$pattern")"
+	for entry in "${DEBT[@]}"; do
+		IFS='|' read -r file rx note <<< "$entry"
+		owed="$(echo "$hits" | grep -E "^$file:[0-9]+:.*$rx")"
+		if [ -n "$owed" ]; then
+			printf '   deuda  %s — %s (%s)\n' "$file" "$note" "$(echo "$owed" | wc -l) línea/s"
+			hits="$(echo "$hits" | grep -vE "^$file:[0-9]+:.*$rx")"
+		fi
+	done
+	if [ -n "$hits" ]; then bad "$desc"; echo "$hits" | sed 's/^/          /'; else good "$desc"; fi
+}
+sim_files=$(find src/player src/sim src/combat src/mission -name '*.gd')
+widget_files=$(find src/ui -name '*.gd' ! -name 'hud.gd')
+game_files=$(find src -name '*.gd' ! -path 'src/debug/*')
+
+rule "la simulación no lee teclado ni joystick (sólo los Controller lo hacen)" '\bInput\.' $(echo "$sim_files" | tr ' ' '\n' | grep -v 'src/sim/control/')
+rule "la simulación corre a tick fijo: nada de _process por frame" 'func _process\(' $sim_files
+rule "la simulación no conoce la presentación (HUD, cámara, UI)" '\b(Hud|HudState|FlightCamera|Camera3D|CanvasLayer|Control)\b' $(echo "$sim_files" | tr ' ' '\n' | grep -v 'src/sim/control/')
+rule "los widgets del HUD sólo leen HudState, nunca el juego" '\b(Aircraft|CombatSystem|EnemyShip|Projectile|FlightCamera)\b' $widget_files
+rule "el juego no conoce las herramientas de debug" '\bDebug\.|\bDebugTools\b|\bTelemetry\b' $game_files
+rule "no quedaron prints de depuración temporales" '\b(DEBUG|DBG)\b' $(find src tests -name '*.gd')
+
+
+# ── 3. Trazas doradas ────────────────────────────────────────────────────────
+section "3. Trazas doradas del vuelo"
+godot --fixed-fps 120 res://tests/GoldenRunner.tscn | sed 's/^/   /'
+[ "${PIPESTATUS[0]}" -ne 0 ] && bad "el vuelo cambió respecto de tests/golden/ (si fue a propósito y lo validaste por feel: regrabá con -- --record)"
+
+# ── 4. Suavidad ──────────────────────────────────────────────────────────────
+section "4. Suavidad (tick fijo + interpolación)"
+godot --fixed-fps 144 res://tests/SmoothnessProbe.tscn | sed 's/^/   /'
+[ "${PIPESTATUS[0]}" -ne 0 ] && bad "la pose de presentación avanza a saltos"
+
+# ── 5. Herramientas ──────────────────────────────────────────────────────────
+section "5. Herramientas de desarrollo"
+godot res://tests/ToolsTest.tscn | sed 's/^/   /'
+[ "${PIPESTATUS[0]}" -ne 0 ] && bad "fallaron las pruebas de Tuning / Debug"
+
+# ── 6. Combate ───────────────────────────────────────────────────────────────
+section "6. Combate (prueba de humo sobre la escena real)"
+godot --fixed-fps 120 res://tests/CombatSmoke.tscn | sed 's/^/   /'
+[ "${PIPESTATUS[0]}" -ne 0 ] && bad "la cadena de combate se rompió"
+
+printf '\n'
+if [ "$fails" -eq 0 ]; then echo "TODO OK"; else echo "$fails CHEQUEO(S) FALLARON"; fi
+exit "$fails"

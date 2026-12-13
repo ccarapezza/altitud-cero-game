@@ -20,6 +20,8 @@ config/icon="res://icon.svg"
 
 GameState="*res://src/autoload/game_state.gd"
 EventBus="*res://src/autoload/event_bus.gd"
+Tuning="*res://src/core/autoload/tuning.gd"
+Debug="*res://src/debug/debug.gd"
 
 [display]
 
@@ -110,3 +112,6 @@ launch_exocet={
 [physics]
 
 3d/physics_engine="Jolt Physics"
+common/physics_ticks_per_second=120
+common/physics_jitter_fix=0.0
+common/physics_interpolation=true

@@ -27,9 +27,13 @@ var _brackets: LockBracket
 var _overdrive: OverdriveBar
 var _glass: CockpitGlass
 var _frame: CockpitFrame
+var _act_banner: ActBanner
 
 
 func _ready() -> void:
+	# El acto de misión llega por EventBus (el MissionDirector lo emite); lo guardo en el state.
+	EventBus.act_changed.connect(func(a: StringName): state.act = a)
+
 	# Overlay de pantalla (velo de G + flash de daño). Va al fondo, debajo de todo.
 	_overlay = GOverlay.new()
 	_overlay.state = state
@@ -88,6 +92,13 @@ func _ready() -> void:
 	_overdrive = OverdriveBar.new()
 	_overdrive.state = state
 	_place(_overdrive, 0.5, 1.0, -150, 150, -300, -262)
+
+	# Banner de acto de misión (full-rect, dibuja centrado).
+	_act_banner = ActBanner.new()
+	_act_banner.state = state
+	_act_banner.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_act_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_act_banner)
 
 
 ## Ancla y ubica un widget (helper para no repetir 6 líneas por instrumento).
@@ -161,12 +172,16 @@ func _sample() -> void:
 	s.boresight_on_screen = false
 	if camera != null and s.in_cockpit:
 		var far := 400.0
+		# Pose INTERPOLADA, la misma que usa la cámara: con la del último tick los símbolos temblarían
+		# contra el vidrio cuando el refresco de pantalla no coincide con el tick de simulación.
+		var view: Transform3D = aircraft.view_transform()
 		if aircraft.velocity.length() > 1.0:
-			var vp: Vector3 = aircraft.position + aircraft.velocity.normalized() * far
+			var vel_local: Vector3 = aircraft.orient.inverse() * aircraft.velocity.normalized()
+			var vp: Vector3 = view.origin + (view.basis * vel_local) * far
 			s.fpm_on_screen = not camera.is_position_behind(vp)
 			if s.fpm_on_screen:
 				s.fpm_screen = camera.unproject_position(vp)
-		var bp: Vector3 = aircraft.position + aircraft.forward() * far
+		var bp: Vector3 = view.origin + view.basis.x.normalized() * far
 		s.boresight_on_screen = not camera.is_position_behind(bp)
 		if s.boresight_on_screen:
 			s.boresight_screen = camera.unproject_position(bp)

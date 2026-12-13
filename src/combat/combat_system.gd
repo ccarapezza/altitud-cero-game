@@ -41,12 +41,14 @@ func _spawn_ship(pos: Vector3) -> void:
 	var ship := ENEMY_SHIP.new()
 	add_child(ship)
 	ship.setup(pos, player, self, tuning)
+	ship.reset_physics_interpolation()   # aparece en su lugar (no "viaja" desde el origen)
 
 
 func spawn_projectile(kind: String, pos: Vector3, vel: Vector3, target: Node3D, damage: float) -> void:
 	var p := PROJECTILE.new()
-	add_child(p)
 	p.setup(kind, pos, vel, target, damage, self, tuning)
+	add_child(p)
+	p.reset_physics_interpolation()      # nace en la boca del arma (no "viaja" desde el origen)
 
 
 ## Explosión visual efímera (esfera que crece y se desvanece).
@@ -64,6 +66,7 @@ func explosion(pos: Vector3, scale: float) -> void:
 	m.emission_energy_multiplier = 4.0
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mi.material_override = m
+	mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # la anima un tween por frame
 	add_child(mi)
 	var tw := create_tween()
 	tw.tween_property(mi, "scale", Vector3.ONE * 3.0, 0.35)
@@ -71,7 +74,7 @@ func explosion(pos: Vector3, scale: float) -> void:
 	tw.tween_callback(mi.queue_free)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _cannon_t > 0.0:
 		_cannon_t -= delta
 	if player == null or not is_instance_valid(player):

@@ -67,5 +67,8 @@ var fpm_on_screen := false
 var boresight_screen := Vector2.ZERO   ## a dónde apunta el MORRO (cruz de puntería del cañón)
 var boresight_on_screen := false
 
+# --- Misión (estructura en 3 actos) ---
+var act: StringName = &"ingreso"   ## ingreso / picada / rasante (lo setea hud.gd al oír act_changed)
+
 # --- Contexto ---
 var cam_name := "—"
