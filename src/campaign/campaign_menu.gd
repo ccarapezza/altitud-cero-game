@@ -168,10 +168,11 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 			_label("ENTRENAMIENTO    /    VUELO LIBRE",174,25,AMBER,MONO)
 			_label("POLÍGONO",199,117,PAPER,HEAD)
 			var mode := "asistidos" if settings.assist else "manuales"
-			_label("Mandos %s. Mantené la palanca atrás para un rulo o hacia un lado para un tonel. El escenario y las armas son de práctica." % mode,405,32,PAPER,TEXT,806)
-			_label("H  /  Back       Ver controles\nEnter  /  Start  Reintentar\nEsc  /  Mantener Back   Volver al menú",603,26,ICE,MONO,806)
-			_button(&"training","Entrar al polígono",793)
-			_button(&"back","Volver",864)
+			_label("Mandos %s. Practicá maniobras y tiro en el polígono o volá sobre las olas en una pasada libre sin blancos." % mode,392,32,PAPER,TEXT,806)
+			_label("C  /  Y          Cambiar cámara\nH  /  Back       Ayuda o tablero en rasante\nEnter  /  Start  Reintentar\nEsc  /  Mantener Back   Volver al menú",558,26,ICE,MONO,806)
+			_button(&"training","Entrar al polígono",748)
+			_button(&"sea_pass","Pasada rasante · 5 m",819)
+			_button(&"back","Volver",890)
 		&"pause":
 			_label("EN PAUSA",145,105,PAPER,HEAD)
 			_label(mission.title.to_upper()+"    /    "+mission.station.to_upper(),315,24,ICE,MONO)

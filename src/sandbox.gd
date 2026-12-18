@@ -7,7 +7,10 @@ const TUNING_PATH := "res://data/flight_tuning.tres"
 
 var _director: MissionDirector
 @export var standalone_training := false
+@export var sea_pass := false
 var _south: SouthAtlantic
+var _pilot: Aircraft
+var _view: FlightCamera
 var _back_time := 0.0
 var _sound: FlightAudio
 
@@ -43,14 +46,16 @@ func _ready() -> void:
 
 	# Boyas de referencia a lo largo de todo el corredor, hasta pasada la flota (sin ellas, al ras no hay
 	# con qué juzgar altura ni velocidad).
-	var refs := ReferenceField.new()
-	refs.x_to = mission_tuning.target_dist + 600.0
-	add_child(refs)
+	if not sea_pass:
+		var refs := ReferenceField.new()
+		refs.x_to = mission_tuning.target_dist + 600.0
+		add_child(refs)
 
 	var plane := Aircraft.new()
 	if standalone_training:
 		plane.exterior = frame.exterior
-		plane.store_visual = preload("res://assets/models/practica.glb")
+		if not sea_pass:
+			plane.store_visual = preload("res://assets/models/practica.glb")
 	plane.tuning = tuning
 	var pilot := PlayerController.new()      # quién maneja: el jugador (teclado / joystick)
 	pilot.tuning = tuning
@@ -60,6 +65,8 @@ func _ready() -> void:
 	add_child(plane)
 
 	var cam := FlightCamera.new()
+	_pilot = plane
+	_view = cam
 	cam.close_chase = standalone_training
 	cam.aircraft = plane
 	cam.tuning = tuning
@@ -67,6 +74,7 @@ func _ready() -> void:
 
 	var hud := Hud.new()
 	hud.training = standalone_training
+	hud.instruments_only = sea_pass
 	if standalone_training:
 		var preferences := Campaign.load_settings()
 		hud.state.large_panel = preferences.large
@@ -80,6 +88,10 @@ func _ready() -> void:
 	hud.aircraft = plane
 	hud.camera = cam
 	add_child(hud)
+	if sea_pass:
+		EventBus.player_respawned.connect(_begin_pass)
+		_begin_pass()
+		return
 
 	# Combate (Fase 1: primer encuentro — firma/EMCON + un buque con AA + cañón).
 	var combat := CombatSystem.new()
@@ -101,11 +113,16 @@ func _ready() -> void:
 	_director = director
 
 
+func _begin_pass() -> void:
+	var t := _pilot.tuning
+	_pilot.reset_state(Vector3.UP * 5. / t.meters_per_unit, Basis.IDENTITY,
+			t.speed_start, t.throttle_cruise, t.fuel_start)
+
+
 func _process(delta: float) -> void:
-	var player := _director.player
-	_south.track(player, delta)
-	_director.camera.sea_spray(delta, _south.water.clock, _south.spindrift)
-	_sound.mix_flight(player, _director.camera, delta, _south.surface_rush)
+	_south.track(_pilot, delta)
+	_view.sea_spray(delta, _south.water.clock, _south.spindrift)
+	_sound.mix_flight(_pilot, _view, delta, _south.surface_rush)
 	var holding := false
 	for device in Input.get_connected_joypads():
 		if Input.is_joy_button_pressed(device,JOY_BUTTON_BACK):
@@ -121,8 +138,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if standalone_training and event is InputEventKey and event.is_action_pressed(&"ui_cancel"):
 		get_tree().change_scene_to_file.call_deferred("res://scenes/Campaign.tscn")
 		return
-	if event.is_action_pressed(&"restart_mission") and _director != null:
-		_director.restart()
+	if event.is_action_pressed(&"restart_mission"):
+		if sea_pass:
+			_begin_pass()
+		elif _director != null:
+			_director.restart()
 
 
 func _build_environment() -> void:

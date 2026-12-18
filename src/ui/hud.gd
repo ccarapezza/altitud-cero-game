@@ -15,6 +15,7 @@ var combat: CombatSystem
 var mission: MissionDirector          ## opcional: sin misión, la guía no se dibuja
 var sortie: Sortie
 var training := false
+var instruments_only := false
 
 # --- La costura ---
 var state := HudState.new()
@@ -46,7 +47,7 @@ func _ready() -> void:
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_overlay)
 
-	if not sortie:
+	if not sortie and not instruments_only:
 		# CABINA · glass del HUD de combate (solo en vista interna). Va sobre el mundo, bajo el marco.
 		_glass = CockpitGlass.new()
 		_glass.state = state
@@ -71,11 +72,12 @@ func _ready() -> void:
 
 	if sortie or training:
 		var instruments := FlightPanel.new()
+		instruments.instruments_only = instruments_only
 		instruments.state = state
 		instruments.set_anchors_preset(Control.PRESET_FULL_RECT)
 		instruments.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(instruments)
-		if sortie:
+		if sortie or instruments_only:
 			return
 	else:
 		# Readout de texto + avisos (arriba a la izquierda).
@@ -134,7 +136,10 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not sortie and event.is_action_pressed(&"toggle_help"):
-		state.help_open = not state.help_open
+		if instruments_only:
+			visible = not visible
+		else:
+			state.help_open = not state.help_open
 
 
 ## Ancla y ubica un widget (helper para no repetir 6 líneas por instrumento).

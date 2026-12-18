@@ -137,6 +137,8 @@ func choose(action: StringName) -> void:
 			_page(&"voices")
 		&"training":
 			get_tree().change_scene_to_file.call_deferred("res://scenes/Training.tscn")
+		&"sea_pass":
+			get_tree().change_scene_to_file.call_deferred("res://scenes/Rasante.tscn")
 		_:
 			_history.append([menu.page,action])
 			_page(action)

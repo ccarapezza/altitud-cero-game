@@ -12,6 +12,7 @@ const WHITE := Color("#f6eedb")
 const DARK := Color("#09151fdf")
 const INK := Color("#12161b")
 var state: HudState
+var instruments_only := false
 
 func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -86,6 +87,8 @@ func _draw() -> void:
 	draw_polyline(PackedVector2Array([Vector2(-30,6),Vector2(0,-5),Vector2(30,6)]),AMBER,5,true)
 	draw_line(Vector2(-10,21),Vector2(10,21),AMBER,4,true)
 	draw_set_transform(Vector2.ZERO)
+	if instruments_only:
+		return
 	if state.mission_on:
 		_training(feet)
 	else:
