@@ -1,0 +1,15 @@
+class_name FilmStage
+extends Node3D
+## Escenario opcionalmente animado. La unidad local es el metro.
+## Si se asigna, se puede ocultar este grupo durante un diálogo presencial.
+var people: Node3D
+
+func prepare(_mission: MissionDef, _camera: Camera3D) -> void:
+	pass
+
+func sample(_time: float) -> void:
+	pass
+
+## En una conversación presencial el escenario decide qué personaje reacciona.
+func perform(_line: RadioCue, _strength: float, _progress: float, _delta: float) -> void:
+	pass

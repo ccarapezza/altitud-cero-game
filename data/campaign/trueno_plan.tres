@@ -1,0 +1,97 @@
+[gd_resource type="Resource" script_class="FilmSequence" format=3]
+
+[ext_resource type="Script" path="res://src/mission/film_sequence.gd" id="seq"]
+[ext_resource type="Script" path="res://src/mission/film_shot.gd" id="shot"]
+[ext_resource type="PackedScene" path="res://scenes/Hangar.tscn" id="stage"]
+
+[sub_resource type="Resource" id="vista_hangar"]
+script = ExtResource("shot")
+eye = Vector3(10.6, 2.27, 8.85)
+end_eye = Vector3(9.34, 2.09, 8.17)
+target = Vector3(0.35, 2.58, -0.4)
+end_target = Vector3(0.81, 2.46, -0.35)
+fov = 31.0
+
+[sub_resource type="Resource" id="vista_seccion"]
+script = ExtResource("shot")
+eye = Vector3(14.15, 3.73, -3.08)
+end_eye = Vector3(13.48, 3.1, -2.41)
+target = Vector3(0.0, 1.96, -4.07)
+end_target = Vector3(0.0, 2.17, -3.81)
+fov = 37.0
+
+[sub_resource type="Resource" id="vista_orden"]
+script = ExtResource("shot")
+eye = Vector3(7.48, 1.53, 7.85)
+end_eye = Vector3(8.02, 1.6, 7.43)
+target = Vector3(6.31, 1.24, 6.69)
+end_target = Vector3(6.39, 1.34, 6.54)
+fov = 38.0
+
+[sub_resource type="Resource" id="plataforma"]
+script = ExtResource("shot")
+cutaway = SubResource("vista_hangar")
+track = &"plataforma"
+caption = "Río Gallegos    /    1 de mayo de 1982"
+note = "Trueno    ·    Grupo 5 de Caza"
+seconds = 7.35
+eye = Vector3(11.35, 2.44, 10.68)
+end_eye = Vector3(10.38, 2.08, 8.21)
+target = Vector3(5.5, 1.79, 5.09)
+end_target = Vector3(6.04, 1.46, 5.88)
+fov = 34.0
+
+[sub_resource type="Resource" id="carta"]
+script = ExtResource("shot")
+track = &"carta"
+caption = "El plan    /    Observación sin armamento"
+note = "Descenso    ·    Identificación del buque    ·    Regreso"
+seconds = 9.6
+eye = Vector3(6.55, 4.57, 7.5)
+end_eye = Vector3(6.65, 4.08, 7.47)
+target = Vector3(6.52, 1.04, 6.41)
+end_target = Vector3(6.71, 1.04, 6.43)
+fov = 39.0
+
+[sub_resource type="Resource" id="pareja"]
+script = ExtResource("shot")
+cutaway = SubResource("vista_seccion")
+track = &"pareja"
+caption = "La sección    /    Dos A-4B Skyhawk"
+note = "Vos guiás la sección. Dos te da cobertura."
+seconds = 7.05
+eye = Vector3(7.04, 1.935, 5.37)
+end_eye = Vector3(6.14, 1.88, 5.42)
+target = Vector3(6.44, 1.48, 7.5)
+end_target = Vector3(6.35, 1.507, 7.5)
+fov = 40.0
+
+[sub_resource type="Resource" id="salida"]
+script = ExtResource("shot")
+cutaway = SubResource("vista_orden")
+track = &"salida"
+caption = "Operaciones    /    La orden"
+note = "Si quedan dudas, informá sin confirmar y volvé."
+seconds = 7.7
+eye = Vector3(6.78, 2.08, 7.14)
+end_eye = Vector3(7.18, 1.88, 6.93)
+target = Vector3(6.21, 1.30, 5.16)
+end_target = Vector3(6.08, 1.385, 5.15)
+fov = 33.0
+
+[sub_resource type="Resource" id="aviones"]
+script = ExtResource("shot")
+caption = "Salida    /    Rumbo a las islas"
+note = "Tomás los mandos en vuelo, después del reabastecimiento."
+seconds = 2.9
+eye = Vector3(-10.3, 3.86, 7.4)
+end_eye = Vector3(-9.1, 4.3, 6.1)
+target = Vector3(1.4, 2.1, 0)
+end_target = Vector3(2.48, 2.17, -0.63)
+fov = 39.0
+
+[resource]
+script = ExtResource("seq")
+stage = ExtResource("stage")
+in_person = true
+shots = Array[ExtResource("shot")]([SubResource("plataforma"), SubResource("carta"), SubResource("pareja"), SubResource("salida"), SubResource("aviones")])
