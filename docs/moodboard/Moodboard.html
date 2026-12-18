@@ -11,7 +11,7 @@
   :root{
     --sea-deep:#060d16; --sea:#0b1826; --slate:#11202f; --steel:#1a3044;
     --line:#23405c; --line-soft:#18293b;
-    --phosphor:#54f08a; --phosphor-dim:#2c9457; --orange:#ff7a1a; --ice:#d6eaf6;
+    --phosphor:#ffc174; --phosphor-dim:#c69960; --orange:#ffc174; --ice:#d6eaf6;
     --text:#bdd0de; --muted:#7790a4; --gold:#ffce4d; --cyan:#5ff0e6; --danger:#ff5d5d;
     --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
     --head:"Oswald",sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif;
@@ -64,10 +64,11 @@
 <div class="wrap">
 
 <header class="hero">
+  <p><a style="color:var(--phosphor)" href="../direccion.html">← Guía de arte y sonido</a> · Referencias internas del POC. Verificar variante, fecha y permisos antes de publicar.</p>
   <div class="tag">Moodboard · Dirección de Arte · referencias reales</div>
   <h1>ALTITUD <span>CERO</span></h1>
   <div class="sub">Cold Steel · Atlántico Sur 1982 · Full 3D estilizado</div>
-  <p class="intro"><strong>El tono:</strong> un Atlántico de plomo, niebla que come la distancia, costas de roca verde-gris. Sobre eso, máquinas argentinas analógicas cazando a un Goliat de acero — y un depredador en el cielo. El render es <strong>3D estilizado low-poly</strong> con materiales mate, paleta fría y la UI verde fósforo del HUD. Referencias reales del mundo: <strong>propio · arsenal · flota enemiga · amenaza aérea · tierra</strong>.</p>
+  <p class="intro">Un Atlántico de plomo, cielo bajo, costas de roca y turba. El avión conserva los planos amplios del modelado 3D. Los primeros planos de radio se acercan al archivo fotográfico argentino. <a style="color:var(--phosphor)" href="../direccion.html#archivo-visual">Ver referencias del Grupo 5 y de Tránsito Aéreo</a>.</p>
 </header>
 
 <section>
@@ -85,7 +86,7 @@
 
 <section>
   <div class="shead"><span class="n">02</span><h2>Paleta</h2></div>
-  <p class="sdesc">Azules fríos y grises de plomo del Atlántico, crema de la niebla, acentos de la UI (fósforo + glow naranja).</p>
+  <p class="sdesc">Azules fríos y grises de plomo del Atlántico, crema de la niebla, esferas oscuras, agujas marfil y avisos ámbar.</p>
   <div class="swatches">
     <div class="sw" style="background:#0a1622">#0a1622 <small>abismo</small></div>
     <div class="sw" style="background:#1b2f40">#1b2f40 <small>mar profundo</small></div>
@@ -93,8 +94,8 @@
     <div class="sw" style="background:#8fa6ab">#8fa6ab <small>bruma</small></div>
     <div class="sw" style="background:#cdd6cf;color:#0a1622;text-shadow:none">#cdd6cf <small>niebla</small></div>
     <div class="sw" style="background:#6b6f4e;color:#0a1622;text-shadow:none">#6b6f4e <small>camo oliva</small></div>
-    <div class="sw" style="background:#54f08a;color:#06120a;text-shadow:none">#54f08a <small>fósforo UI</small></div>
-    <div class="sw" style="background:#ff7a1a;color:#1a0c00;text-shadow:none">#ff7a1a <small>glow motor</small></div>
+    <div class="sw" style="background:#f1edda;color:#06120a;text-shadow:none">#f1edda <small>agujas</small></div>
+    <div class="sw" style="background:#ffc174;color:#1a0c00;text-shadow:none">#ffc174 <small>ámbar</small></div>
   </div>
 </section>
 
@@ -102,8 +103,8 @@
   <div class="shead"><span class="n">03</span><h2>Tu escuadrón · aviones argentinos</h2></div>
   <p class="sdesc">Los cuatro perfiles jugables + Mirage/Dagger como desbloqueable. Camuflajes y siluetas para el modelado low-poly.</p>
   <div class="board">
-    <div class="tile w2"><img src="a4.jpg" alt="A-4 Skyhawk"><span class="tag2">A-4</span><div class="cap"><b>A-4 Skyhawk</b> — el caballo de batalla (M1, M5).</div></div>
-    <div class="tile w2"><img src="etendard.jpg" alt="Super Etendard"><span class="tag2">Étendard</span><div class="cap"><b>Super Étendard</b> — portador del Exocet (M2, M6).</div></div>
+    <div class="tile w2"><img src="a4.jpg" alt="A-4 Skyhawk"><span class="tag2">A-4</span><div class="cap"><b>A-4 de la Armada</b> · Referencia de silueta. Para M1 y M6 verificar el A-4B de la Fuerza Aérea.</div></div>
+    <div class="tile w2"><img src="etendard.jpg" alt="Super Etendard"><span class="tag2">Étendard</span><div class="cap"><b>Super Étendard</b> — portador del Exocet (M2, M5).</div></div>
     <div class="tile"><img src="etendard_sheet.jpg" alt="Etendard perfil"><div class="cap">Étendard — perfil y librea.</div></div>
     <div class="tile"><img src="pucara_flight.jpg" alt="Pucara"><span class="tag2">Pucará</span><div class="cap"><b>IA-58 Pucará</b> — ataque a tierra (M4).</div></div>
     <div class="tile"><img src="mb339.jpg" alt="MB-339"><span class="tag2">MB-339</span><div class="cap"><b>Aermacchi MB-339A</b> (Armada) — el jet de Crippa (M3).</div></div>
@@ -116,7 +117,7 @@
   <div class="shead"><span class="n">04</span><h2>Tu arsenal &amp; el paquete de apoyo</h2></div>
   <p class="sdesc">El armamento (el <b>Exocet</b> es el ícono) y <b>el paquete del Acto 1</b> a gran altitud: el KC-130 que te reabastece, y los aviones de apoyo — <b>Learjet Fénix</b> (diversión/señuelo), <b>Boeing 707</b> (recon marítimo) y <b>Canberra</b>.</p>
   <div class="board">
-    <div class="tile w2 h2"><img src="exocet.jpg" alt="Exocet AM39"><span class="tag2">arma</span><div class="cap"><b>Misil Exocet AM39</b> — el arma icónica (M2, M6). Cae como bomba y enciende el motor.</div></div>
+    <div class="tile w2 h2"><img src="exocet.jpg" alt="Exocet AM39"><span class="tag2">arma</span><div class="cap"><b>Misil Exocet AM39</b> — el arma icónica (M2, M5). Cae como bomba y enciende el motor.</div></div>
     <div class="tile w2"><img src="hercules.jpg" alt="KC-130"><div class="cap"><b>KC-130 Hércules</b> — el tanque del reabastecimiento (M2).</div></div>
     <div class="tile w2"><img src="refuel.jpg" alt="reabastecimiento"><div class="cap">Acople de reabastecimiento (drogue) — referencia del minijuego.</div></div>
     <div class="tile"><img src="fenix.jpg" alt="Learjet Fenix"><span class="tag2">Fénix</span><div class="cap"><b>Learjet 35 · Esc. Fénix</b> — el señuelo de las misiones de diversión.</div></div>
@@ -127,10 +128,10 @@
 
 <section>
   <div class="shead"><span class="n">05</span><h2>El enemigo · la flota</h2></div>
-  <p class="sdesc">El Goliat. Del <b>portaaviones HMS Invincible</b> (clímax M6) a los destructores y fragatas del piquete. Gris acero vs el camo cálido argentino = el contraste de materiales del juego.</p>
+  <p class="sdesc">El Goliat. Del <b>portaaviones HMS Invincible</b> (clímax M5) a los destructores y fragatas del piquete. Gris acero vs el camo cálido argentino = el contraste de materiales del juego.</p>
   <div class="board">
-    <div class="tile w2 h2"><img src="invincible.jpg" alt="HMS Invincible"><span class="tag2 en">enemigo</span><div class="cap"><b>HMS Invincible</b> — el portaaviones. Clímax M6, y lanza los Sea Harriers.</div></div>
-    <div class="tile h2"><img src="sir_tristram.jpg" alt="Sir Tristram"><span class="tag2 en">jefe M5</span><div class="cap"><b>RFA Sir Tristram</b> — buque de desembarco (LSL). Bahía Agradable.</div></div>
+    <div class="tile w2 h2"><img src="invincible.jpg" alt="HMS Invincible"><span class="tag2 en">enemigo</span><div class="cap"><b>HMS Invincible</b> — el portaaviones. Clímax M5, y lanza los Sea Harriers.</div></div>
+    <div class="tile h2"><img src="sir_tristram.jpg" alt="Sir Tristram"><span class="tag2 en">M6</span><div class="cap"><b>RFA Sir Tristram</b> — buque de desembarco (LSL). Bahía Agradable.</div></div>
     <div class="tile"><img src="sheffield.jpg" alt="HMS Sheffield"><div class="cap"><b>HMS Sheffield</b> (Type 42) — el blanco del Exocet, M2.</div></div>
     <div class="tile"><img src="type21.jpg" alt="Type 21"><div class="cap"><b>Fragata Type 21</b> (HMS Antelope) — escolta del piquete.</div></div>
     <div class="tile"><img src="type42.jpg" alt="Type 42"><div class="cap">Destructor Type 42 — el piquete de radar.</div></div>
@@ -170,7 +171,7 @@
 
 <footer>
   <span><b>ALTITUD CERO</b> · Moodboard v3 · 39 referencias reales</span>
-  <span>Dirección: 3D estilizado · Atlántico frío · UI fósforo</span>
+  <span>Atlántico frío · Instrumental analógico · Retratos de radio</span>
 </footer>
 
 </div>

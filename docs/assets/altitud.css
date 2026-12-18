@@ -160,3 +160,40 @@ footer b{color:var(--phosphor)}
   a{color:var(--ice)}
   header.hero{padding:20px 0}
 }
+
+/* Portada de preproducción y tablas en pantallas angostas */
+.hero.cover {
+  background:linear-gradient(90deg,#06121fed 12%,#06121fc9 42%,#06121f2e 76%),
+    linear-gradient(0deg,#06121f91,transparent 32%),
+    url(../estudio/portada.png) center 55%/cover;
+}
+.hero.cover .tag,.hero.cover h1 span {color:#ffc174}
+.hero.cover h1 {font-size:clamp(36px,6vw,76px); color:#f1edda; text-shadow:none}
+.hero.cover .hook {max-width:510px; border-color:#ffc174}
+.cover .sub {color:#f1edda}
+.metabar a.chip {background:#10202cf5; color:#f1edda}
+.metabar a.chip:hover {border-color:#ffc174}
+.study {display:block; font:14px/1.8 var(--mono); margin:20px 0}
+.study video, .study img {display:block; width:100%; height:auto; aspect-ratio:16/9; margin-bottom:12px; background:#101a22}
+.comparison {position:relative; overflow:hidden; margin-bottom:12px; --corte:42%}
+.comparison img {margin:0}
+.comparison img+img {position:absolute; inset:0; clip-path:inset(0 calc(100% - var(--corte)) 0 0)}
+.comparison span {position:absolute; top:0; bottom:0; left:var(--corte); width:2px; background:#f1edda; box-shadow:0 0 3px #06121f}
+.comparison span::after {content:"↔"; position:absolute; top:50%; transform:translate(-50%,-50%); border-radius:50%;
+  width:38px; font:24px/38px var(--body); text-align:center; color:#f1edda; background:#10202c; border:2px solid #f1edda}
+.comparison input {position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:ew-resize; touch-action:pan-y}
+.comparison:focus-within {outline:3px solid var(--gold); outline-offset:3px}
+.wrap :is(code,h1,h2,h3,h4) {overflow-wrap:anywhere}
+.tbl td {overflow-wrap:anywhere}
+@media screen and (max-width:800px) {
+  .hero.cover {background:linear-gradient(90deg,#06121ff0,#06121f9e),url(../estudio/portada.png) 62% center/cover}
+  .tbl {display:block; overflow:auto; scrollbar-width:thin}
+  .tbl td {min-width:105px; overflow-wrap:normal}
+  .tbl tr td:first-child {min-width:58px}
+  .tbl td:nth-child(n+2):nth-last-child(n+2) {min-width:152px}
+}
+@media print {
+  section {break-inside:auto}
+  h2,h3,h4 {break-after:avoid}
+  tr,.phase {break-inside:avoid}
+}

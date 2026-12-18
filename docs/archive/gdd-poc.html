@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Altitud Cero — GDD (Full 3D)</title>
+<link rel="stylesheet" href="../assets/altitud.css">
+</head>
+<body>
+<div id="prog"></div>
+
+<nav class="top"><div class="wrap">
+  <span class="brand">ALTITUD <b>CERO</b></span>
+  <span class="sep"></span>
+  <a href="../index.html">Inicio</a>
+  <a href="../gdd.html">GDD vigente</a>
+  <a href="../arquitectura.html">Arquitectura</a>
+  <a href="../misiones.html">Misiones</a>
+  <a href="../aviones.html">Aviones</a>
+  <a href="../armamento.html">Armamento</a>
+  <a href="../pilotos.html">Pilotos</a>
+  <a href="../moodboard/Moodboard.html">Moodboard</a>
+  <a href="../guiones.html">Guiones</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="tag">Archivo del POC · Consultá el <a href="../gdd.html">GDD vigente</a></div>
+  <h1>ALTITUD <span>CERO</span></h1>
+  <div class="sub">Combate Aéreo Táctico · Malvinas 1982 · The Sea-Skimming Shadow</div>
+  <div class="hook">«El horizonte es una sentencia de muerte. Para sobrevivir al Goliat electrónico tenés que volverte un fantasma sobre el agua — donde lo único entre vos y el lock del misil es el rocío salado en tu parabrisas.»</div>
+  <div class="metabar">
+    <span class="chip"><b>Perspectiva:</b> Full 3D · cámara chase / 3·4</span>
+    <span class="chip"><b>Engine:</b> Godot 4.6 · Forward+</span>
+    <span class="chip"><b>Plataforma:</b> Desktop-first</span>
+    <span class="chip"><b>Referente:</b> After Burner (mejorado)</span>
+  </div>
+</div></header>
+
+<div class="wrap">
+
+<section id="vision">
+  <div class="kicker">01 · Fundamentos</div>
+  <h2><span class="num">01</span>Visión &amp; Pilares</h2>
+  <p class="lead"><strong>Altitud Cero</strong> es un juego de combate aéreo táctico en 3D, ambientado en la Guerra de Malvinas (1982). Pilotás cazas de la Fuerza Aérea y la Aviación Naval Argentina contra la Task Force británica, volando <strong>a ras del mar</strong> para esconderte de un enemigo tecnológicamente superior. La fantasía del After Burner — velocidad, maniobra, adrenalina — al servicio de una <strong>tensión táctica real</strong>.</p>
+  <div class="grid g2">
+    <div class="card pillar"><div class="ic">🎯</div><h4>La Tiranía del Horizonte</h4><p class="muted">El radar británico es un techo invisible y mortal. Subir te hace visible; el cielo es la muerte. La altura es la decisión más peligrosa del juego.</p></div>
+    <div class="card pillar"><div class="ic">⚙️</div><h4>David Industrial vs Goliat Electrónico</h4><p class="muted">Aviones analógicos y viejos contra máquinas digitales de última generación. La victoria se mide contra pantallas verdes que todo lo ven.</p></div>
+    <div class="card pillar"><div class="ic">📡</div><h4>El Protocolo Fantasma</h4><p class="muted">El silencio de emisiones (EMCON) vale tanto como la munición. El mundo premia al invisible: depredador silencioso, después violencia explosiva.</p></div>
+    <div class="card pillar"><div class="ic">🌊</div><h4>La Frontera Helada</h4><p class="muted">El Atlántico Sur es un antagonista activo: niebla de mar que esconde fortuna y presa, agua helada que espera el error del piloto.</p></div>
+  </div>
+</section>
+
+<section id="loop">
+  <div class="kicker">02 · Fantasía</div>
+  <h2><span class="num">02</span>El Core Loop</h2>
+  <div class="grid g2">
+    <div class="card"><span class="badge b-keep">1 · Infiltrar</span><p>Entrar en EMCON, rasante, fantasma en el radar enemigo.</p></div>
+    <div class="card"><span class="badge b-keep">2 · Balancear</span><p>Administrar el triángulo de tensión (agua ↔ fuel ↔ radar) mientras navegás hacia el objetivo.</p></div>
+    <div class="card"><span class="badge b-keep">3 · Golpear</span><p>Emerger, primar el seeker, lanzar Exocet / cañón / bombas, impacto.</p></div>
+    <div class="card"><span class="badge b-keep">4 · Exfiltrar &amp; Mejorar</span><p>Volver a base, cobrar <em>Sunken Cash</em>, desbloquear aviones, pilotos y habilidades.</p></div>
+  </div>
+</section>
+
+<section id="triangulo">
+  <div class="kicker">03 · Decisión madre</div>
+  <h2><span class="num">03</span>El Triángulo: Agua ↔ Fuel ↔ Radar</h2>
+  <p class="lead">Toda la tensión momento-a-momento sale de acá. <strong>Volar bajo te cuesta en dos monedas a la vez</strong> (te hundís y quemás fuel) a cambio de invisibilidad; volar alto te cuesta una tercera (te enciende en el radar — y te manda un Harrier).</p>
+  <table class="tbl">
+    <tr><th>Eje</th><th>Volar BAJO (rasante)</th><th>Volar ALTO</th></tr>
+    <tr><td class="hl">Agua · motriz</td><td>tocar el mar = <strong>impacto</strong></td><td>seguro</td></tr>
+    <tr><td class="hl">Fuel · recurso</td><td>consumo <strong>1.5×</strong></td><td>eficiente</td></tr>
+    <tr><td class="hl">Radar · sigilo</td><td>firma mínima = <strong>invisible</strong></td><td>la firma sube → <strong>lock + Sea Harrier</strong></td></tr>
+  </table>
+  <div class="callout green"><h4>Pata Agua — resuelta <span class="badge b-done">validado</span></h4>
+  <p class="muted">Bajo los <strong>40 m</strong> (banda Agua), volar rasante cuesta atención activa, vía 3 efectos
+  combinados (tuneables en <code>flight_tuning.tres</code>): (1) la <strong>mantención de altitud se desvanece</strong>;
+  (2) un <strong>tirón hacia abajo localizado</strong> que actúa con el stick en la mano; (3) <strong>mandos poco
+  sensibles y amortiguados</strong> para sostener el nivel con inputs finos. Arriba de la banda, crucero relajado.
+  Feel: <em>"calmo pero tenso, sostenido a pulso".</em></p></div>
+</section>
+
+<section id="perspectiva">
+  <div class="kicker">04 · Perspectiva</div>
+  <h2><span class="num">04</span>La Perspectiva — Full 3D</h2>
+  <p class="lead">Mundo entero en 3D, cámara <strong>chase detrás del avión (estilo After Burner)</strong> conmutable con una vista <strong>3·4 táctica</strong>. La altitud deja de ser un truco: es el eje Y real, y <strong>la sombra sobre el mar la proyecta la luz</strong> — separada cuando volás alto, pegada al casco cuando rasás.</p>
+  <div class="grid g2">
+    <div class="card"><span class="badge b-done">Validado</span><h4>Vuelo realista 6DOF</h4><p class="muted">Cabeceo + alabeo + viraje al bancar, gimbal-free. Podés hacer <strong>rulos</strong> y <strong>loops</strong> completos. Sin techo de altitud; altímetro en metros.</p></div>
+    <div class="card"><span class="badge b-done">Validado</span><h4>Sombra real sobre el agua</h4><p class="muted">Ayuda a leer la altura en el rasante (Acto 3): la proyecta el sol. Útil, ya no central — el peso lo lleva el ataque rasante.</p></div>
+    <div class="card"><span class="badge b-done">Validado</span><h4>Cámara chase «After Burner+»</h4><p class="muted">Detrás del avión, sigue el cabeceo, FOV que se abre con la velocidad, afterburner que ruge. La vista del combate rasante.</p></div>
+    <div class="card"><span class="badge b-done">Validado</span><h4>Cámara 3·4 táctica</h4><p class="muted">Panorámica tipo «mapa vivo». La vista del <strong>ingreso a gran altitud</strong>, el reabastecimiento, el recon y las cinemáticas de impacto.</p></div>
+  </div>
+
+  <h3>Estructura de misión · 3 actos</h3>
+  <p class="lead">Históricamente los ataques arrancaban <strong>a gran altitud</strong> (con tanqueros y recon de apoyo) y <strong>picaban al borde de las islas</strong> a vuelo rasante para el golpe naval. Eso le da a la <strong>cámara 3·4</strong> su rol: la vista del ingreso táctico.</p>
+  <div class="grid g3">
+    <div class="card"><span class="badge b-new">cámara 3·4</span><h4>Acto 1 · Ingreso alto</h4><p class="muted">Volás alto con el paquete (KC-130, recon, escolta). Navegás, gestionás fuel + <strong>reabastecimiento en vuelo</strong>, ves el piquete en el radar. Pero alto = <strong>visible</strong>: el radar te pinta y los Harriers patrullan. ¿Cuándo te tirás?</p></div>
+    <div class="card"><span class="badge b-new">transición</span><h4>Acto 2 · La picada</h4><p class="muted">Al borde de las islas, picás de gran altitud a ras del agua. Transición cinemática <strong>3·4 → chase</strong>. El punto de no retorno, puro vértigo.</p></div>
+    <div class="card"><span class="badge b-keep">chase</span><h4>Acto 3 · Ataque rasante</h4><p class="muted">El core: sea-skimming, EMCON, evadís Harriers/SAM, lockeás y lanzás. Al pegar, <strong>payoff cinematográfico</strong> del impacto.</p></div>
+  </div>
+</section>
+
+<section id="mecanicas">
+  <div class="kicker">05 · Sistemas</div>
+  <h2><span class="num">05</span>Mecánicas</h2>
+  <div class="grid g2">
+    <div class="card"><span class="badge b-done">Validado</span><h4>EMCON / Modo Pasivo</h4><p class="muted">Apaga emisiones: los misiles guiados <strong>pierden el lock</strong>, tu radar se apaga (quedás ciego, solo brújula), el motor se atenúa, el HUD se pone verde fósforo. <span class="badge b-val">+ Surprise Strike</span></p></div>
+    <div class="card"><span class="badge b-done">Validado</span><h4>Exocet — 2 fases</h4><p class="muted">Sale del avión y <strong>cae como bomba</strong>; al rato <strong>enciende el motor</strong>, se propulsa y guía al buque dejando estela. Stock limitado; el ángulo de lanzamiento importa.</p></div>
+    <div class="card"><span class="badge b-done">Validado</span><h4>Bomba balística</h4><p class="muted">Cae con gravedad sobre los buques (misma física que la primera fase del Exocet). Tu velocidad y altura al soltarla importan.</p></div>
+    <div class="card"><span class="badge b-done">Validado</span><h4>Cañón &amp; AA 360°</h4><p class="muted">Cañón al frente (retículo). Los buques baten desde su posición con envolvente AA; rodealos, usá el ángulo muerto, o bajá/EMCON para salir de su radar.</p></div>
+    <div class="card"><span class="badge b-done">validado</span><h4>Fuel &amp; reabastecimiento</h4><p class="muted">Fuel como recurso <strong>implementado</strong>: consumo ∝ acelerador, <strong>×1.5 al ras</strong>, alarma de bajo nivel y <strong>flameout</strong> al vaciarse. Falta el reabastecimiento en vuelo (acoplar a un KC-130, minijuego) — contenido de misión.</p></div>
+    <div class="card"><span class="badge b-val">A implementar</span><h4>Wave Skimmer Overdrive</h4><p class="muted">La recompensa del riesgo: mantener rasante N segundos → +velocidad y daño. Cierra el triángulo dándole premio al alto riesgo.</p></div>
+    <div class="card" style="border-color:#7a3d12"><span class="badge b-new">Nuevo · a implementar</span><h4>Amenaza aérea · Sea Harrier</h4><p class="muted">El <strong>depredador apex</strong> británico (de HMS Hermes / Invincible). Patrulla CAP; si te exponés (alto / sin EMCON / visible) el radar te <strong>vectorea un Harrier</strong> con AIM-9L. No se gana de frente: lo <strong>evadís con maniobras + vuelo bajo + EMCON</strong>. Sobrevivir es la victoria.</p></div>
+    <div class="card" style="border-color:#7a3d12"><span class="badge b-new">Nuevo · a implementar</span><h4>Reconocimiento / Diversión (3·4)</h4><p class="muted">Un tipo de misión a gran altitud donde la <strong>vista 3·4 es protagonista</strong>: hacés recon de la flota, o actuás de <strong>señuelo</strong> atrayendo a los Sea Harriers para que otro paquete pegue rasante. Acá el radar se invierte: <strong>ser visto es el objetivo</strong>.</p></div>
+  </div>
+</section>
+
+<section id="hud">
+  <div class="kicker">06 · Interfaz · Mockup</div>
+  <h2><span class="num">06</span>HUD de Combate</h2>
+  <p class="lead">Mockup de la HUD en vuelo (cámara chase). Verde fósforo sobre el Atlántico, instrumentación de caza: retículo de puntería, marcadores de objetivo proyectados, radar/brújula, horizonte artificial y gauges de altitud/velocidad/firma.</p>
+  <div class="hud-frame">
+    <div class="sea-glow"></div>
+    <div class="plane"></div>
+    <div class="gunsight"></div><div class="gs-dot"></div>
+    <div class="hud-l panel-tl">
+      <div class="ttl">ALTITUD CERO</div>
+      <div class="gauge"><i style="width:60%"></i><span class="lab">ALT 142 m</span></div>
+      <div class="gauge"><i style="width:72%"></i><span class="lab">VEL 184</span></div>
+      <div class="gauge amber"><i style="width:48%"></i><span class="lab">FIRMA 48%</span></div>
+      <div style="margin-top:6px; color:var(--cyan)">EXOCET ×1 · EMCON off</div>
+    </div>
+    <div class="tgt"><span class="cn c1"></span><span class="cn c2"></span><span class="cn c3"></span><span class="cn c4"></span><span class="lab">LOCK ✓ · 820 m</span></div>
+    <div class="radar"><span class="nn">N</span><span class="ring"></span><span class="me"></span><span class="blip" style="right:24%;top:30%"></span><span class="blip" style="left:30%;top:40%"></span></div>
+    <div class="adi"><span class="horizon"></span><span class="wings"></span><span class="dot"></span></div>
+    <div class="hud-foot">[W/S] cabeceo · [A/D] roll · [E/Q] acel · [Espacio] cañón · [B] bomba · [F] EMCON · [R] Exocet</div>
+  </div>
+  <div class="hud-cap">Mockup de dirección · placeholders de cielo/mar (el render real es Godot Forward+). Listo para iterar layout, jerarquía y color.</div>
+</section>
+
+<section id="aviones">
+  <div class="kicker">07 · Vehículos</div>
+  <h2><span class="num">07</span>Aviones</h2>
+  <p class="lead"><strong>Cada avión se siente distinto</strong> — manejo propio, no solo cosmético. Cuatro perfiles, uno por fantasía histórica. Ficha completa con imágenes en <a href="../aviones.html">Aviones</a>.</p>
+  <div class="grid g2">
+    <div class="card"><h4>A-4 Skyhawk</h4><div style="font-family:var(--mono);font-size:10.5px;color:var(--orange);text-transform:uppercase">Equilibrado · cañón + bombas · M1·M6</div>
+      <div class="stat"><span class="lab">Vel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Casco</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Carga</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div></div>
+    <div class="card"><h4>Super Étendard</h4><div style="font-family:var(--mono);font-size:10.5px;color:var(--orange);text-transform:uppercase">Strike rápido · 1 Exocet · M2·M5</div>
+      <div class="stat"><span class="lab">Vel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></div>
+      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Casco</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Carga</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div></div>
+    <div class="card"><h4>Aermacchi MB-339A</h4><div style="font-family:var(--mono);font-size:10.5px;color:var(--orange);text-transform:uppercase">Jet ligero ágil · cohetes · M3</div>
+      <div class="stat"><span class="lab">Vel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
+      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></div>
+      <div class="stat"><span class="lab">Casco</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Carga</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div></div>
+    <div class="card"><h4>IA-58 Pucará</h4><div style="font-family:var(--mono);font-size:10.5px;color:var(--orange);text-transform:uppercase">Ataque a tierra · cañones · M4</div>
+      <div class="stat"><span class="lab">Vel</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
+      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
+      <div class="stat"><span class="lab">Casco</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></div>
+      <div class="stat"><span class="lab">Carga</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div></div>
+  </div>
+</section>
+
+<section id="campana">
+  <div class="kicker">08 · Contenido</div>
+  <h2><span class="num">08</span>Campaña — 6 Misiones</h2>
+  <p class="lead"><strong>Orden cronológico real</strong> (1 may → 8 jun 1982). Curva: <strong>enseñar → sigilo → lobo solitario → tierra → clímax Exocet → maestría táctica.</strong> Cada misión = un avión, un piloto histórico real y un verbo de juego distinto. Fichas operativas verificadas en <a href="../misiones.html">Misiones</a>.</p>
+  <div class="mcard"><div class="mno">M1</div><div class="mbody"><h4>San Carlos — Carballo</h4><div class="role">Tutorial · Vertical Slice</div><div class="meta"><span><b>A-4 Skyhawk</b></span><span>Pablo Carballo</span><span>1 May 1982</span></div></div></div>
+  <div class="mcard"><div class="mno">M2</div><div class="mbody"><h4>Hundimiento del HMS Sheffield</h4><div class="role">Pilar de sigilo · Exocet</div><div class="meta"><span><b>Super Étendard</b></span><span>Bedacarratz · Mayora</span><span>4 May 1982</span></div></div></div>
+  <div class="mcard"><div class="mno">M3</div><div class="mbody"><h4>El Halcón Solitario — Crippa vs HMS Argonaut</h4><div class="role">Lobo solitario · evasión pura</div><div class="meta"><span><b>Aermacchi MB-339A</b></span><span>Owen Crippa</span><span>21 May 1982</span></div></div></div>
+  <div class="mcard"><div class="mno">M4</div><div class="mbody"><h4>El Día de los Pucará — Goose Green</h4><div class="role">NIVEL TERRESTRE COMPLETO</div><div class="meta"><span><b>IA-58 Pucará</b></span><span>28-29 May 1982</span><span class="badge b-new">hito de arte</span></div></div></div>
+  <div class="mcard"><div class="mno">M5</div><div class="mbody"><h4>El Raid al HMS Invincible</h4><div class="role">Pico de sigilo + Exocet</div><div class="meta"><span><b>Super Étendard</b></span><span>Francisco · Collavino</span><span>30 May 1982</span><span class="badge b-val">«Damaged Goal»</span></div></div></div>
+  <div class="mcard"><div class="mno">M6</div><div class="mbody"><h4>Bahía Agradable — Sir Galahad y Sir Tristram</h4><div class="role">Final de campaña · maestría táctica</div><div class="meta"><span><b>A-4B Skyhawk</b></span><span>Cachón (Grupo 5)</span><span>8 Jun 1982</span></div></div></div>
+</section>
+
+<section id="pilotos">
+  <div class="kicker">09 · Personajes</div>
+  <h2><span class="num">09</span>Pilotos Jugables</h2>
+  <p class="lead">Pilotos históricos reales. Sus habilidades modulan el triángulo central — optimizan EMCON, Overdrive o el lock. Ver <a href="../pilotos.html">Pilotos</a>.</p>
+  <div class="grid g3">
+    <div class="card"><h4>Pablo Carballo</h4><div class="muted" style="font-size:12px">Alto riesgo / evasión</div><p class="muted"><em>Iron Fuselage</em> · M1 · M6</p></div>
+    <div class="card"><h4>Bedacarratz</h4><div class="muted" style="font-size:12px">Maestro del Exocet</div><p class="muted"><em>Seeker Optimization · Ghost Lock</em> · M2</p></div>
+    <div class="card"><h4>Owen Crippa</h4><div class="muted" style="font-size:12px">Lobo solitario</div><p class="muted"><em>Low Wall Overdrive</em> · M3</p></div>
+    <div class="card"><h4>Alejandro Francisco</h4><div class="muted" style="font-size:12px">Sigilo / precisión</div><p class="muted"><em>Phantom Emissions · Silent Strike</em> · M5</p></div>
+    <div class="card"><h4>Carlos Cachón</h4><div class="muted" style="font-size:12px">Líder bajo presión</div><p class="muted">Bahía Agradable · M6</p></div>
+    <div class="card"><h4>Mateo «El Halcón» Rossi</h4><div class="muted" style="font-size:12px">Striker de baja cota</div><p class="muted"><em>Screaming Turbine · Static Burst</em></p></div>
+  </div>
+</section>
+
+<section id="arte">
+  <div class="kicker">10 · Dirección visual</div>
+  <h2><span class="num">10</span>Dirección de Arte</h2>
+  <p class="lead"><strong>«Cold Steel» en 3D estilizado:</strong> low-poly limpio con materiales mate, paleta Atlántico frío, contraste de la UI verde fósforo y el glow naranja del motor. Opcional: un post-proceso retro sutil para conservar identidad sin caer en lo genérico.</p>
+  <h3>Paleta</h3>
+  <div class="swatches">
+    <div class="sw" style="background:#060d16">#060d16 deep</div>
+    <div class="sw" style="background:#0f2336">#0f2336 sea</div>
+    <div class="sw" style="background:#2b3b4d">#2b3b4d steel</div>
+    <div class="sw" style="background:#d6eaf6;color:#0a1622;text-shadow:none">#d6eaf6 ice</div>
+    <div class="sw" style="background:#54f08a;color:#06120a;text-shadow:none">#54f08a fósforo</div>
+    <div class="sw" style="background:#ff7a1a;color:#1a0c00;text-shadow:none">#ff7a1a glow</div>
+  </div>
+  <div class="callout"><h4>Moodboard · referencias reales</h4><p class="muted">El moodboard con ~40 fotos reales (Atlántico, flota Type 42/21/Invincible, Sea Harrier, Exocet, KC-130, tierra) está en <a href="../moodboard/Moodboard.html">Moodboard</a>.</p></div>
+</section>
+
+<section id="roadmap">
+  <div class="kicker">11 · Plan</div>
+  <h2><span class="num">11</span>Roadmap de Producción</h2>
+  <div class="road">
+    <div class="phase done"><div class="pt">Fase 0 · Prototipos + decisión Full 3D<span class="badge b-keep" style="margin-left:8px">✓ hecho</span></div><p class="muted">Exploración de perspectivas validada. <strong>Full 3D elegido</strong> como dirección final + modelo de vuelo realista.</p></div>
+    <div class="phase"><div class="pt">Fase 1 · Vertical slice = M1<span class="badge b-new" style="margin-left:8px">próximo</span></div><p class="muted">Core portado + <strong>fuel + Wave Skimmer Overdrive</strong> + estructura en 3 actos. El «fun core» jugable: San Carlos.</p></div>
+    <div class="phase"><div class="pt">Fase 2 · Sistemas de meta</div><p class="muted">Sunken Cash, upgrades, selección de piloto/avión.</p></div>
+    <div class="phase"><div class="pt">Fase 3 · Sigilo / Exocet (M2 + M5)</div><p class="muted">Refuel, primado del seeker, Surprise Strike, IA de caza enemigo, recon/diversión, arenas navales.</p></div>
+    <div class="phase"><div class="pt">Fase 4 · M3 + M6</div><p class="muted">Lobo solitario (MB-339) + prioridad de objetivos (Bahía Agradable).</p></div>
+    <div class="phase"><div class="pt">Fase 5 · M4 terrestre (Goose Green)</div><p class="muted">Hito de arte/sistemas terrestres.</p></div>
+    <div class="phase"><div class="pt">Fase 6 · Arte final, audio, pulido</div><p class="muted">Balance y cierre.</p></div>
+  </div>
+  <div class="callout green"><h4>Tecnología · base validada</h4><p class="muted"><strong>Godot 4.6 · Forward+.</strong> Modelo de vuelo 6DOF, cámara chase/3·4, sombra real, EMCON, Exocet 2 fases, ADI y HUD de combate ya probados en el prototipado previo. Se reescriben prolijos en el proyecto nuevo.</p></div>
+</section>
+
+</div>
+
+<footer><div class="wrap">
+  <span><b>ALTITUD CERO</b> · GDD · dirección final Full 3D</span>
+  <span>Engine: <b>Godot 4.6 · Forward+</b> · Desktop-first · 2026</span>
+</div></footer>
+
+<script>
+const prog=document.getElementById('prog');
+addEventListener('scroll',()=>{const h=document.documentElement;const p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100;prog.style.width=p+'%';},{passive:true});
+</script>
+</body>
+</html>

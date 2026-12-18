@@ -1,19 +1,19 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-AR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Altitud Cero — GDD (Full 3D)</title>
+<title>Altitud Cero · GDD de preproducción</title>
 <link rel="stylesheet" href="assets/altitud.css">
 </head>
 <body>
 <div id="prog"></div>
-
-<nav class="top"><div class="wrap">
+<nav class="top" aria-label="Documentación"><div class="wrap">
   <span class="brand">ALTITUD <b>CERO</b></span>
   <span class="sep"></span>
   <a href="index.html">Inicio</a>
   <a href="gdd.html" class="on">GDD</a>
+  <a href="direccion.html">Arte y sonido</a>
   <a href="arquitectura.html">Arquitectura</a>
   <a href="misiones.html">Misiones</a>
   <a href="aviones.html">Aviones</a>
@@ -23,215 +23,257 @@
   <a href="guiones.html">Guiones</a>
 </div></nav>
 
-<header class="hero"><div class="wrap">
-  <div class="tag">Game Design Document · Dirección Final · Full 3D</div>
+<header class="hero cover"><div class="wrap">
+  <div class="tag">GDD · Preproducción · v0.4 · 17 dic 2026</div>
   <h1>ALTITUD <span>CERO</span></h1>
-  <div class="sub">Combate Aéreo Táctico · Malvinas 1982 · The Sea-Skimming Shadow</div>
-  <div class="hook">«El horizonte es una sentencia de muerte. Para sobrevivir al Goliat electrónico tenés que volverte un fantasma sobre el agua — donde lo único entre vos y el lock del misil es el rocío salado en tu parabrisas.»</div>
+  <div class="sub">Malvinas · 1982</div>
+  <p class="hook">El agua corre debajo de las alas. Una voz te pide que confirmes lo que viste. ¿Te quedás unos segundos más o guardás combustible para volver?</p>
   <div class="metabar">
-    <span class="chip"><b>Perspectiva:</b> Full 3D · cámara chase / 3·4</span>
-    <span class="chip"><b>Engine:</b> Godot 4.6 · Forward+</span>
-    <span class="chip"><b>Plataforma:</b> Desktop-first</span>
-    <span class="chip"><b>Referente:</b> After Burner (mejorado)</span>
+    <a class="chip" href="#godot">Ver el juego</a>
+    <a class="chip" href="#motor">Motor y POC</a>
+    <a class="chip" href="#m1">Primera salida</a>
+    <a class="chip" href="#nubes">Vuelo entre nubes</a>
+    <a class="chip" href="#vuelo-v2">Maniobras en Godot · 23 s</a>
+    <a class="chip" href="#arte">Video de la maqueta</a>
+    <a class="chip" href="direccion.html#vuelo">Probar vuelo y radio ↗</a>
+    <a class="chip" href="#prueba">Pruebas</a>
+    <a class="chip" href="#roadmap">Producción</a>
+    <a class="chip" href="#steam">Steam</a>
   </div>
 </div></header>
 
-<div class="wrap">
-
+<main class="wrap">
 <section id="vision">
-  <div class="kicker">01 · Fundamentos</div>
-  <h2><span class="num">01</span>Visión &amp; Pilares</h2>
-  <p class="lead"><strong>Altitud Cero</strong> es un juego de combate aéreo táctico en 3D, ambientado en la Guerra de Malvinas (1982). Pilotás cazas de la Fuerza Aérea y la Aviación Naval Argentina contra la Task Force británica, volando <strong>a ras del mar</strong> para esconderte de un enemigo tecnológicamente superior. La fantasía del After Burner — velocidad, maniobra, adrenalina — al servicio de una <strong>tensión táctica real</strong>.</p>
+  <div class="kicker">Qué juego queremos hacer</div>
+  <h2>Volar bajo y volver</h2>
+  <p class="lead">Juego de combate aéreo 3D para una persona, desde la perspectiva de aviadores argentinos en la Guerra de Malvinas. Combina la respuesta inmediata de un arcade con la inercia de un avión que exige atención. Apunta a quien disfruta de pilotar y quiere entender qué vivieron las personas detrás de cada salida.</p>
+  <p><strong>Primera salida jugable.</strong> La campaña y el polígono comparten el <a href="#vuelo-v2">modelo de vuelo del A-4B</a>. En el menú podés iniciar Trueno, practicar el combate, leer el archivo o cambiar los ajustes. Las otras cinco salidas siguen en diseño.</p>
   <div class="grid g2">
-    <div class="card pillar"><div class="ic">🎯</div><h4>La Tiranía del Horizonte</h4><p class="muted">El radar británico es un techo invisible y mortal. Subir te hace visible; el cielo es la muerte. La altura es la decisión más peligrosa del juego.</p></div>
-    <div class="card pillar"><div class="ic">⚙️</div><h4>David Industrial vs Goliat Electrónico</h4><p class="muted">Aviones analógicos y viejos contra máquinas digitales de última generación. La victoria se mide contra pantallas verdes que todo lo ven.</p></div>
-    <div class="card pillar"><div class="ic">📡</div><h4>El Protocolo Fantasma</h4><p class="muted">El silencio de emisiones (EMCON) vale tanto como la munición. El mundo premia al invisible: depredador silencioso, después violencia explosiva.</p></div>
-    <div class="card pillar"><div class="ic">🌊</div><h4>La Frontera Helada</h4><p class="muted">El Atlántico Sur es un antagonista activo: niebla de mar que esconde fortuna y presa, agua helada que espera el error del piloto.</p></div>
+    <div class="card pillar"><h4>Altura que se siente</h4><p>La sombra se acerca, la espuma se acelera y cambia el aire. Incluso con la interfaz oculta se debe poder distinguir el vuelo alto del rasante.</p></div>
+    <div class="card pillar"><h4>Una decisión a la vez</h4><p>El avión requiere correcciones pequeñas. Durante ese esfuerzo una voz pide una sola cosa y deja tiempo para responder.</p></div>
+    <div class="card pillar"><h4>Un lugar concreto</h4><p>Mar de plomo, luz de chubasco y costas bajas. Si perdés de vista el horizonte al atravesar una nube, el instrumental te permite mantener la orientación.</p></div>
+    <div class="card pillar"><h4>Una salida tiene consecuencias</h4><p>El regreso forma parte de la partida. Al cerrar, el parte personal y el registro histórico cuentan por separado qué ocurrió en cada caso.</p></div>
   </div>
+  <p>La base viene de <i>Sky Strike 82 GDD.pdf</i> en el proyecto anterior. La <a href="archive/00-Comparativa-Perspectivas.md">comparación lateral e isométrica</a> deja una pregunta útil sobre la altura. El <a href="archive/GDD-C.html">prototipo C</a> la lleva a 3D. Conservamos la paleta fría y el peso del mar del <a href="archive/gdd-poc.html">GDD del POC</a>. La interfaz vertical móvil, los retratos y los números de las fichas iniciales quedan como referencias de desarrollo.</p>
 </section>
 
-<section id="loop">
-  <div class="kicker">02 · Fantasía</div>
-  <h2><span class="num">02</span>El Core Loop</h2>
-  <div class="grid g2">
-    <div class="card"><span class="badge b-keep">1 · Infiltrar</span><p>Entrar en EMCON, rasante, fantasma en el radar enemigo.</p></div>
-    <div class="card"><span class="badge b-keep">2 · Balancear</span><p>Administrar el triángulo de tensión (agua ↔ fuel ↔ radar) mientras navegás hacia el objetivo.</p></div>
-    <div class="card"><span class="badge b-keep">3 · Golpear</span><p>Emerger, primar el seeker, lanzar Exocet / cañón / bombas, impacto.</p></div>
-    <div class="card"><span class="badge b-keep">4 · Exfiltrar &amp; Mejorar</span><p>Volver a base, cobrar <em>Sunken Cash</em>, desbloquear aviones, pilotos y habilidades.</p></div>
-  </div>
+<section id="godot">
+  <div class="kicker">Juego en Godot · Capturas de la primera salida</div>
+  <h2>Al mando del A-4B</h2>
+  <p class="lead">Abrí <code>project.godot</code>, pulsá F5 y elegí <strong>Iniciar misión → Iniciar vuelo</strong>. Volás con un compañero desde el primer segundo. En «Polígono de vuelo» podés practicar combate o empezar una <a href="#mar">pasada a cinco metros del mar</a>.</p>
+  <figure class="study">
+    <a href="estudio/godot-portada.png"><img src="estudio/godot-portada.png" width="1280" height="720" loading="lazy" alt="Portada de Altitud Cero con el A-4B en vuelo, camuflaje oliva y ocre, escarapelas y bandera en la deriva"></a>
+    <figcaption>La portada comparte el modelo del avión, el cielo y el mar con la salida. La cámara acompaña al avión mientras elegís.</figcaption>
+  </figure>
+  <figure class="study">
+    <a href="estudio/godot-trueno.png"><img src="estudio/godot-trueno.png" width="1280" height="720" loading="lazy" alt="El piloto transmite con la máscara de oxígeno puesta. Sobre el tablero de cinco relojes se ven el compañero y un mercante"></a>
+    <figcaption>Estados preparados en el motor para revisar la composición a 720p. <a href="estudio/godot-torre.png">Primera llamada de Torre</a> · <a href="estudio/godot-poligono.png">Polígono de combate</a></figcaption>
+  </figure>
+  <h3 id="nubes">Por encima y por debajo de las nubes</h3>
+  <p>Trueno arranca a 300 m. El banco que tenés adelante se ilumina por la izquierda y deja el mar a la sombra. Volá derecho unos cuatro segundos y mantené S para <a href="estudio/vuelo-godot.mp4#t=4">cruzarlo en un rulo</a>. Cuando se pierda el horizonte, seguí el tercer instrumento del tablero. Al salir de la nube vas a ver el mar por encima de la cabina.</p>
+  <figure class="study">
+    <div class="comparison">
+      <img src="estudio/nubes.jpg" width="1280" height="720" loading="lazy" alt="Dos A-4B a mil metros sobre bancos de nubes con claros que dejan ver el mar">
+      <img src="estudio/cielo-anterior.jpg" width="1280" height="720" loading="lazy" alt="Los mismos aviones bajo el cielo pintado, con el océano a la vista hasta la costa">
+      <span aria-hidden="true"></span>
+      <input type="range" min="0" max="100" value="42" aria-label="Porcentaje visible del cielo anterior" aria-describedby="comparar-nubes">
+    </div>
+    <figcaption id="comparar-nubes">Formación a 1.000 m en Godot. Arrastrá la línea o usá las flechas para comparar el <a href="estudio/cielo-anterior.jpg">cielo anterior</a> a la izquierda con los <a href="estudio/nubes.jpg">bancos bajos</a> a la derecha.</figcaption>
+  </figure>
+  <p>En <strong>Polígono de vuelo → Entrar al polígono</strong> ya estás a 1.000 m. Desde ahí podés elegir un claro para picar. En Trueno, los bancos se desplazan con el viento y bajan con el chubasco. Si esperás el segundo llamado de Torre, vuelve a abrirse la vista hacia el mercante. Las nubes afectan la visibilidad del piloto. El radar y el modelo de vuelo conservan sus reglas.</p>
+  <h3 id="mar">A cinco metros del Atlántico Sur</h3>
+  <figure class="study">
+    <video controls playsinline preload="none" poster="estudio/rasante-godot.jpg" src="estudio/rasante-godot.mp4" aria-label="El A-4B levanta dos abanicos de agua. Desde la cabina se ven gotas en el parabrisas. Al trepar queda atrás la estela."></video>
+    <figcaption><a href="estudio/rasante-godot.mp4">Ver MP4 · 16 s con sonido</a> · Seguimiento desde el segundo 6, cabina desde el 8 y salida del rasante desde el 13. Las tomas laterales usan una cámara de prueba.</figcaption>
+  </figure>
+  <p>Elegí <strong>Polígono de vuelo → Pasada rasante · 5 m</strong>. Con mandos asistidos, dejá la palanca centrada y mirá cómo se abre el agua al pasar sobre cada cresta. Cambiá de cámara con C, ocultá o recuperá el tablero con H y repetí la pasada con Enter. Esc vuelve al menú.</p>
+  <figure class="study" id="oleaje">
+    <div class="comparison">
+      <img src="estudio/mar-actual.jpg" width="1280" height="720" loading="lazy" alt="La cresta se eleva junto al depósito derecho del A-4B y el spray se dispersa detrás de la cola">
+      <img src="estudio/mar-anterior.jpg" width="1280" height="720" loading="lazy" alt="La misma pasada sobre el plano de agua original">
+      <span aria-hidden="true"></span>
+      <input type="range" min="0" max="100" value="42" aria-label="Porcentaje visible del mar anterior" aria-describedby="comparar-mar">
+    </div>
+    <figcaption id="comparar-mar">Arrastrá la línea o usá las flechas. A la izquierda se ve el <a href="estudio/mar-anterior.jpg">mar anterior</a>. A la derecha, el <a href="estudio/mar-actual.jpg">oleaje actual</a>. La altura, el encuadre y la luz son los mismos.</figcaption>
+  </figure>
+  <p>El altímetro marca la altura sobre el nivel medio. El oído y la estela dan otra pista. A velocidad de crucero, el agua empieza a oírse por debajo de unos 40 m. Más abajo, cada lado del avión levanta una cantidad distinta de spray según la ola que tenga debajo. Con «Reducir movimiento» se conservan el oleaje y el sonido, y se apagan el spray y las gotas.</p>
+  <p>El mar de fondo se cruza con olas más cortas. Durante el chubasco el viento levanta más espuma y las crestas se acercan al avión. La <a href="campana.md#oleaje-y-pasada-rasante">malla del mar</a> concentra el detalle en los primeros metros y lo reduce al ganar altura. La altura de impacto conserva la referencia del modelo de vuelo.</p>
+  <h3 id="seccion">Dos Skyhawk en vuelo</h3>
+  <figure class="study">
+    <video controls playsinline preload="none" poster="estudio/a4b.jpg" src="estudio/detalle-godot.mp4" aria-label="La cámara sigue los reflejos en la cúpula, pasa sobre las escarapelas y se acerca a la tobera cuando el piloto acelera"></video>
+    <figcaption><a href="estudio/detalle-godot.mp4">Ver MP4 · 16 s</a> · Cámara de prueba en Godot. <a href="estudio/a4b.jpg">Exterior</a> · <a href="estudio/a4b-cupula.jpg">Cúpula</a> · <a href="estudio/a4b-planta.jpg">Alas</a> · <a href="estudio/a4b-cola.jpg">Tobera</a> · <a href="../assets/models/a4b_pintura.png">Pintura</a> · <a href="estudio/procedencia.md">Referencias</a></figcaption>
+  </figure>
+  <figure class="study" id="acabados">
+    <div class="comparison">
+      <img src="estudio/a4b-toma.jpg" width="1600" height="900" loading="lazy" alt="La luz sigue la curvatura del fuselaje, el casco y el carenado de la sonda">
+      <img src="estudio/a4b-toma-anterior.jpg" width="1600" height="900" loading="lazy" alt="En la versión anterior se distinguían las caras planas bajo la misma luz">
+      <span aria-hidden="true"></span>
+      <input type="range" min="0" max="100" value="42" aria-label="Porcentaje visible del acabado anterior" aria-describedby="comparar">
+    </div>
+    <figcaption id="comparar">Arrastrá la línea o usá las flechas para comparar el <a href="estudio/a4b-toma-anterior.jpg">acabado anterior</a> a la izquierda con el <a href="estudio/a4b-toma.jpg">actual</a> a la derecha. La cámara, la luz y la geometría son las mismas.</figcaption>
+  </figure>
+  <p>El brillo recorre el fuselaje y los depósitos de forma continua. Las juntas y los remaches se leen con luz rasante. Las bisagras y las tapas conservan sus aristas. El piloto lleva un casco satinado, un visor oscuro y un arnés mate. Al acelerar, el interior de la tobera se ilumina con el retardo de la turbina. Cerca del agua, la bruma suaviza la costa y dificulta reconocer el buque hasta que abre el chubasco.</p>
+  <p>En Trueno llevás el C-215. Tu compañero, el C-212, se mantiene adelantado y a la izquierda para que puedas ubicarlo de un vistazo. Si hacés un tonel, el numeral se abre. Cuando estabilizás el avión, corrige rumbo, altura y velocidad para reunirse con vos. En el rasante gana altura y durante el informe mantiene la cobertura. Si anticipa un cruce demasiado cercano, da prioridad a la evasión.</p>
+  <figure class="study">
+    <video controls playsinline preload="none" poster="estudio/escolta-godot.jpg" src="estudio/escolta-godot.mp4" aria-label="Vista lateral del líder haciendo un tonel y del escolta que se aparta y vuelve a formación"></video>
+    <figcaption><a href="estudio/escolta-godot.mp4">Ver MP4 · 13 s</a> · Cámara lateral de prueba en Godot. El jugador hace un tonel. El escolta se abre al segundo y medio y recupera su puesto alrededor del segundo once.</figcaption>
+  </figure>
+  <h3 id="vuelo-v2">Cómo responde el A-4B</h3>
+  <figure class="study">
+    <video controls playsinline preload="none" poster="estudio/vuelo-godot.jpg" src="estudio/vuelo-godot.mp4" aria-label="Captura continua de Godot con un tonel, un rulo entre nubes, picada y aceleración sobre el agua"></video>
+    <figcaption><a href="estudio/vuelo-godot.mp4">Ver MP4 · 23 s</a> · <a href="estudio/vuelo-godot.mp4#t=4">Ver el cruce de las nubes</a> · Trueno en Godot con entradas de teclado simuladas. El avión sale de la picada a unos 23 metros del mar.</figcaption>
+  </figure>
+  <p>Probá un <strong>tonel</strong> manteniendo A o D y un <strong>rulo</strong> manteniendo S. Para virar, incliná las alas con un toque y tirá enseguida. W baja el morro. E y Q regulan el gas. C cambia la vista, H abre la ayuda y Esc pausa la campaña.</p>
+  <p>Con <strong>Mandos asistidos</strong>, soltá cuando la guía pida nivelar. En <strong>manual</strong>, un toque de alabeo deja el avión inclinado. Compensá la altura tirando suavemente y enderezá las alas con un toque opuesto. La velocidad vertical junto al gas indica si seguís bajando.</p>
+  <p>La cámara sigue la trayectoria incluso al pasar por la vertical. El campo visual, el viento, las crestas del mar y el rocío ayudan a percibir la velocidad. La respuesta y la tolerancia a la carga se ajustaron para un juego de acción. Los valores del perfil son aproximaciones de juego.</p>
+  <p>Cuando Torre pregunte, 1 comunica la duda y 2 pide tiempo. Después de esperar, la opción 2 permite informar «Mercante» si el avión está a la altura, distancia y rumbo necesarios. Para regresar, recuperá altura y seguí la guía hasta la reunión.</p>
+  <p>Con el mando asistido a medio gas, la prueba automatizada volvió en 73,6 s con 48,5 % de reserva al comunicar la duda. Esperar y reconocer el buque tomó 78,7 s y dejó un 44,9 %. Los tiempos de diseño de abajo orientan la puesta en escena. El recorrido real depende de cómo volás.</p>
+  <p><a href="campana.md">Guía de implementación y modelos editables</a> · <a href="../README.md">Mandos de juego y pruebas</a></p>
 </section>
 
-<section id="triangulo">
-  <div class="kicker">03 · Decisión madre</div>
-  <h2><span class="num">03</span>El Triángulo: Agua ↔ Fuel ↔ Radar</h2>
-  <p class="lead">Toda la tensión momento-a-momento sale de acá. <strong>Volar bajo te cuesta en dos monedas a la vez</strong> (te hundís y quemás fuel) a cambio de invisibilidad; volar alto te cuesta una tercera (te enciende en el radar — y te manda un Harrier).</p>
+<section id="motor">
+  <div class="kicker">Decisión técnica · implementada</div>
+  <h2>Godot en este repositorio</h2>
+  <p class="lead">Mantener <strong>Godot 4.6.3 estable, Forward+, GDScript tipado y PC</strong> para la primera entrega. Es la versión local con la que se verificó la base. Para evaluar el estilo y el rendimiento, probar una compilación de distribución en una máquina concreta.</p>
   <table class="tbl">
-    <tr><th>Eje</th><th>Volar BAJO (rasante)</th><th>Volar ALTO</th></tr>
-    <tr><td class="hl">Agua · motriz</td><td>tocar el mar = <strong>impacto</strong></td><td>seguro</td></tr>
-    <tr><td class="hl">Fuel · recurso</td><td>consumo <strong>1.5×</strong></td><td>eficiente</td></tr>
-    <tr><td class="hl">Radar · sigilo</td><td>firma mínima = <strong>invisible</strong></td><td>la firma sube → <strong>lock + Sea Harrier</strong></td></tr>
+    <thead><tr><th>Camino</th><th>Qué conserva</th><th>Mayor costo o riesgo</th><th>Decisión</th></tr></thead>
+    <tbody>
+      <tr><td>Desde cero, en Godot u otro motor</td><td>Investigación, diseño y trazas como referencia.</td><td>Recuperar sensación de vuelo, mandos, instrumentos y herramientas antes de poder comparar una salida.</td><td>Reconsiderar sólo si una prueba reproducible descubre un límite de plataforma o rendimiento.</td></tr>
+      <tr><td>Extender directamente Main</td><td>Todo el polígono jugable desde el primer día.</td><td>Su condición de final y reinicio automático pasarían a condicionar el guion. Mezclaría pruebas internas con campaña.</td><td>Mantenerlo para experimentar.</td></tr>
+      <tr><td class="hl">Mismo núcleo, nueva escena</td><td>Vuelo, controles, cámaras, pruebas, telemetría y ajustes.</td><td>Separar presentación y flujo. Evitar dos versiones del mismo avión.</td><td class="hl">Camino elegido. Main se conserva para comparar.</td></tr>
+    </tbody>
   </table>
-  <div class="callout green"><h4>Pata Agua — resuelta <span class="badge b-done">validado</span></h4>
-  <p class="muted">Bajo los <strong>40 m</strong> (banda Agua), volar rasante cuesta atención activa, vía 3 efectos
-  combinados (tuneables en <code>flight_tuning.tres</code>): (1) la <strong>mantención de altitud se desvanece</strong>;
-  (2) un <strong>tirón hacia abajo localizado</strong> que actúa con el stick en la mano; (3) <strong>mandos poco
-  sensibles y amortiguados</strong> para sostener el nivel con inputs finos. Arriba de la banda, crucero relajado.
-  Feel: <em>"calmo pero tenso, sostenido a pulso".</em></p></div>
-</section>
-
-<section id="perspectiva">
-  <div class="kicker">04 · Perspectiva</div>
-  <h2><span class="num">04</span>La Perspectiva — Full 3D</h2>
-  <p class="lead">Mundo entero en 3D, cámara <strong>chase detrás del avión (estilo After Burner)</strong> conmutable con una vista <strong>3·4 táctica</strong>. La altitud deja de ser un truco: es el eje Y real, y <strong>la sombra sobre el mar la proyecta la luz</strong> — separada cuando volás alto, pegada al casco cuando rasás.</p>
-  <div class="grid g2">
-    <div class="card"><span class="badge b-done">Validado</span><h4>Vuelo realista 6DOF</h4><p class="muted">Cabeceo + alabeo + viraje al bancar, gimbal-free. Podés hacer <strong>rulos</strong> y <strong>loops</strong> completos. Sin techo de altitud; altímetro en metros.</p></div>
-    <div class="card"><span class="badge b-done">Validado</span><h4>Sombra real sobre el agua</h4><p class="muted">Ayuda a leer la altura en el rasante (Acto 3): la proyecta el sol. Útil, ya no central — el peso lo lleva el ataque rasante.</p></div>
-    <div class="card"><span class="badge b-done">Validado</span><h4>Cámara chase «After Burner+»</h4><p class="muted">Detrás del avión, sigue el cabeceo, FOV que se abre con la velocidad, afterburner que ruge. La vista del combate rasante.</p></div>
-    <div class="card"><span class="badge b-done">Validado</span><h4>Cámara 3·4 táctica</h4><p class="muted">Panorámica tipo «mapa vivo». La vista del <strong>ingreso a gran altitud</strong>, el reabastecimiento, el recon y las cinemáticas de impacto.</p></div>
-  </div>
-
-  <h3>Estructura de misión · 3 actos</h3>
-  <p class="lead">Históricamente los ataques arrancaban <strong>a gran altitud</strong> (con tanqueros y recon de apoyo) y <strong>picaban al borde de las islas</strong> a vuelo rasante para el golpe naval. Eso le da a la <strong>cámara 3·4</strong> su rol: la vista del ingreso táctico.</p>
-  <div class="grid g3">
-    <div class="card"><span class="badge b-new">cámara 3·4</span><h4>Acto 1 · Ingreso alto</h4><p class="muted">Volás alto con el paquete (KC-130, recon, escolta). Navegás, gestionás fuel + <strong>reabastecimiento en vuelo</strong>, ves el piquete en el radar. Pero alto = <strong>visible</strong>: el radar te pinta y los Harriers patrullan. ¿Cuándo te tirás?</p></div>
-    <div class="card"><span class="badge b-new">transición</span><h4>Acto 2 · La picada</h4><p class="muted">Al borde de las islas, picás de gran altitud a ras del agua. Transición cinemática <strong>3·4 → chase</strong>. El punto de no retorno, puro vértigo.</p></div>
-    <div class="card"><span class="badge b-keep">chase</span><h4>Acto 3 · Ataque rasante</h4><p class="muted">El core: sea-skimming, EMCON, evadís Harriers/SAM, lockeás y lanzás. Al pegar, <strong>payoff cinematográfico</strong> del impacto.</p></div>
-  </div>
+  <h3>Qué está probado</h3>
+  <p>Auditoría del árbol de trabajo basado en <code>e4ade32</code>, <strong>incluidos los cambios locales de misión</strong>. La etiqueta <code>prototipo-v0</code> es anterior. Para repetir la prueba hace falta incluir el director actualizado, sus datos, widgets y pruebas locales. Revisar y versionar ese conjunto antes de crear un punto de restauración de producción.</p>
+  <p>Los once bloques de <code>tools/check.sh</code> cubren el laboratorio y las escenas jugables por separado. Se conservan las nueve trazas del POC. La prueba del A-4B mide el viraje, la cámara, las correcciones de palanca y la recuperación de pérdida. La de campaña cubre cinco resultados de Trueno y completa el reconocimiento con y sin asistencia. La del escolta verifica separación, cobertura, reunión y materiales importados. La del mar recorre la pasada libre y comprueba el oleaje, el spray y el audio. Queda pendiente probarlo con personas, medir GPU y verificar una exportación.</p>
+  <p>Hay dos excepciones conocidas a las reglas de capas. Un sistema todavía consulta la entrada directamente y el director mueve la cámara. Resolverlas al tocar esos límites. La <a href="arquitectura.html#plan">arquitectura v0.2</a> ya proponía migrar por fases. Esta revisión adelanta el flujo mínimo de la fase E y la prueba de estilo. Con sus resultados se decidirá qué partes de C y D hacen falta para producir más contenido.</p>
 </section>
 
 <section id="mecanicas">
-  <div class="kicker">05 · Sistemas</div>
-  <h2><span class="num">05</span>Mecánicas</h2>
-  <div class="grid g2">
-    <div class="card"><span class="badge b-done">Validado</span><h4>EMCON / Modo Pasivo</h4><p class="muted">Apaga emisiones: los misiles guiados <strong>pierden el lock</strong>, tu radar se apaga (quedás ciego, solo brújula), el motor se atenúa, el HUD se pone verde fósforo. <span class="badge b-val">+ Surprise Strike</span></p></div>
-    <div class="card"><span class="badge b-done">Validado</span><h4>Exocet — 2 fases</h4><p class="muted">Sale del avión y <strong>cae como bomba</strong>; al rato <strong>enciende el motor</strong>, se propulsa y guía al buque dejando estela. Stock limitado; el ángulo de lanzamiento importa.</p></div>
-    <div class="card"><span class="badge b-done">Validado</span><h4>Bomba balística</h4><p class="muted">Cae con gravedad sobre los buques (misma física que la primera fase del Exocet). Tu velocidad y altura al soltarla importan.</p></div>
-    <div class="card"><span class="badge b-done">Validado</span><h4>Cañón &amp; AA 360°</h4><p class="muted">Cañón al frente (retículo). Los buques baten desde su posición con envolvente AA; rodealos, usá el ángulo muerto, o bajá/EMCON para salir de su radar.</p></div>
-    <div class="card"><span class="badge b-done">validado</span><h4>Fuel &amp; reabastecimiento</h4><p class="muted">Fuel como recurso <strong>implementado</strong>: consumo ∝ acelerador, <strong>×1.5 al ras</strong>, alarma de bajo nivel y <strong>flameout</strong> al vaciarse. Falta el reabastecimiento en vuelo (acoplar a un KC-130, minijuego) — contenido de misión.</p></div>
-    <div class="card"><span class="badge b-val">A implementar</span><h4>Wave Skimmer Overdrive</h4><p class="muted">La recompensa del riesgo: mantener rasante N segundos → +velocidad y daño. Cierra el triángulo dándole premio al alto riesgo.</p></div>
-    <div class="card" style="border-color:#7a3d12"><span class="badge b-new">Nuevo · a implementar</span><h4>Amenaza aérea · Sea Harrier</h4><p class="muted">El <strong>depredador apex</strong> británico (de HMS Hermes / Invincible). Patrulla CAP; si te exponés (alto / sin EMCON / visible) el radar te <strong>vectorea un Harrier</strong> con AIM-9L. No se gana de frente: lo <strong>evadís con maniobras + vuelo bajo + EMCON</strong>. Sobrevivir es la victoria.</p></div>
-    <div class="card" style="border-color:#7a3d12"><span class="badge b-new">Nuevo · a implementar</span><h4>Reconocimiento / Diversión (3·4)</h4><p class="muted">Un tipo de misión a gran altitud donde la <strong>vista 3·4 es protagonista</strong>: hacés recon de la flota, o actuás de <strong>señuelo</strong> atrayendo a los Sea Harriers para que otro paquete pegue rasante. Acá el radar se invierte: <strong>ser visto es el objetivo</strong>.</p></div>
-  </div>
+  <div class="kicker">Inventario · actual frente a propuesto</div>
+  <h2>Qué puede hacer el juego hoy</h2>
+  <table class="tbl">
+    <thead><tr><th>Sistema</th><th>En el árbol de trabajo</th><th>Próximo límite</th></tr></thead>
+    <tbody>
+      <tr id="perspectiva"><td class="hl">Vuelo y cámara</td><td><code>Aircraft</code>, <code>PilotIntent</code>, teclado y mando. Cámara de seguimiento, cabina y ¾. Física e interpolación separadas.</td><td>La campaña conserva la cámara elegida al reintentar. Queda comparar la sensación de vuelo con mando físico.</td></tr>
+      <tr id="triangulo"><td class="hl">Agua, combustible y radar</td><td>El triángulo del GDD existe como abstracción arcade. Hay consumo variable, planeo, indicadores y recompensa de rasante. <i>Wave Skimmer Overdrive</i> ya tiene una traza de prueba.</td><td>El equilibrio del modo pasivo sigue abierto. El Acto I no reproduce toda la presión de campaña. Reabastecimiento y encuentros aéreos siguen en diseño.</td></tr>
+      <tr><td class="hl">Misión y combate</td><td><code>Campaign.tscn</code> incluye parte, vuelo de observación, informe, regreso y cierre. <code>Training.tscn</code> abre el combate arcade de tres actos.</td><td>Validar el ritmo y la lectura con personas. Los sistemas del polígono siguen siendo de prueba.</td></tr>
+      <tr id="hud"><td class="hl">Imagen y sonido</td><td>A-4B, mercante y costa en 3D. <a href="direccion.html#instrumentos">Tablero analógico</a> alimentado por <code>HudState</code>, <a href="direccion.html#radio">radio con retratos</a>, música y ambiente.</td><td>Revisar cabina, pintura y equipo por variante. Evaluar voces definitivas, mezcla y rendimiento.</td></tr>
+      <tr><td class="hl">Progreso y entrega</td><td>Preferencias locales de control, movimiento, HUD, voces, subtítulos y volumen. El resultado se consulta al volver.</td><td>Faltan persistencia de progreso, localización y exportación de distribución.</td></tr>
+    </tbody>
+  </table>
+  <p>Los <a href="aviones.html">perfiles de aeronaves</a> son objetivos de diseño. Hay un perfil de vuelo principal. Las fichas previas de sistemas y pilotos aportan hipótesis. El estado se verifica en las escenas, recursos y pruebas de esta versión.</p>
 </section>
 
-<section id="hud">
-  <div class="kicker">06 · Interfaz · Mockup</div>
-  <h2><span class="num">06</span>HUD de Combate</h2>
-  <p class="lead">Mockup de la HUD en vuelo (cámara chase). Verde fósforo sobre el Atlántico, instrumentación de caza: retículo de puntería, marcadores de objetivo proyectados, radar/brújula, horizonte artificial y gauges de altitud/velocidad/firma.</p>
-  <div class="hud-frame">
-    <div class="sea-glow"></div>
-    <div class="plane"></div>
-    <div class="gunsight"></div><div class="gs-dot"></div>
-    <div class="hud-l panel-tl">
-      <div class="ttl">ALTITUD CERO</div>
-      <div class="gauge"><i style="width:60%"></i><span class="lab">ALT 142 m</span></div>
-      <div class="gauge"><i style="width:72%"></i><span class="lab">VEL 184</span></div>
-      <div class="gauge amber"><i style="width:48%"></i><span class="lab">FIRMA 48%</span></div>
-      <div style="margin-top:6px; color:var(--cyan)">EXOCET ×1 · EMCON off</div>
-    </div>
-    <div class="tgt"><span class="cn c1"></span><span class="cn c2"></span><span class="cn c3"></span><span class="cn c4"></span><span class="lab">LOCK ✓ · 820 m</span></div>
-    <div class="radar"><span class="nn">N</span><span class="ring"></span><span class="me"></span><span class="blip" style="right:24%;top:30%"></span><span class="blip" style="left:30%;top:40%"></span></div>
-    <div class="adi"><span class="horizon"></span><span class="wings"></span><span class="dot"></span></div>
-    <div class="hud-foot">[W/S] cabeceo · [A/D] roll · [E/Q] acel · [Espacio] cañón · [B] bomba · [F] EMCON · [R] Exocet</div>
+<section id="m1">
+  <div class="kicker">Primera salida jugable · diseño de referencia</div>
+  <h2>Trueno · 1 de mayo</h2>
+  <p class="lead">¿Se puede contar una historia de incertidumbre mientras el jugador aprende a volar? Probar el episodio del <i>Formosa</i> con un A-4B, un tramo de mar, una costa lejana, un mercante y dos voces. «Trueno» es el título de trabajo. La conversación, el clima y las decisiones del jugador son dramatizaciones. <a href="misiones.html#m1">Fuentes y límites históricos</a>.</p>
+  <div id="loop" class="road">
+    <div class="phase"><div class="pt">Menú → parte · lectura libre</div><p>Iniciar misión. Una frase de contexto y una orden que se recuerda al cerrar el parte. El reloj arranca al tomar el mando. <a href="guiones.html#m1">Guion y variantes</a>.</p></div>
+    <div class="phase"><div class="pt">I · Ingreso · 0–20 s</div><p>El avión ya vuela nivelado. Una apertura en las nubes y la costa dan orientación. Una consigna invita a sostener rumbo. Si no hay respuesta, mostrar sólo el control relevante para el dispositivo activo.</p></div>
+    <div class="phase"><div class="pt">II · Descenso · 20–40 s</div><p>Cambia la textura del agua. La vista de seguimiento revela la distancia al mar. El jugador nivela y recupera el horizonte. Si pierde el control, ofrecer reintento con ayuda de nivelado. La cámara manual tiene prioridad.</p></div>
+    <div class="phase"><div class="pt">III · Rasante y decisión · 40–65 s</div><p>Una silueta se pierde en un chubasco. Torre pide un informe. El jugador puede comunicar «Sin confirmar» y conservar reserva o esperar a que aclare. Cuando Torre vuelve a preguntar se distingue el mercante y se habilita la segunda respuesta. La espera consume combustible y exige sostener el vuelo. Al pasar de largo se registra «Sin respuesta» y la guía cambia a regreso.</p></div>
+    <div class="phase"><div class="pt">Regreso y cierre · 65–90 s</div><p>El tramo final termina al cruzar una referencia de regreso con el avión bajo control. Elipsis hasta la base. Ver tiempo, reserva, informe y resultado, después consultar el archivo o repetir. El regreso es el cierre del tercer acto. Los tiempos orientan el trazado, sin forzar la trayectoria.</p></div>
   </div>
-  <div class="hud-cap">Mockup de dirección · placeholders de cielo/mar (el render real es Godot Forward+). Listo para iterar layout, jerarquía y color.</div>
-</section>
-
-<section id="aviones">
-  <div class="kicker">07 · Vehículos</div>
-  <h2><span class="num">07</span>Aviones</h2>
-  <p class="lead"><strong>Cada avión se siente distinto</strong> — manejo propio, no solo cosmético. Cuatro perfiles, uno por fantasía histórica. Ficha completa con imágenes en <a href="aviones.html">Aviones</a>.</p>
-  <div class="grid g2">
-    <div class="card"><h4>A-4 Skyhawk</h4><div style="font-family:var(--mono);font-size:10.5px;color:var(--orange);text-transform:uppercase">Equilibrado · cañón + bombas · M1·M6</div>
-      <div class="stat"><span class="lab">Vel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
-      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
-      <div class="stat"><span class="lab">Casco</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
-      <div class="stat"><span class="lab">Carga</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div></div>
-    <div class="card"><h4>Super Étendard</h4><div style="font-family:var(--mono);font-size:10.5px;color:var(--orange);text-transform:uppercase">Strike rápido · 1 Exocet · M2·M5</div>
-      <div class="stat"><span class="lab">Vel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></div>
-      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
-      <div class="stat"><span class="lab">Casco</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
-      <div class="stat"><span class="lab">Carga</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div></div>
-    <div class="card"><h4>Aermacchi MB-339A</h4><div style="font-family:var(--mono);font-size:10.5px;color:var(--orange);text-transform:uppercase">Jet ligero ágil · cohetes · M3</div>
-      <div class="stat"><span class="lab">Vel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
-      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></div>
-      <div class="stat"><span class="lab">Casco</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
-      <div class="stat"><span class="lab">Carga</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div></div>
-    <div class="card"><h4>IA-58 Pucará</h4><div style="font-family:var(--mono);font-size:10.5px;color:var(--orange);text-transform:uppercase">Ataque a tierra · cañones · M4</div>
-      <div class="stat"><span class="lab">Vel</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
-      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
-      <div class="stat"><span class="lab">Casco</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></div>
-      <div class="stat"><span class="lab">Carga</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div></div>
+  <h3>Reglas del primer ensayo</h3>
+  <p><strong>Completa</strong> si hay informe y regreso, incluso cuando la respuesta es «Sin confirmar». <strong>Incompleta</strong> si se vuelve sin responder. <strong>Interrumpida</strong> ante accidente o abandono. Agotar combustible conserva el planeo del POC. Si el avión queda fuera del recorrido, mostrar cómo volver y permitir reinicio. Un resultado por intento, con prioridad del accidente sobre la llegada en el mismo instante.</p>
+  <p><strong>Repetición.</strong> Reinicio completo y parte salteable durante la prueba. Si se repiten fallos antes de la decisión, ensayar un punto de control al comienzo del descenso. Guardar ajustes aparte del progreso. Reiniciar limpia mensajes, reloj y resultado, respeta la cámara y evita duplicar voces.</p>
+  <div class="callout"><h4>Presupuesto de combustible</h4>
+    <p>Con el ajuste del laboratorio, la traza <code>nivelado</code> a 320 m y medio acelerador termina a los 25 s con 82,5 % de combustible. A ese consumo constante el tanque duraría unos 143 s. A plena potencia fuera de la banda baja duraría unos 100 s. Son cálculos del juego. El rasante agrega consumo. Medir la reserva al regreso antes de alargar el mapa. Ajustar primero distancias de misión, conservando el perfil de vuelo de referencia.</p>
   </div>
-</section>
-
-<section id="campana">
-  <div class="kicker">08 · Contenido</div>
-  <h2><span class="num">08</span>Campaña — 6 Misiones</h2>
-  <p class="lead"><strong>Orden cronológico real</strong> (1 may → 8 jun 1982). Curva: <strong>enseñar → sigilo → lobo solitario → tierra → clímax Exocet → maestría táctica.</strong> Cada misión = un avión, un piloto histórico real y un verbo de juego distinto. Fichas operativas verificadas en <a href="misiones.html">Misiones</a>.</p>
-  <div class="mcard"><div class="mno">M1</div><div class="mbody"><h4>San Carlos — Carballo</h4><div class="role">Tutorial · Vertical Slice</div><div class="meta"><span><b>A-4 Skyhawk</b></span><span>Pablo Carballo</span><span>1 May 1982</span></div></div></div>
-  <div class="mcard"><div class="mno">M2</div><div class="mbody"><h4>Hundimiento del HMS Sheffield</h4><div class="role">Pilar de sigilo · Exocet</div><div class="meta"><span><b>Super Étendard</b></span><span>Bedacarratz · Mayora</span><span>4 May 1982</span></div></div></div>
-  <div class="mcard"><div class="mno">M3</div><div class="mbody"><h4>El Halcón Solitario — Crippa vs HMS Argonaut</h4><div class="role">Lobo solitario · evasión pura</div><div class="meta"><span><b>Aermacchi MB-339A</b></span><span>Owen Crippa</span><span>21 May 1982</span></div></div></div>
-  <div class="mcard"><div class="mno">M4</div><div class="mbody"><h4>El Día de los Pucará — Goose Green</h4><div class="role">NIVEL TERRESTRE COMPLETO</div><div class="meta"><span><b>IA-58 Pucará</b></span><span>28-29 May 1982</span><span class="badge b-new">hito de arte</span></div></div></div>
-  <div class="mcard"><div class="mno">M5</div><div class="mbody"><h4>El Raid al HMS Invincible</h4><div class="role">Pico de sigilo + Exocet</div><div class="meta"><span><b>Super Étendard</b></span><span>Francisco · Collavino</span><span>30 May 1982</span><span class="badge b-val">«Damaged Goal»</span></div></div></div>
-  <div class="mcard"><div class="mno">M6</div><div class="mbody"><h4>Bahía Agradable — Sir Galahad y Sir Tristram</h4><div class="role">Final de campaña · maestría táctica</div><div class="meta"><span><b>A-4B Skyhawk</b></span><span>Cachón (Grupo 5)</span><span>8 Jun 1982</span></div></div></div>
-</section>
-
-<section id="pilotos">
-  <div class="kicker">09 · Personajes</div>
-  <h2><span class="num">09</span>Pilotos Jugables</h2>
-  <p class="lead">Pilotos históricos reales. Sus habilidades modulan el triángulo central — optimizan EMCON, Overdrive o el lock. Ver <a href="pilotos.html">Pilotos</a>.</p>
-  <div class="grid g3">
-    <div class="card"><h4>Pablo Carballo</h4><div class="muted" style="font-size:12px">Alto riesgo / evasión</div><p class="muted"><em>Iron Fuselage</em> · M1 · M6</p></div>
-    <div class="card"><h4>Bedacarratz</h4><div class="muted" style="font-size:12px">Maestro del Exocet</div><p class="muted"><em>Seeker Optimization · Ghost Lock</em> · M2</p></div>
-    <div class="card"><h4>Owen Crippa</h4><div class="muted" style="font-size:12px">Lobo solitario</div><p class="muted"><em>Low Wall Overdrive</em> · M3</p></div>
-    <div class="card"><h4>Alejandro Francisco</h4><div class="muted" style="font-size:12px">Sigilo / precisión</div><p class="muted"><em>Phantom Emissions · Silent Strike</em> · M5</p></div>
-    <div class="card"><h4>Carlos Cachón</h4><div class="muted" style="font-size:12px">Líder bajo presión</div><p class="muted">Bahía Agradable · M6</p></div>
-    <div class="card"><h4>Mateo «El Halcón» Rossi</h4><div class="muted" style="font-size:12px">Striker de baja cota</div><p class="muted"><em>Screaming Turbine · Static Burst</em></p></div>
-  </div>
+  <p><strong>Límite de esta salida.</strong> Evalúa vuelo, lectura, decisión, tono y retorno. El combate sigue disponible en el polígono. Antes de aprobar la campaña, hacer una segunda prueba corta dentro del mismo estilo con el encuentro arcade existente y revisar si representa al juego completo. Quedan fuera de M1 el árbol de mejoras, el terreno jugable, el reabastecimiento interactivo, el combate del escolta y la cabina 3D detallada.</p>
 </section>
 
 <section id="arte">
-  <div class="kicker">10 · Dirección visual</div>
-  <h2><span class="num">10</span>Dirección de Arte</h2>
-  <p class="lead"><strong>«Cold Steel» en 3D estilizado:</strong> low-poly limpio con materiales mate, paleta Atlántico frío, contraste de la UI verde fósforo y el glow naranja del motor. Opcional: un post-proceso retro sutil para conservar identidad sin caer en lo genérico.</p>
-  <h3>Paleta</h3>
-  <div class="swatches">
-    <div class="sw" style="background:#060d16">#060d16 deep</div>
-    <div class="sw" style="background:#0f2336">#0f2336 sea</div>
-    <div class="sw" style="background:#2b3b4d">#2b3b4d steel</div>
-    <div class="sw" style="background:#d6eaf6;color:#0a1622;text-shadow:none">#d6eaf6 ice</div>
-    <div class="sw" style="background:#54f08a;color:#06120a;text-shadow:none">#54f08a fósforo</div>
-    <div class="sw" style="background:#ff7a1a;color:#1a0c00;text-shadow:none">#ff7a1a glow</div>
-  </div>
-  <div class="callout"><h4>Moodboard · referencias reales</h4><p class="muted">El moodboard con ~40 fotos reales (Atlántico, flota Type 42/21/Invincible, Sea Harrier, Exocet, KC-130, tierra) está en <a href="moodboard/Moodboard.html">Moodboard</a>.</p></div>
+  <div class="kicker">Dirección audiovisual · maqueta del navegador</div>
+  <h2>Cold Steel · Atlántico Sur</h2>
+  <p>La torre de Río Gallegos llama a Trueno. El piloto mira los relojes y responde detrás de la máscara. Cinco instrumentos acompañan el descenso. Al cerrar el canal, la música y el motor vuelven a ocupar el espacio de la voz.</p>
+  <figure class="study">
+    <video controls playsinline preload="none" poster="estudio/trueno.jpg" src="estudio/trueno.mp4" aria-label="Trueno. Descenso, conversación subtitulada y decisión de esperar"></video>
+    <figcaption><a href="estudio/trueno.mp4">Ver MP4 · 23 s</a> · <a href="direccion.html#vuelo">Probar otra respuesta en la maqueta →</a> · <a href="guiones.html#m1">Leer el diálogo</a></figcaption>
+  </figure>
+  <p>El video condensa la variante «Esperar». En la <a href="direccion.html">maqueta del navegador</a> elegís el informe mientras el vuelo sigue una trayectoria dirigida. La <a href="#godot">misión de Godot</a> tiene tiempos propios. El panel reúne referencias del A-4B y concesiones de legibilidad para cámara exterior.</p>
+  <p class="muted">La guía incluye <a href="direccion.html#instrumentos">instrumentos que podés recorrer en detalle</a>, <a href="direccion.html#archivo-visual">fotos de referencia</a>, <a href="direccion.html#radio">animación de los retratos</a> y <a href="direccion.html#sonido">mezcla</a>. Los rostros son ficticios, generados con IA. Las voces sintéticas son de prueba.</p>
+</section>
+
+<section id="campana">
+  <div class="kicker">Campaña propuesta · alcance por validar</div>
+  <h2>Seis salidas, cuatro aviones</h2>
+  <p id="aviones">Conservar el orden de la campaña existente. La tabla describe intenciones dramáticas. Los hechos, las variantes y sus fuentes se revisan en <a href="misiones.html">Misiones</a>. Producir primero aquello que se pueda reutilizar.</p>
+  <table class="tbl">
+    <thead><tr><th>Salida</th><th>Avión previsto</th><th>Qué cambia para quien juega</th><th>Costo nuevo</th></tr></thead>
+    <tbody>
+      <tr><td><a href="misiones.html#m1">M1 · Trueno</a></td><td>A-4B</td><td>Aprender a leer el mar y comunicar incertidumbre.</td><td>Lenguaje visual, flujo y regreso.</td></tr>
+      <tr><td><a href="misiones.html#m2">M2 · Sheffield</a></td><td>Super Étendard</td><td>Esperar en pareja. La tensión crece en los silencios de radio.</td><td>Segundo perfil y coordinación narrativa.</td></tr>
+      <tr><td><a href="misiones.html#m3">M3 · San Carlos</a></td><td>MB-339</td><td>Estar solo cuando cambia la misión.</td><td>Bahía y entorno más denso.</td></tr>
+      <tr><td><a href="misiones.html#m4">M4 · Pradera del Ganso</a></td><td>IA-58 Pucará</td><td>Leer lomas y terreno en lugar de agua.</td><td>Probar relieve, colisión y rendimiento por separado.</td></tr>
+      <tr><td><a href="misiones.html#m5">M5 · Invincible</a></td><td>Super Étendard</td><td>Vivir una salida coral cuyo desenlace es discutido.</td><td>Varias voces y fuentes en desacuerdo.</td></tr>
+      <tr><td><a href="misiones.html#m6">M6 · Bahía Agradable</a></td><td>A-4B</td><td>Volver al primer avión y asumir responsabilidad sobre el grupo.</td><td>Relevo de mando y epílogo sobrio.</td></tr>
+    </tbody>
+  </table>
+  <h3 id="pilotos">Progreso, historia y personajes</h3>
+  <p>Probar una bitácora con salidas, tiempo, reserva y fichas. Completar una misión abre la siguiente. El archivo se puede leer tras cualquier intento para separar historia y desempeño. Mantener las asistencias disponibles desde el comienzo. Evaluar si la gente repite por dominar el vuelo antes de invertir en economía o habilidades.</p>
+  <p>La versión previa mezclaba al personaje ficticio Mateo Rossi con <a href="pilotos.html">personas reales</a>. Para la prueba proponemos usar indicativos y voces ficticias en vuelo. Reservar nombres y testimonios para el archivo documentado. Dejar en revisión <i>Sunken Cash</i>, poderes personales y medallas por resultados disputados. Contar el costo humano de ambos lados sin puntuar bajas.</p>
+  <p>Cada ficha pública necesita afirmación, autor o institución, enlace, página o minuto, fecha de consulta, grado de confianza y texto aprobado. Para M5 conservar las versiones atribuidas por separado. En M6 revisar el relevo y el relato de las pérdidas antes de escribir diálogos. La calificación interna de las fichas anteriores sirve para priorizar revisión. <a href="arquitectura.html#historia">Criterios editoriales</a>.</p>
 </section>
 
 <section id="roadmap">
-  <div class="kicker">11 · Plan</div>
-  <h2><span class="num">11</span>Roadmap de Producción</h2>
-  <div class="road">
-    <div class="phase done"><div class="pt">Fase 0 · Prototipos + decisión Full 3D<span class="badge b-keep" style="margin-left:8px">✓ hecho</span></div><p class="muted">Exploración de perspectivas validada. <strong>Full 3D elegido</strong> como dirección final + modelo de vuelo realista.</p></div>
-    <div class="phase"><div class="pt">Fase 1 · Vertical slice = M1<span class="badge b-new" style="margin-left:8px">próximo</span></div><p class="muted">Core portado + <strong>fuel + Wave Skimmer Overdrive</strong> + estructura en 3 actos. El «fun core» jugable: San Carlos.</p></div>
-    <div class="phase"><div class="pt">Fase 2 · Sistemas de meta</div><p class="muted">Sunken Cash, upgrades, selección de piloto/avión.</p></div>
-    <div class="phase"><div class="pt">Fase 3 · Sigilo / Exocet (M2 + M5)</div><p class="muted">Refuel, primado del seeker, Surprise Strike, IA de caza enemigo, recon/diversión, arenas navales.</p></div>
-    <div class="phase"><div class="pt">Fase 4 · M3 + M6</div><p class="muted">Lobo solitario (MB-339) + prioridad de objetivos (Bahía Agradable).</p></div>
-    <div class="phase"><div class="pt">Fase 5 · M4 terrestre (Goose Green)</div><p class="muted">Hito de arte/sistemas terrestres.</p></div>
-    <div class="phase"><div class="pt">Fase 6 · Arte final, audio, pulido</div><p class="muted">Balance y cierre.</p></div>
-  </div>
-  <div class="callout green"><h4>Tecnología · base validada</h4><p class="muted"><strong>Godot 4.6 · Forward+.</strong> Modelo de vuelo 6DOF, cámara chase/3·4, sombra real, EMCON, Exocet 2 fases, ADI y HUD de combate ya probados en el prototipado previo. Se reescriben prolijos en el proyecto nuevo.</p></div>
+  <div class="kicker">Plan de implementación · en orden</div>
+  <h2>De laboratorio a campaña</h2>
+  <p>El primer tramo ya se puede probar en <code>Campaign.tscn</code>. La campaña y el polígono comparten vuelo, cámaras, modelos e instrumental. Estos son los próximos controles antes de ampliar contenido.</p>
+  <ol>
+    <li><strong>Fijar la referencia.</strong> Revisar el conjunto local, correr la batería desde una copia limpia y registrar un vuelo de referencia con teclado y mando. Definir PC de prueba, resolución y métricas. Mantener las trazas congeladas.</li>
+    <li><strong>Validar estilo.</strong> Comparar la escena de vuelo con la <a href="direccion.html">maqueta</a>. Revisar a 720p los cinco instrumentos y los retratos. Confirmar equipo y marcas por unidad.</li>
+    <li><strong>Probar el flujo completo.</strong> Observar si alguien que nunca voló el POC entiende el descenso, la espera y el regreso. Revisar las guías sin cambiar las trazas de referencia.</li>
+    <li><strong>Consolidar M1.</strong> Contrastar los reinicios y la desconexión simulada con una prueba física. Probar pérdida de foco y perfiles dañados. Definir guardado de progreso al agregar una segunda misión.</li>
+    <li><strong>Decidir producción.</strong> Medir el encuentro de contraste, validar el tono con lectores y estimar horas por modelo, escena, minuto de diálogo y prueba. Confirmar o reducir las seis salidas según ese costo. Extraer los componentes de vuelo al sumar el segundo perfil. Hacer una prueba temprana de terreno antes de comprometer M4.</li>
+  </ol>
+  <p>Los prototipos A/B/C de <code>../altitud-cero</code> y el ensayo <code>AddonTest.tscn</code> quedan como referencias. No se necesitan para ejecutar la campaña propuesta.</p>
 </section>
 
-</div>
+<section id="prueba">
+  <div class="kicker">Criterios propuestos · aún sin medir</div>
+  <h2>Cuándo seguir produciendo</h2>
+  <p>Primera ronda con cinco personas ajenas al desarrollo, incluyendo jugadores de arcade y aficionados a la aviación. Alternar teclado y mando, sin explicar de palabra la consigna. Observar primero y hacer las preguntas al final. Usar los resultados para detectar problemas, sin extrapolarlos al mercado.</p>
+  <table class="tbl">
+    <thead><tr><th>Pregunta</th><th>Umbral inicial</th><th>Si falla</th></tr></thead>
+    <tbody>
+      <tr><td>¿Se entiende el vuelo?</td><td>4 de 5 llegan al informe en dos intentos, sin ayuda externa, y describen qué les avisó que estaban cerca del agua.</td><td>Revisar sombra, espuma, cámara y ayudas antes de retocar la física.</td></tr>
+      <tr><td>¿Se lee el tablero mientras hablan?</td><td>4 de 5 distinguen quién transmitió, reconocen si siguen descendiendo y ubican el mercante. Repetir a 720p con la radio silenciada.</td><td>Probar instrumentos grandes, despejar el horizonte y revisar la duración de cada subtítulo.</td></tr>
+      <tr><td>¿Hay una decisión?</td><td>4 de 5 explican por qué esperar cambia el regreso. Registrar cuándo respondieron, reserva y causas de abandono.</td><td>Acortar tramos vacíos y revisar cuándo llega el segundo mensaje.</td></tr>
+      <tr><td>¿Se entiende el tono?</td><td>4 de 5 distinguen el episodio histórico de su partida. Probar una pasada sin sonido y otra con subtítulos grandes.</td><td>Separar mejor los textos, revisar mezcla y atribución con un lector histórico.</td></tr>
+      <tr><td>¿Dan ganas de repetir?</td><td>Al menos 3 de 5 eligen otra salida sin que se lo pidan. Comparar con la prueba de combate existente.</td><td>Identificar dónde cae el interés antes de agregar recompensas.</td></tr>
+      <tr><td>¿Aguanta la versión exportada?</td><td>Presupuesto inicial a 1080p de 16,7 ms por cuadro en percentil 95 sobre la PC acordada. Medir trayecto y encuentro por separado. Diez reintentos sin bloqueos, nodos ni audio acumulados.</td><td>Perfilar CPU y GPU, aislar bruma, agua y HUD. Repetir en el mismo equipo.</td></tr>
+    </tbody>
+  </table>
+</section>
 
-<footer><div class="wrap">
-  <span><b>ALTITUD CERO</b> · GDD · dirección final Full 3D</span>
-  <span>Engine: <b>Godot 4.6 · Forward+</b> · Desktop-first · 2026</span>
-</div></footer>
-
+<section id="steam">
+  <div class="kicker">Publicación condicional · PC</div>
+  <h2>Antes de anunciar en Steam</h2>
+  <p><strong>Primero una versión privada.</strong> Proponer Windows x64 como primer objetivo comercial y usar Linux para desarrollo y validación local. Confirmar plataformas y hardware antes de prometer compatibilidad. Quedan por definir equipo, presupuesto, precio e idiomas comerciales. Usar castellano rioplatense de origen y preparar una segunda lengua desde las primeras pantallas.</p>
+  <ol>
+    <li>Instalar plantillas que coincidan con el motor y crear un perfil de distribución. Revisar el contenido del paquete y excluir laboratorio, pruebas, referencias y complementos que no use el juego. Mantener las credenciales locales. Validar en otra PC sin editor, con partida nueva, carga y arranque sin red. <a href="https://docs.godotengine.org/en/4.6/tutorials/export/exporting_projects.html">Exportación de Godot 4.6</a>.</li>
+    <li>Inventariar autoría, permiso comercial y créditos de modelos, fotos, fuentes, voces, música, motor y extensiones. Mantener los bocetos en documentación. Si se entrega contenido creado con asistencia de IA al jugador, revisar y completar la declaración aplicable del <a href="https://partner.steamgames.com/doc/gettingstarted/contentsurvey">cuestionario de contenido</a>.</li>
+    <li>Con la prueba aprobada, preparar el alta del titular, datos fiscales, depósito y calendario de <a href="https://partner.steamgames.com/steamdirect">Steam Direct</a>. Verificar los plazos al fijar la fecha, incluido el período público de «Próximamente» de al menos dos semanas para primeros títulos.</li>
+    <li>Producir cápsulas, tráiler de juego real y al menos cinco capturas jugables de la versión representativa. Reservar el arte conceptual para revisión. <a href="https://partner.steamgames.com/doc/store/assets/standard">Materiales de la tienda</a>.</li>
+    <li>Enviar la ficha antes que la compilación. Comprobar que lo anunciado se puede jugar, que opciones y guardados sobreviven a una actualización y que se completaron ambas revisiones. Después decidir fecha y lanzamiento. <a href="https://partner.steamgames.com/doc/store/releasing">Proceso de lanzamiento de Valve</a>.</li>
+  </ol>
+</section>
+</main>
+<footer><div class="wrap"><span>ALTITUD <b>CERO</b> · GDD v0.4 · Primera salida jugable</span><a href="archive/gdd-poc.html">Versión previa</a></div></footer>
 <script>
 const prog=document.getElementById('prog');
-addEventListener('scroll',()=>{const h=document.documentElement;const p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100;prog.style.width=p+'%';},{passive:true});
+addEventListener('scroll',()=>{const h=document.documentElement;prog.style.width=h.scrollTop/Math.max(1,h.scrollHeight-h.clientHeight)*100+'%'},{passive:true});
+document.querySelectorAll('.comparison input').forEach(slider=>{
+  function comparar(){
+    slider.parentElement.style.setProperty('--corte', slider.value+'%');
+    slider.setAttribute('aria-valuetext', slider.value+' % anterior, '+(100-slider.value)+' % actual');
+  }
+  slider.addEventListener('input', comparar);
+  comparar();
+});
 </script>
 </body>
 </html>

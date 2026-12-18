@@ -1,42 +1,48 @@
-# Altitud Cero — el juego
+# Altitud Cero
 
-Combate aéreo arcade en 3D · Guerra de Malvinas (1982) · **Godot 4.6 · Forward+ · desktop-first**.
+Juego de vuelo y combate aéreo en el Atlántico Sur en 1982. Primera salida de campaña para PC en **Godot 4.6.3, Forward+ y GDScript**.
 
-> Este es el **proyecto del juego real**. Los **prototipos** (A lateral / B iso / C full-3D) viven
-> aparte en `../altitud-cero` como archivo de referencia jugable — no se tocan.
+[A-4B en detalle · 16 s](docs/estudio/detalle-godot.mp4) · [Comparar los acabados](docs/gdd.html#acabados) · [Vuelo en formación · 13 s](docs/estudio/escolta-godot.mp4) · [Maniobras en Godot · 23 s](docs/estudio/vuelo-godot.mp4) · [Portada en 3D](docs/estudio/godot-portada.png) · [Vuelo y radio](docs/estudio/godot-trueno.png) · [Polígono](docs/estudio/godot-poligono.png)
 
-## Documentación (la biblia de diseño)
+## Jugar
 
-- **GDD-C** (vivo, online): Claude Design — y copia offline en [`docs/GDD-C.html`](docs/GDD-C.html).
-- **Moodboard**: [`docs/moodboard/Moodboard.html`](docs/moodboard/Moodboard.html) (35 refs reales).
-- **Historia de decisiones**: `docs/00..03-*.md`.
+Abrí `project.godot` en Godot, esperá la importación y ejecutá con **F5**. La entrada es [Campaign.tscn](scenes/Campaign.tscn). Los modelos y sonidos ya están incluidos.
 
-## Estructura
+**Polígono de vuelo → Pasada rasante · 5 m** te deja a unos 350 nudos sobre el mar, sin blancos. Con mandos asistidos, soltá la palanca para mantener el rasante. Cambiá de cámara con C o Y. H o Back oculta y recupera los instrumentos. Enter o Start repite la pasada. [Video con sonido · 16 s](docs/estudio/rasante-godot.mp4) · [Comparar el oleaje](docs/gdd.html#oleaje)
 
-```
-scenes/        escenas del juego (Main.tscn = entrada)
-src/
-  autoload/    GameState, EventBus (singletons)
-  player/      avión del jugador (vuelo, armas)
-  world/       océano, cámaras, ambiente
-  enemies/     buques, Sea Harrier, AA
-  weapons/     cañón, bomba, Exocet, proyectiles
-  ui/          HUD de combate, menús
-  states/      máquinas de estado (misión en 3 actos, IA)
-data/          Resources .tres (aviones, misiones, armas) — data-driven
-assets/        models / textures / audio / fonts
-```
+**Iniciar misión → Iniciar vuelo** abre *Trueno*. Volás un A-4B del Grupo 5 de Caza con un compañero. La guía de la derecha indica cuándo empezar a bajar. Con asistencia, soltá el mando al ver el aviso de nivelación.
 
-Convenciones y patrones: skill **`game-design-patterns`**. Workflow de correr/verificar:
-skill **`godot-dev`**. Afinar el feel: skill **`tune-mechanic`**.
+**Para atravesar las nubes**, volá derecho unos cuatro segundos en Trueno y mantené **S** con los mandos predeterminados. Arrancás a 300 m, debajo de los bancos. En **Polígono de vuelo → Entrar al polígono** los ves desde arriba, a 1.000 m. [Ver el cruce en Godot](docs/estudio/vuelo-godot.mp4#t=4) · [Comparar el cielo](docs/gdd.html#nubes)
 
-## Correr
+**Para probar al escolta**, empezá Trueno con asistencia y mantené D unos dos segundos. Soltá al completar el tonel y seguí derecho. El C-212 se abre, puede salir del encuadre y vuelve por la izquierda. Durante el reconocimiento vuela más alto para cubrirte.
 
-- Binario: `~/Downloads/godot/Godot_v4.6.3-stable_linux.x86_64`
-- Editor: abrir esta carpeta. Chequeo headless:
-  `<bin> --headless --path . res://scenes/Main.tscn --quit-after 60`
+| Acción | Teclado | Mando tipo Xbox |
+|---|---|---|
+| Menú, elegir, volver | ↑ ↓, Enter, Esc | Cruceta, A, B |
+| Bajar / subir el morro | W / S | Stick ↑ / ↓ |
+| Inclinar y virar | A / D | Stick ← / → |
+| Aumentar / reducir gas | E / Q | RT / LT |
+| Responder a Torre | 1 / 2 | A / B |
+| Cambiar vista | C | Y |
+| Ayuda / pausa de campaña | H / Esc | Back / Start |
 
-## Estado / próximos pasos
+Cuando Torre te pida el informe, **1** comunica «Sin confirmar» y **2** espera a que abra el chubasco. Si esperás y lográs distinguir el buque, **2** informa «Mercante». En ambos casos, subí y seguí la guía de rumbo hasta reunirte con la sección. Podés volver sin responder, con el informe pendiente.
 
-1. **Vertical slice = feel sandbox**: avión + océano + cámara chase. Hacer que **volar enganche** antes que nada (mecánica #1 del loop `tune-mechanic`).
-2. Triángulo agua↔fuel↔radar → combate → estructura 3 actos → contenido (Misión 1: San Carlos).
+**Para probar las maniobras**, entrá al polígono. Con los mandos predeterminados, mantené **S** para hacer un rulo o **A / D** para dar una vuelta de alabeo. Para virar, tocá **A / D** y enseguida tirá con **S**. Probá con pulsaciones cortas antes de bajar al ras.
+
+**Ajustes → Mandos asistidos** se aplica tanto a Trueno como al polígono. Con ayuda, al soltar se nivelan las alas y la trayectoria de forma gradual. En manual, enderezá las alas con una corrección opuesta y vigilá la velocidad vertical en m/s. Ver [modelo de vuelo](docs/campana.md#modelo-de-vuelo).
+
+**Polígono de vuelo → Entrar al polígono** abre el entrenamiento de combate arcade con carga ficticia. H o Back muestra los controles. Enter o Start reinicia. En ambas prácticas, Esc o mantener Back vuelve a la portada. El laboratorio original [Main.tscn](scenes/Main.tscn) queda disponible para las pruebas de regresión.
+
+## Documentación
+
+- [Índice del proyecto](docs/index.html) y [GDD v0.4](docs/gdd.html) con capturas, alcance y criterios para evaluar una publicación en Steam.
+- [Guía de implementación](docs/campana.md) con las escenas, datos, fuentes de las mallas y pruebas.
+- [Guion de Trueno](docs/guiones.html#m1), [ficha histórica](docs/misiones.html#m1) y [referencias fotográficas](docs/direccion.html#archivo-visual). La radio jugable es una dramatización con voces sintéticas de prueba.
+- [Maqueta interactiva](docs/direccion.html#vuelo) y [video de 23 s](docs/estudio/trueno.mp4) con trayectoria dirigida. El [GDD del POC](docs/archive/gdd-poc.html) y el [diseño técnico inicial](docs/arquitectura.html) conservan el contexto anterior.
+
+## Verificación
+
+Ejecutá `bash tools/check.sh` desde la raíz. Usá Godot 4.6.3 en el PATH o definí `GODOT` con la ruta al ejecutable. La batería incluye compilación, capas, trazas de vuelo, interpolación, herramientas, combate, misión de entrenamiento, campaña, respuesta del A-4B, escolta, nubes y pasada rasante.
+
+El directorio `docs/` queda fuera de la importación por `.gdignore`. Los materiales de prueba seleccionados para el juego viven en `assets/`. Consultá la [procedencia y los créditos](docs/estudio/procedencia.md) antes de preparar una distribución.

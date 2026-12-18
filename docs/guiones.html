@@ -14,6 +14,7 @@
   <span class="sep"></span>
   <a href="index.html">Inicio</a>
   <a href="gdd.html">GDD</a>
+  <a href="direccion.html">Arte y sonido</a>
   <a href="arquitectura.html">Arquitectura</a>
   <a href="misiones.html">Misiones</a>
   <a href="aviones.html">Aviones</a>
@@ -24,50 +25,60 @@
 </div></nav>
 
 <header class="hero"><div class="wrap">
-  <div class="tag">Espacio de trabajo · en construcción</div>
+  <div class="tag">Narrativa · M1 en revisión</div>
   <h1>GUIONES</h1>
   <div class="sub">Briefings · radio · cabina · cartelería</div>
-  <div class="hook">El lugar para escribir la voz del juego: lo que el jugador lee antes de despegar, lo que escucha en la radio, y los textos que cierran cada misión. Apoyado en los hechos verificados de cada misión.</div>
+  <div class="hook">Voces de ficción para el vuelo. Testimonios atribuidos y fuentes para el archivo.</div>
 </div></header>
 
 <div class="wrap">
-
-<section id="como">
-  <div class="kicker">Cómo trabajamos los guiones</div>
-  <h2>Estructura de un guion de misión</h2>
-  <p class="lead">Cada misión tendrá su guion con estas piezas. La idea es escribir sobre la base histórica ya verificada
-  (ver <a href="misiones.html">Misiones</a>) para que el tono sea fiel y no haya que inventar datos.</p>
-
-  <div class="grid g2">
-    <div class="card"><div class="ic">📋</div><h4>Briefing</h4><p class="muted">El parte previo: situación, objetivo, amenazas, regla de oro de la misión. Lo que el jugador lee en la pantalla de despegue.</p></div>
-    <div class="card"><div class="ic">📻</div><h4>Radio / cabina</h4><p class="muted">Diálogos de control, numerales y eventos en vuelo ("contacto, dos Harrier", "Zonda 2 alcanzado"). Disparados por triggers.</p></div>
-    <div class="card"><div class="ic">🏷️</div><h4>Cartelería</h4><p class="muted">Títulos, fechas y epílogos históricos. El tono documental que ancla cada misión en la realidad.</p></div>
-    <div class="card"><div class="ic">🎬</div><h4>Beats narrativos</h4><p class="muted">Los momentos guionados: el handoff Carballo→Cachón, la pérdida de Zonda 1 y 2, el reclamo disputado del Invincible.</p></div>
-  </div>
-
-  <div class="callout">
-    <h4>Plantilla</h4>
-    <p class="muted">Para cada misión: <b>(1)</b> Briefing · <b>(2)</b> Líneas de radio por fase (ingreso / aproximación / ataque / exfil) ·
-    <b>(3)</b> Cartel de apertura y de cierre · <b>(4)</b> Variantes según resultado (éxito / fracaso / bajas).</p>
-  </div>
+<section id="m1">
+  <div class="kicker">Prueba de voces · Dramatización</div>
+  <h2>Trueno · 1 de mayo de 1982</h2>
+  <p class="lead">Dos personajes ficticios. El controlador de Río Gallegos pregunta. Cuando el jugador responde, escucha su elección en la voz del piloto del Grupo 5. <a href="direccion.html#vuelo">Probar la conversación</a>.</p>
+  <h3>Parte de vuelo</h3>
+  <blockquote>La costa se pierde entre los chubascos. Hay un buque en la zona y los partes no coinciden.<br>Descendé cuando veas el claro. Informá sólo lo que puedas confirmar y volvé con tu sección.</blockquote>
+  <h3>Radio y subtítulos</h3>
+  <table class="tbl">
+    <thead><tr><th>Disparador</th><th>Voz</th><th>Línea propuesta</th><th>Presentación</th></tr></thead>
+    <tbody>
+      <tr><td>Se abre el canal</td><td><a href="estudio/radio/llamada.ogg" aria-label="Escuchar a Torre. Se abre el canal">Torre ▶</a></td><td>«Trueno, de Torre. ¿Me escuchás?»</td><td>Entra el retrato de Torre. Dejar un silencio antes de la respuesta.</td></tr>
+      <tr><td>Primer contacto</td><td><a href="estudio/radio/respuesta.ogg" aria-label="Escuchar a Trueno. Primer contacto">Trueno ▶</a></td><td>«Acá Trueno. Te escucho. Estamos sobre el agua.»</td><td>El piloto lleva la máscara puesta. Baja un instante la vista.</td></tr>
+      <tr><td>Aparece la silueta</td><td><a href="estudio/radio/informe.ogg" aria-label="Escuchar a Torre. Aparece la silueta">Torre ▶</a></td><td>«Trueno, ¿lo ves claro?»</td><td>Al acabar la pregunta, ofrecer «Sin confirmar» y «Esperar».</td></tr>
+      <tr><td>Sólo si se elige esperar</td><td><a href="estudio/radio/repetir.ogg" aria-label="Escuchar a Trueno. Sólo si se elige esperar">Trueno ▶</a></td><td>«Un segundo. Está abriendo.»</td><td>Volver a mostrar al piloto. La silueta gana contraste.</td></tr>
+      <tr><td>Segunda consulta</td><td><a href="estudio/radio/confirmar.ogg" aria-label="Escuchar a Torre. Segunda consulta">Torre ▶</a></td><td>«Trueno, ¿qué ves ahora?»</td><td>Agregar «Mercante». Conservar «Sin confirmar».</td></tr>
+      <tr><td>Se elige «Sin confirmar»</td><td><a href="estudio/radio/duda.ogg" aria-label="Escuchar a Trueno. Se elige «Sin confirmar»">Trueno ▶</a></td><td>«Torre, no puedo confirmarlo. Volvemos.»</td><td>Alternativa válida en ambas consultas. Omitir «Mercante».</td></tr>
+      <tr><td>Se elige «Mercante»</td><td><a href="estudio/radio/mercante.ogg" aria-label="Escuchar a Trueno. Se elige «Mercante»">Trueno ▶</a></td><td>«Es un mercante. Volvemos juntos.»</td><td>Sólo después de esperar. Omitir «Sin confirmar».</td></tr>
+      <tr><td>Tras cualquiera de los informes</td><td><a href="estudio/radio/recibido.ogg" aria-label="Escuchar a Torre. Tras cualquiera de los informes">Torre ▶</a></td><td>«Recibido, Trueno. Los esperamos.»</td><td>Una sola confirmación. Dejar el canal libre al cierre.</td></tr>
+    </tbody>
+  </table>
+  <p>El nombre de cada hablante abre su toma de prueba. En la maqueta, el reloj de decisión espera al jugador. En <a href="gdd.html#godot">Godot</a> la misión sigue mientras elegís. Si pasás de largo, volvés sin informe. El accidente corta la conversación y el reinicio limpia el retrato y los subtítulos. <a href="direccion.html#radio">Dirección de radio</a>.</p>
+  <h3>Tu vuelo · textos alternativos</h3>
+  <ul>
+    <li><strong>Sin confirmar.</strong> Volviste con la sección. Tu informe dejó la identidad del buque sin confirmar.</li>
+    <li><strong>Mercante.</strong> Informaste que era un mercante. La sección está de regreso.</li>
+    <li><strong>Incompleta.</strong> Volviste con la sección. El informe quedó pendiente.</li>
+    <li><strong>Interrumpida.</strong> La salida terminó antes del regreso. Mostrar la causa del juego y ofrecer «Reintentar» o «Volver al menú».</li>
+  </ul>
+  <h3>Registro histórico · texto común</h3>
+  <blockquote>El <i>Formosa</i> era un mercante argentino. El 1 de mayo, aviones argentinos lo atacaron por error. El buque sobrevivió.<br>La conversación y la posibilidad de cambiar el desenlace son parte del juego.</blockquote>
+  <p>En «Voces de la Fuerza Aérea» hay dos lecturas de junio. La <a href="estudio/godot-parca.png">ficha de Parca</a> recupera el recuerdo de <a href="https://www.asociacionatta.com.ar/Libros/Malvinas-1982-Cano.pdf#page=136">Alfredo Cano</a>. «El relevo» recoge el testimonio sobre Cachón citado en la <a href="misiones.html#m6">sexta ficha</a>. Estos fragmentos permanecen fuera del intercambio de mayo.</p>
+  <p><a href="misiones.html#m1">Fuentes del episodio</a> · <a href="gdd.html#m1">Condiciones de la primera salida</a> · <a href="direccion.html">Ver pantallas</a></p>
 </section>
 
 <section id="estado">
   <div class="kicker">Estado</div>
   <h2>Guiones por misión</h2>
-  <p>Todos por escribir. Cada uno arranca de su ficha verificada.</p>
-
-  <div class="mcard"><div class="mno">M1</div><div class="mbody"><h4>San Carlos / Carballo</h4><div class="role">por escribir</div><div class="meta"><span>Tema: identificar antes de tirar (el <i>Formosa</i>)</span><span><a href="misiones.html#m1">ficha →</a></span></div></div></div>
+  <div class="mcard"><div class="mno">M1</div><div class="mbody"><h4>Trueno · Formosa</h4><div class="role">Prueba con audio</div><div class="meta"><a href="#m1">Leer guion →</a></div></div></div>
   <div class="mcard"><div class="mno">M2</div><div class="mbody"><h4>HMS Sheffield</h4><div class="role">por escribir</div><div class="meta"><span>Tema: sigilo + primado del seeker</span><span><a href="misiones.html#m2">ficha →</a></span></div></div></div>
-  <div class="mcard"><div class="mno">M3</div><div class="mbody"><h4>Crippa vs Argonaut</h4><div class="role">por escribir</div><div class="meta"><span>Tema: lobo solitario, evasión 360°</span><span><a href="misiones.html#m3">ficha →</a></span></div></div></div>
+  <div class="mcard"><div class="mno">M3</div><div class="mbody"><h4>San Carlos · Crippa</h4><div class="role">por escribir</div><div class="meta"><span>Tema: lobo solitario, evasión 360°</span><span><a href="misiones.html#m3">ficha →</a></span></div></div></div>
   <div class="mcard"><div class="mno">M4</div><div class="mbody"><h4>Goose Green</h4><div class="role">por escribir</div><div class="meta"><span>Tema: nivel terrestre, el Scout</span><span><a href="misiones.html#m4">ficha →</a></span></div></div></div>
   <div class="mcard"><div class="mno">M5</div><div class="mbody"><h4>Raid al Invincible</h4><div class="role">por escribir</div><div class="meta"><span>Tema: el último Exocet, la pérdida de Zonda 1/2</span><span><a href="misiones.html#m5">ficha →</a></span></div></div></div>
   <div class="mcard"><div class="mno">M6</div><div class="mbody"><h4>Bahía Agradable</h4><div class="role">por escribir</div><div class="meta"><span>Tema: cierre sombrío, el handoff a Cachón</span><span><a href="misiones.html#m6">ficha →</a></span></div></div></div>
 
   <div class="callout green">
     <h4>Próximo paso</h4>
-    <p>Empezar por el guion de <strong>M1</strong> (es el vertical slice). Cuando quieras, arrancamos el briefing y las líneas
-    de radio de la primera misión acá mismo.</p>
+    <p>Comparar la escena con radio, con subtítulos solos y con ambos activos. Medir si hay tiempo de leer y corregir el vuelo, y si queda clara la diferencia entre el parte del jugador y el registro histórico.</p>
   </div>
 </section>
 

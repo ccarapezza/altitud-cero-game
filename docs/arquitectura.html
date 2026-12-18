@@ -70,6 +70,7 @@ pre.code .c{color:var(--muted)} pre.code .k{color:var(--phosphor)} pre.code .o{c
   <span class="sep"></span>
   <a href="index.html">Inicio</a>
   <a href="gdd.html">GDD</a>
+  <a href="direccion.html">Arte y sonido</a>
   <a href="arquitectura.html" class="on">Arquitectura</a>
   <a href="misiones.html">Misiones</a>
   <a href="aviones.html">Aviones</a>
@@ -85,7 +86,7 @@ pre.code .c{color:var(--muted)} pre.code .k{color:var(--phosphor)} pre.code .o{c
   <div class="sub">Del prototipo al juego real</div>
   <div class="hook">El GDD dice <em>qué</em> juego hacemos. Este documento dice <em>cómo</em> lo construimos para que aguante seis misiones, cuatro aviones y una flota entera — sin perder el vuelo que ya validamos.</div>
   <div class="metabar">
-    <span class="chip"><b>Base:</b> prototipo jugable (commit 161039c + cambios locales)</span>
+    <span class="chip"><b>Base:</b> auditoría inicial en 161039c</span>
     <span class="chip"><b>Motor:</b> Godot 4.6 · GDScript tipado</span>
     <span class="chip"><b>Estado:</b> fases A y B implementadas y verificadas · C a F son propuesta</span>
   </div>
@@ -111,6 +112,9 @@ pre.code .c{color:var(--muted)} pre.code .k{color:var(--phosphor)} pre.code .o{c
 
 <!-- ============================================================ 00 -->
 <section id="arranque">
+  <div class="callout green"><h4>Actualización de preproducción</h4>
+    <p>Este documento conserva el plan técnico v0.2. Consultá el <a href="gdd.html#motor">inventario actualizado</a> y el <a href="gdd.html#roadmap">plan que sigue en el GDD v0.4</a>. La <a href="campana.md">guía de campaña</a> describe la entrada Campaign, el polígono Training y el laboratorio Main.</p>
+  </div>
   <div class="kicker">00 · Resumen</div>
   <h2><span class="num">00</span>Por dónde arrancar</h2>
   <p class="lead">No hace falta escribir otro GDD: <a href="gdd.html">ya existe</a>, con sus fichas de misiones, aviones,
@@ -559,7 +563,7 @@ Node        <span class="h">StateMachine</span> + <span class="h">State</span>  
     </div>
   </div>
   <p class="muted" style="font-size:12.5px">Maqueta. El panel real agrupa por los <code>@export_group</code> del script (una pestaña por
-  Resource: hoy <em>Vuelo</em> y <em>Combate</em>, más <em>Laboratorio</em>); los valores resaltados son ilustrativos.</p>
+  Resource: hoy <em>Vuelo</em>, <em>Misión</em> y <em>Combate</em>, más <em>Laboratorio</em>); los valores resaltados son ilustrativos.</p>
 
   <h3>Qué cubre "física y funcionamiento general"</h3>
   <table class="tbl">
@@ -577,7 +581,7 @@ Node        <span class="h">StateMachine</span> + <span class="h">State</span>  
     </tbody>
   </table>
   <p class="muted">También se maneja por línea de comandos, para verificar sin manos (lo usa la batería de chequeos y sirve para sacar capturas):
-  <code>-- --debug-panel=flight --debug-telemetry --debug-scenario=perdida --debug-set=flight.gravity=30 --debug-shot=/ruta/captura.png</code>.</p>
+  <code>-- --debug-panel=flight --debug-telemetry --debug-scenario=perdida --debug-set=flight.gravity=30 --debug-shot=/ruta/captura.png</code>. Con <code>--debug-start=&lt;inicio|picada|rasante|ataque&gt;</code> el escenario de prueba arranca en ese tramo (los mismos puntos de partida están en <em>Laboratorio</em>).</p>
 
   <h3>Por qué es barato de construir</h3>
   <p>El panel no conoce a <code>FlightTuning</code> ni a ningún otro Resource: recorre sus propiedades por reflexión. Los
@@ -813,6 +817,7 @@ Node        <span class="h">StateMachine</span> + <span class="h">State</span>  
       <tr><td class="hl">Suavidad</td><td>A 144 fps simulados contra un tick de 120 Hz, la pose que se dibuja avanza pareja (irregularidad 0 %; la del último tick, 127 %).</td><td class="ok">hecho</td></tr>
       <tr><td class="hl">Herramientas</td><td><code>Tuning</code> (cambiar, comparar, revertir, guardar, recargar desde disco), <code>Debug</code> (pausa, +1 tick, cámara lenta exacta, escenarios, ayudas) y el panel, con clics y teclas inyectados en el viewport.</td><td class="ok">hecho</td></tr>
       <tr><td class="hl">Combate (prueba de humo)</td><td>Sobre la escena real del juego: el buque detecta y dispara, el misil AA impacta; lock, cañón, bomba y Exocet que hunde al buque; no quedan proyectiles colgados. Avisa si un refactor rompe la cadena; no mide balance.</td><td class="ok">hecho</td></tr>
+      <tr><td class="hl">Misión (prueba de humo)</td><td>Sobre la escena real: arranca en el Acto I, la picada da tiempo para volarla, la guía en pantalla pide lo que corresponde en cada tramo, caer reinicia el intento y hundir la flota lo cumple. Es el escenario de prueba, no una misión de campaña.</td><td class="ok">hecho</td></tr>
       <tr><td class="hl">Tests de las clases puras</td><td><code>FlightModel</code>, leyes de guiado, horizonte radar: no necesitan escena.</td><td class="no">con C y D</td></tr>
       <tr><td class="hl">Validación histórica</td><td>Fuentes y niveles de confianza (<a href="#historia">§09</a>).</td><td class="no">con E y F</td></tr>
       <tr><td class="hl">Escenario de carga</td><td>Una flota y 2.000 trazadoras, midiendo contra los presupuestos de <a href="#performance">§08</a>.</td><td class="no">con D</td></tr>

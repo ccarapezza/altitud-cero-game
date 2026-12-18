@@ -14,6 +14,7 @@
   <span class="sep"></span>
   <a href="index.html" class="on">Inicio</a>
   <a href="gdd.html">GDD</a>
+  <a href="direccion.html">Arte y sonido</a>
   <a href="arquitectura.html">Arquitectura</a>
   <a href="misiones.html">Misiones</a>
   <a href="aviones.html">Aviones</a>
@@ -23,33 +24,35 @@
   <a href="guiones.html">Guiones</a>
 </div></nav>
 
-<header class="hero"><div class="wrap">
-  <div class="tag">Documentación del proyecto · Full 3D · Godot 4.6</div>
+<header class="hero cover"><div class="wrap">
+  <div class="tag">Preproducción · PC · Godot 4.6</div>
   <h1>ALTITUD <span>CERO</span></h1>
-  <div class="sub">Combate Aéreo Táctico · Malvinas 1982 · The Sea-Skimming Shadow</div>
-  <div class="hook">«El horizonte es una sentencia de muerte. Para sobrevivir al Goliat electrónico tenés que volverte un fantasma sobre el agua — donde lo único entre vos y el lock del misil es el rocío salado en tu parabrisas.»</div>
+  <div class="sub">Combate aéreo · Malvinas 1982</div>
+  <p class="hook">Trueno ya se puede volar. Abrí el proyecto en Godot y pulsá F5 para entrar a la campaña o al polígono.</p>
   <div class="metabar">
-    <span class="chip"><b>Perspectiva:</b> Full 3D · cámara chase / 3·4</span>
-    <span class="chip"><b>Engine:</b> Godot 4.6 · Forward+</span>
-    <span class="chip"><b>Plataforma:</b> Desktop-first</span>
-    <span class="chip"><b>Estado:</b> vertical slice (M1) en desarrollo</span>
+    <a class="chip" href="gdd.html#godot">Ver el juego en Godot →</a>
+    <a class="chip" href="direccion.html#vuelo">Probar la maqueta →</a>
+    <a class="chip" href="gdd.html#arte">Ver video · 23 s →</a>
+    <a class="chip" href="gdd.html">Leer GDD v0.4 →</a>
+    <a class="chip" href="gdd.html#motor">Decisión de motor →</a>
   </div>
 </div></header>
 
 <div class="wrap">
-
 <section id="hub">
-  <div class="kicker">Centro de documentación</div>
+  <div class="kicker">Documentación</div>
   <h2>Mapa del proyecto</h2>
-  <p class="lead">Toda la documentación del juego, unificada y navegable. Cada sección se puede leer en
-  pantalla o <strong>exportar a PDF</strong> (Ctrl/Cmd&nbsp;+&nbsp;P → Guardar como PDF) para compartir
-  con colaboradores.</p>
-
+  <p class="lead">El GDD reúne la propuesta vigente y el estado de la campaña. Las fichas conservan material de investigación y alternativas de diseño para revisar antes de producir.</p>
   <div class="navcards">
     <a class="navcard" href="gdd.html">
-      <div class="ic">📖</div><h3>GDD</h3>
-      <p>La biblia del juego: visión, pilares, el triángulo Agua↔Fuel↔Radar, mecánicas, HUD, arte y roadmap.</p>
+      <div class="ic">📖</div><h3>GDD · v0.4</h3>
+      <p>Visión, evaluación del POC, primera salida, criterios de prueba y camino a Steam.</p>
       <span class="go">Abrir GDD →</span>
+    </a>
+    <a class="navcard" href="direccion.html">
+      <div class="ic">🎧</div><h3>Arte y sonido</h3>
+      <p>Vuelo animado, cinco instrumentos y una conversación entre Trueno y la torre de Río Gallegos. Incluye referencias fotográficas y guía para Godot.</p>
+      <span class="go">Probar la maqueta →</span>
     </a>
     <a class="navcard" href="arquitectura.html">
       <div class="ic">🏗️</div><h3>Arquitectura</h3>
@@ -58,7 +61,7 @@
     </a>
     <a class="navcard" href="misiones.html">
       <div class="ic">🎯</div><h3>Misiones</h3>
-      <p>La campaña de 6 misiones en orden cronológico, con fichas operativas verificadas (formaciones, indicativos, horarios).</p>
+      <p>Seis episodios en orden cronológico. Fichas de trabajo con datos pendientes de revisión.</p>
       <span class="go">Ver campaña →</span>
     </a>
     <a class="navcard" href="aviones.html">
@@ -83,8 +86,8 @@
     </a>
     <a class="navcard" href="guiones.html">
       <div class="ic">📝</div><h3>Guiones</h3>
-      <p>Espacio de trabajo para los guiones de misión: briefings, diálogos de cabina y radio, cartelería.</p>
-      <span class="go">En construcción →</span>
+      <p>Parte de Trueno, ocho parlamentos de radio con audio y desenlaces según el vuelo.</p>
+      <span class="go">Leer borrador →</span>
     </a>
   </div>
 </section>
@@ -92,23 +95,20 @@
 <section id="campana">
   <div class="kicker">Resumen</div>
   <h2>La campaña, en una mirada</h2>
-  <p>Seis misiones que siguen el <strong>orden cronológico real</strong> de la guerra (1 may → 8 jun 1982),
-  cada una anclada en una acción histórica verificada. <a href="misiones.html">Ver fichas completas →</a></p>
+  <p>Seis misiones propuestas, del 1 de mayo al 8 de junio de 1982. <a href="misiones.html">Ver fichas completas →</a></p>
 
   <table class="tbl">
     <thead><tr><th>#</th><th>Misión</th><th>Fecha</th><th>Avión</th><th>Rol de diseño</th></tr></thead>
     <tbody>
-      <tr><td class="hl">M1</td><td>San Carlos / Carballo</td><td>1 may</td><td>A-4B Skyhawk</td><td>Tutorial · el triángulo</td></tr>
+      <tr><td class="hl">M1</td><td>Trueno · Formosa</td><td>1 may</td><td>A-4B Skyhawk</td><td>Vuelo e informe</td></tr>
       <tr><td class="hl">M2</td><td>HMS Sheffield</td><td>4 may</td><td>Super Étendard</td><td>Pilar de sigilo · Exocet</td></tr>
-      <tr><td class="hl">M3</td><td>Crippa vs Argonaut</td><td>21 may</td><td>Aermacchi MB-339</td><td>Lobo solitario · evasión</td></tr>
+      <tr><td class="hl">M3</td><td>San Carlos · Crippa</td><td>21 may</td><td>Aermacchi MB-339</td><td>Lobo solitario · evasión</td></tr>
       <tr><td class="hl">M4</td><td>Goose Green</td><td>28-29 may</td><td>IA-58 Pucará</td><td>Nivel terrestre</td></tr>
       <tr><td class="hl">M5</td><td>Raid al HMS Invincible</td><td>30 may</td><td>Super Étendard</td><td>Pico de sigilo + Exocet</td></tr>
       <tr><td class="hl">M6</td><td>Bahía Agradable</td><td>8 jun</td><td>A-4B Skyhawk</td><td>Final · maestría táctica</td></tr>
     </tbody>
   </table>
-  <p class="muted">Fichas operativas verificadas con investigación multi-fuente (votación adversarial 3-jueces).
-  Datos marcados <span class="badge b-v">V verificado</span> <span class="badge b-s">S con fuente</span>
-  <span class="badge b-g">G general</span> según su nivel de confianza.</p>
+  <p class="muted">Las marcas de confianza de las fichas pertenecen a la investigación previa. Para los textos públicos se registran las fuentes por afirmación. <a href="misiones.html#m1">Ver primera revisión →</a></p>
 </section>
 
 </div>

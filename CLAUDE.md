@@ -6,25 +6,29 @@ Task Force británica, volando **a ras del mar** para esconderte del radar. Godo
 
 ## GDD (fuente de verdad)
 Documentación **HTML-first**, unificada y navegable. Hub: **[`docs/index.html`](docs/index.html)**.
-- **`docs/gdd.html`** — GDD: visión, pilares, **triángulo Agua↔Fuel↔Radar**, mecánicas, HUD, aviones, campaña, roadmap.
+- **`docs/direccion.html`** — maqueta HTML con arte conceptual y audio de prueba. `docs/.gdignore` mantiene las referencias fuera del importador de Godot.
+- **`docs/gdd.html`** — GDD v0.4 de preproducción. El apartado `#godot` muestra la primera salida implementada. Incluye visión, pilares, **triángulo Agua↔Fuel↔Radar**, mecánicas, HUD, aviones, campaña, roadmap.
 - **`docs/arquitectura.html`** — documento de diseño técnico (**v0.2: fases A y B implementadas; C–F son
   propuesta**): auditoría del prototipo, 5 capas, árbol de clases, patrones, panel de tuning, performance,
   integridad histórica y plan de migración por fases A–F. El GDD define el *qué*; éste, el *cómo*.
-- **`docs/misiones.html`** — campaña de 6 misiones en **orden cronológico real**: M1 San Carlos / A-4 (1 may),
-  M2 Sheffield / Étendard (4 may), M3 Crippa / MB-339 (21 may), M4 Pucará / Goose Green (28-29 may),
-  **M5 Invincible / Étendard (30 may)**, **M6 Bahía Agradable / A-4 (8 jun)**. Fichas operativas verificadas.
-- **`docs/aviones.html` · `armamento.html` · `pilotos.html` · `guiones.html`** (placeholder de guiones);
+- **`docs/misiones.html`** — campaña de 6 misiones en **orden cronológico real**: M1 Trueno / A-4 (1 may),
+  M2 Sheffield / Étendard (4 may), M3 San Carlos / Crippa / MB-339 (21 may), M4 Pucará / Goose Green (28-29 may),
+  **M5 Invincible / Étendard (30 may)**, **M6 Bahía Agradable / A-4 (8 jun)**. Fichas de trabajo con fuentes pendientes de revisión.
+- **`docs/aviones.html` · `armamento.html` · `pilotos.html` · `guiones.html`** (borrador de M1);
   **`docs/moodboard/Moodboard.html`** = referencias. Estilo compartido: `docs/assets/altitud.css`.
 - Las versiones viejas (`GDD.md`, `misiones-operativas.md`, `GDD-C.html`) están en **`docs/archive/`**.
 
 ## Estado actual
+La escena de inicio es `scenes/Campaign.tscn`. Incluye portada, Trueno, radio y archivo. El combate arcade se abre desde el menú mediante `scenes/Training.tscn`. Ver [guía de campaña](docs/campana.md) para modelos, recursos y pruebas.
+
+Campaña y polígono comparten `JetDynamics` y `data/campaign/a4b_flight.tres`. La prueba de respuesta es `tests/FlightHandling.tscn`. El registro y las trazas del POC corresponden al laboratorio `scenes/Main.tscn`.
+
+### Registro inicial del POC
 Hecho: **modelo de vuelo físico** + mundo (océano/cielo/sombras) + **instrumentos** + sandbox de feel
 + **triángulo completo** (patas Agua, Fuel y **Radar/firma**, validadas por sensación)
 + **combate Fase 1** (firma/EMCON + un buque con AA + cañón)
 + **combate Fase 2** portado (lock `Tab` + bomba balística + **Exocet 2 fases**, en `src/combat/`).
-**Falta portar** (del proto viejo `/home/ccarapezza/altitud-cero`, `scripts/d3_*`, `scenes/Main3D.tscn`):
-**Fase 3** = HUD de combate completo (radar-scope, brackets de lock, stock de armas visual);
-luego misiones. Próximo gran hito: **vertical slice = M1 jugable**.
+El HUD de combate y la primera salida de campaña se incorporaron después de este registro.
 Plan del port: `~/.claude/plans/si-armemos-el-plan-jolly-forest.md`.
 
 **[RESUELTO] Pata Agua del triángulo** (validada por sensación): a baja cota (banda `agua_band_alt`=40 m)
@@ -76,8 +80,19 @@ interpolación; 9 **trazas doradas** protegen la matemática del vuelo. **(B)** 
 vivo, A/B, guardar, recarga en caliente) + autoload `Debug` (panel `F1`, telemetría `F2`, pausa/tick,
 escenarios). **Sigue la fase C** (partir `aircraft.gd` en modelo de vuelo + componentes).
 
+**[HECHO] Escenario de prueba + guía en pantalla** (verificado con `tools/check.sh`; **falta validar por
+feel**): `Main` ya no es un sandbox mudo. Arrancás a **1000 m** (`alt_start`=250 u, dentro del Acto I) con una
+**flota de prueba** de 3 buques a ~9,6 km (principal + 2 escoltas). `MissionDirector` pone la flota, sabe si
+la misión está en curso o **cumplida** (flota hundida), **reinicia el intento** al punto de partida si te
+derriban o tocás el agua (o con `Enter`) y decide **qué te pide el juego ahora** (`cue()`); el HUD lo muestra
+arriba al centro (`objective_panel`), con un **rombo** sobre el buque de referencia y avisos grandes.
+`H` abre la tarjeta de ayuda. Tunables en `data/mission_tuning.tres` (pestaña **Misión** del panel F1). El
+panel suma **puntos de partida** (Laboratorio → Misión de prueba: inicio · picada · rasante · ataque) para
+probar un tramo suelto. **No es una misión de campaña**: es el polígono para probar el loop entero.
+Hoy el Acto I no tiene amenaza (faltan Harriers; la AA alcanza 360 m) y **EMCON no tiene costo**.
+
 ## Estructura
-- `scenes/Main.tscn` → `src/sandbox.gd` — escena principal (feel sandbox): arma ambiente + océano +
+- `scenes/Main.tscn` → `src/sandbox.gd` — laboratorio de regresión (feel sandbox): arma ambiente + océano +
   avión + cámara + referencias + HUD.
 - `src/player/aircraft.gd` (~790 líneas) — **EL modelo de vuelo físico** (lo más importante). No lee `Input`:
   ejecuta `intent` (lo escribe su `controller`). `step(dt)` = un tick; `reset_state(...)` = teletransporte limpio;
@@ -91,11 +106,16 @@ escenarios). **Sigue la fase C** (partir `aircraft.gd` en modelo de vuelo + comp
   (encuentra al avión por el grupo `"player"`); sólo existe en builds de debug.
 - `tests/` — `GoldenRunner.tscn` (trazas doradas, `tests/golden/*.csv` + tuning congelado `.json`),
   `SmoothnessProbe.tscn` (interpolación), `ToolsTest.tscn` (Tuning/Debug/panel), `CombatSmoke.tscn` (cadena de
-  combate sobre la escena real). `tools/check.sh` corre todo.
+  combate sobre la escena real), `MissionSmoke.tscn` (actos, guía, reinicio y misión cumplida sobre la escena
+  real). `tools/check.sh` corre todo.
+- `src/mission/` — `mission_director.gd` (los 3 actos + escenario de prueba: flota, estado, reinicio, guía
+  `cue()`, puntos de partida) + `mission_tuning.gd` / `data/mission_tuning.tres`. No lee `Input`: `Enter` lo
+  atiende `sandbox.gd` y llama a `director.restart()`.
 - `src/player/flight_tuning.gd` + `data/flight_tuning.tres` — **todos los tunables** (Resource editable
   en inspector): velocidad, sustentación, empuje, G, Vne, AoA, veleta, expo, etc. **Perfil A-4 Skyhawk.**
 - `src/world/flight_camera.gd` — cámara **chase** (After Burner) + **3·4 táctica**, toggle `[C]`.
-- `src/world/ocean.gd` (shader de agua), `reference_field.gd` (solo boyas; los buques los spawnea el combate).
+- `src/world/ocean.gd` (shader de agua), `reference_field.gd` (boyas en un MultiMesh a lo largo
+  del corredor hasta la flota; los buques los pone la misión vía `CombatSystem.spawn_ship`).
 - `src/combat/` — **combate Fase 1+2** (desacoplado): `combat_system.gd` (orquesta + lock + input de armas,
   lo instancia `sandbox.gd`), `enemy_ship.gd` (buque con AA), `projectile.gd` (cañón/AA/bomba/Exocet),
   `combat_tuning.gd` + `data/combat_tuning.tres`.
@@ -116,9 +136,9 @@ el ángulo; se desengancha al maniobrar o invertido), **viraje coordinado** (rot
 
 ## Controles
 **Teclado:** `W/S` cabeceo · `A/D` alabeo/vira · `E/Q` acelerador · `Espacio` cañón · `B` bomba ·
-`Tab` lock · `R` Exocet · `F` EMCON · `C` cámara.
+`Tab` lock · `R` Exocet · `F` EMCON · `C` cámara · `Enter` reiniciar el intento · `H` ayuda.
 **Joystick (Xbox):** stick izq cabeceo+roll (expo) · gatillos RT/LT acelerador · Ⓐ cañón · Ⓑ bomba ·
-LB lock · RB Exocet · Ⓧ EMCON · Ⓨ cámara.
+LB lock · RB Exocet · Ⓧ EMCON · Ⓨ cámara · Start reiniciar · Back ayuda.
 **Desarrollo (sólo builds de debug):** `F1` panel de tuning + laboratorio · `F2` telemetría · `F3` alterna tus
 cambios de tuning ↔ el archivo (A/B) · `F4` pausa · `F6` +1 tick. El panel se maneja sólo con el mouse.
 
@@ -127,14 +147,15 @@ cambios de tuning ↔ el archivo (A/B) · `F4` pausa · `F6` +1 tick. El panel s
 - **Chequeo headless de compilación:**
   `"$BIN" --headless --path . --quit-after 3 2>&1 | grep -iE "error|parse|invalid|inferred"`
 - **Batería completa (correla antes de dar por bueno un cambio):** `tools/check.sh` — compila + reglas de capas
-  + trazas doradas + suavidad + herramientas + humo de combate (~10 s). `--no-rescan` saltea el rescan de `class_name`.
+  + trazas doradas + suavidad + herramientas + humo de combate + humo de misión (~15 s). `--no-rescan` saltea el rescan de `class_name`.
 - **Trazas doradas:** si fallan, cambió la *matemática* del vuelo (tunear el `.tres` no las rompe: usan un
   tuning congelado). Regrabar SÓLO tras un cambio de feel hecho a propósito y validado por el usuario:
   `"$BIN" --headless --path . res://tests/GoldenRunner.tscn -- --record`.
 - **Screenshot** — tomalo desde ADENTRO del juego (anda aunque la pantalla esté bloqueada; hay display en `:1`):
   `DISPLAY=:1 "$BIN" --path . res://scenes/Main.tscn -- --debug-shot=/abs/x.png --debug-shot-at=5`
   Combinable con `--debug-panel[=flight|combat|lab]` · `--debug-telemetry` · `--debug-scenario=<id>` ·
-  `--debug-camera=<chase|cockpit|tactical>` · `--debug-set=flight.gravity=30` · `--debug-speed=0.25`.
+  `--debug-camera=<chase|cockpit|tactical>` · `--debug-set=flight.gravity=30` · `--debug-speed=0.25` ·
+  `--debug-start=<inicio|picada|rasante|ataque>` (punto de partida de la misión) · `--debug-press=<acción>`.
   La captura imprime además fps / ms de simulación / draw calls. (El viejo `import -window root` sólo sirve
   con la sesión desbloqueada.)
 - **Verificación de física por serie temporal:** preferí un escenario guionado antes que un `print`:
