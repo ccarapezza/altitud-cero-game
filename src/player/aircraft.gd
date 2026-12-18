@@ -9,6 +9,8 @@ extends Node3D
 ##  - VIEJO ("sobre rieles"): siempre avanza exactamente hacia donde apunta el morro.
 
 @export var tuning: FlightTuning
+@export var exterior: PackedScene  ## Opcional, en metros y con el morro hacia +X.
+@export var store_visual: PackedScene  ## Opcional, carga de práctica en metros.
 
 var jet: JetDynamics
 var controller: Controller             ## quién maneja: jugador, IA o guion. null = manos libres
@@ -43,6 +45,7 @@ var _bomb_mounts: Array[Node3D] = []   ## bombas visibles colgadas bajo el ala (
 var _bombs := 0                        ## bombas restantes
 var _bomb_load := 0                    ## carga completa (para reponer al respawnear)
 var _model: Node3D
+var jet_exterior: JetExterior
 var _teleported := false               ## hubo un salto de posición en este tick → no interpolar a través de él
 var _engine_mat: StandardMaterial3D
 var _alarm: AudioStreamPlayer
@@ -683,6 +686,10 @@ func _crash(reason: StringName) -> void:
 
 
 func _update_engine() -> void:
+	if jet_exterior and jet:
+		jet_exterior.power = jet.spool
+	if _engine_mat == null:
+		return
 	var sf := clampf(throttle, 0.0, 1.0) if tuning.physical_lift else \
 		clampf((speed - tuning.speed_min) / (tuning.speed_max - tuning.speed_min), 0.0, 1.0)
 	if fuel <= 0.0:
@@ -742,6 +749,18 @@ func _make_beep() -> AudioStreamWAV:
 func _build_model() -> void:
 	_model = Node3D.new()
 	add_child(_model)
+	if exterior:
+		# Los accesorios siguen en coordenadas del juego. Sólo la malla usa metros.
+		var shell := exterior.instantiate() as Node3D
+		jet_exterior = shell as JetExterior
+		_update_engine()
+		shell.scale = Vector3.ONE / tuning.meters_per_unit
+		# En el polígono los soportes de práctica ocupan los anclajes alares.
+		var tanks := shell.get_node_or_null("Depositos") as Node3D
+		if tanks and store_visual:
+			tanks.hide()
+		_model.add_child(shell)
+		return
 	var body := Color(0.80, 0.86, 0.80)
 	var wing := Color(0.6, 0.68, 0.63)
 	_box(Vector3(3.6, 0.5, 0.64), Vector3(0, 0, 0), body)             # fuselaje
@@ -781,7 +800,15 @@ func set_bomb_load(n: int) -> void:
 	_bomb_load = n
 	for i in range(n):
 		var t := 0.0 if n <= 1 else float(i) / float(n - 1) * 2.0 - 1.0   # -1..1 a lo ancho del ala
-		_bomb_mounts.append(_bomb_box(Vector3(0.0, -0.32, t * 1.4)))
+		if store_visual:
+			var store := store_visual.instantiate() as Node3D
+			store.scale = Vector3.ONE / tuning.meters_per_unit
+			var z := signf(t) * (.88 + absf(t)*1.91)
+			store.position = Vector3(-.62,-.88 + absf(z)*.074,z) / tuning.meters_per_unit
+			_model.add_child(store)
+			_bomb_mounts.append(store)
+		else:
+			_bomb_mounts.append(_bomb_box(Vector3(0.0, -0.32, t * 1.4)))
 
 
 ## Repone la carga completa y vuelve a mostrar los pilones (respawn / rearme).

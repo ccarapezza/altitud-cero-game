@@ -1,0 +1,42 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/a4b.glb" id="1"]
+[ext_resource type="Script" path="res://src/world/jet_exterior.gd" id="2"]
+[ext_resource type="Shader" path="res://shaders/cristal.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://assets/textures/cielo.png" id="4"]
+[ext_resource type="Shader" path="res://shaders/tobera.gdshader" id="5"]
+[ext_resource type="Shader" path="res://shaders/aire_caliente.gdshader" id="6"]
+[ext_resource type="Texture2D" path="res://assets/textures/oleaje.png" id="7"]
+
+[sub_resource type="ShaderMaterial" id="Vidrio"]
+shader = ExtResource("3")
+shader_parameter/clouds = ExtResource("4")
+
+[sub_resource type="ShaderMaterial" id="Acero"]
+shader = ExtResource("5")
+
+[sub_resource type="ShaderMaterial" id="Gases"]
+render_priority = -3
+shader = ExtResource("6")
+shader_parameter/turbulence = ExtResource("7")
+
+[sub_resource type="BoxMesh" id="Chorro"]
+size = Vector3(3.9, 1.17, 1.17)
+
+[node name="A4B" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="Cristal" parent="." index="7"]
+cast_shadow = 0
+material_override = SubResource("Vidrio")
+
+[node name="Tobera" parent="." index="14"]
+material_override = SubResource("Acero")
+
+[node name="AireCaliente" type="MeshInstance3D" parent="."]
+position = Vector3(-7.33, 0.085, 0)
+cast_shadow = 0
+visibility_range_end = 18.0
+visibility_range_end_margin = 3.0
+material_override = SubResource("Gases")
+mesh = SubResource("Chorro")
