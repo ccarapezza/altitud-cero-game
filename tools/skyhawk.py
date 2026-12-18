@@ -136,7 +136,7 @@ class Jet:
         for side in ((0,2,6,4),(1,5,7,3),(0,4,5,1),(2,3,7,6),(0,1,3,2),(4,6,7,5)):
             self.face(p[list(side)], color=color, material=material)
 
-    def write(self, out):
+    def write(self, out, filename='a4b', finishes=FINISHES, images=None):
         buf, views, accessors, meshes, nodes = bytearray(), [], [], [], []
 
         def attr(values, dim=3):
@@ -148,8 +148,8 @@ class Jet:
             return len(accessors)-1
 
         count = 0
-        materials = [dict(name=name, **params) for name,params in FINISHES.items()]
-        material_index = {name:i for i,name in enumerate(FINISHES)}
+        materials = [dict(name=name, **params) for name,params in finishes.items()]
+        material_index = {name:i for i,name in enumerate(finishes)}
         for name, parts in self.parts.items():
             primitives = []
             for mat, tris in parts.items():
@@ -157,9 +157,10 @@ class Jet:
                 faces, tex, cols, groups = zip(*tris)
                 faces, tex = np.array(faces), np.array(tex)
                 args = dict(POSITION=attr(faces),NORMAL=attr(_normals(faces,groups)))
-                if mat in ('Camuflaje','Codigo'):
+                if 'baseColorTexture' in finishes[mat]['pbrMetallicRoughness']:
                     assert tex.min() >= 0 and tex.max() <= 1, (name,tex.min(),tex.max())
-                    assert np.abs(np.linalg.det(tex[:,1:] - tex[:,:1])).min() > 1e-12, name
+                    if mat in ('Camuflaje','Codigo'):
+                        assert np.abs(np.linalg.det(tex[:,1:] - tex[:,:1])).min() > 1e-12, name
                     args.update(TEXCOORD_0=attr(tex,2))
                 else:
                     c = np.array([list(bytes.fromhex(x)) for x in cols])/255.
@@ -169,17 +170,17 @@ class Jet:
             nodes.append(dict(mesh=len(meshes),name=name))
             meshes.append(dict(name=name,primitives=primitives))
 
-        maps = ('pintura','orm','matriculas','normal')
+        maps = images if images is not None else ['a4b_'+k+'.png' for k in ('pintura','orm','matriculas','normal')]
         doc = dict(asset=dict(version='2.0',generator='Altitud Cero'),scene=0,
                    scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,
                    accessors=accessors,bufferViews=views,buffers=[dict(byteLength=len(buf))],
                    materials=materials,textures=[dict(source=i) for i in range(len(maps))],
-                   images=[dict(uri='a4b_'+kind+'.png') for kind in maps])
+                   images=[dict(uri=uri) for uri in maps])
         js = json.dumps(doc,separators=(',',':')).encode()
         js += b' '*(-len(js)%4)
         header = struct.pack('<4sIIII',b'glTF',2,28+len(js)+len(buf),len(js),0x4e4f534a)
-        (out/'a4b.glb').write_bytes(header+js+struct.pack('<I4s',len(buf),b'BIN\0')+buf)
-        print('a4b',len(nodes),'piezas,',count,'triángulos')
+        (out/(filename+'.glb')).write_bytes(header+js+struct.pack('<I4s',len(buf),b'BIN\0')+buf)
+        print(filename,len(nodes),'piezas,',count,'triángulos')
 
 
 def airframe(m):
@@ -294,6 +295,10 @@ def canopy(m):
     m.box((2.66,1.078,0),(.048,.169,.311),'252925',material='Tejido')
     m.loft([(3.33,.61,.119,.249,0),(3.45,.604,.163,.286,0),
             (3.62,.56,.133,.254,0),(3.86,.48,.045,.129,0)],color='212829',n=12)
+    for s in (-1,1):
+        m.tube((2.559,1.158,.139*s),(2.582,1.214,.094*s),.012,'d8b747',material='Tejido')
+        m.tube((2.582,1.214,.094*s),(2.591,1.179,.043*s),.012,'171a16',material='Tejido')
+    m.part('Piloto','Tejido')
     m.loft([(2.63,.794,.125,.15,0),(2.82,.829,.161,.279,0),(3.03,.809,.128,.217,0),
             (3.21,.737,.069,.132,0)],color='4e5232',n=12,material='Tejido')
     # Casco, visor y manguera de la máscara. Se leen a través de la cúpula.
@@ -307,7 +312,6 @@ def canopy(m):
     m.tube((3.006,1.017,0),(3.083,.96,0),.081,'433f35',material='Caucho')
     m.tube((3.078,.965,0),(3.124,.915,0),.045,'333935',material='Caucho')
     m.tube((3.124,.915,0),(3.17,.76,.112),.033,DARK,material='Caucho')
-    m.part('Puesto','Tejido')
     for s in (-1,1):
         m.tube((2.86,1.043,.145*s),(2.86,1.043,.17*s),.057,'b9b599',12,.047,material='Casco')
         m.tube((2.89,1.035,.162*s),(3.05,.983,.07*s),.013,'393631',6)
@@ -315,8 +319,6 @@ def canopy(m):
         m.tube((3.061,.897,.167*s),(3.233,.728,.12*s),.033,'414a33')
         m.tube((2.695,.955,.198*s),(2.873,.958,.15*s),.026,'b5a687')
         m.tube((2.873,.958,.15*s),(3.014,.767,.213*s),.026,'96886b')
-        m.tube((2.559,1.158,.139*s),(2.582,1.214,.094*s),.012,'d8b747')
-        m.tube((2.582,1.214,.094*s),(2.591,1.179,.043*s),.012,'171a16')
 
     m.part('Cabina')
     hoops = [(1.38,.699,.172,.297),(1.79,.675,.316,.398),(2.08,.663,.457,.468),

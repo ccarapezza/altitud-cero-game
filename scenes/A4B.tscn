@@ -26,11 +26,11 @@ size = Vector3(3.9, 1.17, 1.17)
 [node name="A4B" instance=ExtResource("1")]
 script = ExtResource("2")
 
-[node name="Cristal" parent="." index="7"]
+[node name="Cristal" parent="." index="8"]
 cast_shadow = 0
 material_override = SubResource("Vidrio")
 
-[node name="Tobera" parent="." index="14"]
+[node name="Tobera" parent="." index="15"]
 material_override = SubResource("Acero")
 
 [node name="AireCaliente" type="MeshInstance3D" parent="."]

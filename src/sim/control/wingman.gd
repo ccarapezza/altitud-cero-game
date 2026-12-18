@@ -37,12 +37,8 @@ func _ready() -> void:
 	jet_exterior = shell as JetExterior
 	shell.scale = Vector3.ONE / _scale_m
 	add_child(shell)
-	# La segunda matrícula ocupa la mitad inferior de la hoja de calcas.
-	var markings := shell.get_node_or_null("Matriculas") as MeshInstance3D
-	if markings:
-		var paint := markings.get_active_material(0).duplicate() as StandardMaterial3D
-		paint.uv1_offset.y = .5
-		markings.material_override = paint
+	if jet_exterior:
+		jet_exterior.set_numeral()
 	deploy()
 
 func deploy() -> void:

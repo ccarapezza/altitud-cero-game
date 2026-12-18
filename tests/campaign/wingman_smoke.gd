@@ -100,7 +100,7 @@ func _check_finishes(shell: JetExterior) -> void:
 		"sonda con cantos duros y acabados de metal y caucho separados")
 	var seat := shell.get_node("Puesto") as MeshInstance3D
 	var fabric := _finish(seat,"Tejido")
-	var visor := _finish(seat,"Visor")
+	var visor := _finish(shell.get_node("Piloto"),"Visor")
 	_check(fabric and visor and fabric.roughness > .8 and visor.roughness < .2,
 		"arnés mate y visor pulido")
 
