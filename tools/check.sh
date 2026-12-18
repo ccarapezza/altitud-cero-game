@@ -8,6 +8,8 @@
 #   5. herramientas       (autoloads Tuning y Debug)
 #   6. combate            (prueba de humo: detección → AA, lock → Exocet, cañón, bomba)
 #   7. misión             (prueba de humo: actos, guía en pantalla, reinicio, misión cumplida)
+#   8. campaña            (portada, radio, decisiones en vuelo, regreso, accidente y reinicio)
+#   9. respuesta del A-4B (inercia, trayectoria, carga, viraje, alabeo y cámara)
 #
 # Binario de Godot: variable GODOT, o `godot` en el PATH.   Opción: --no-rescan (saltea el rescan de clases).
 set -u
@@ -98,6 +100,22 @@ godot --fixed-fps 120 res://tests/CombatSmoke.tscn | sed 's/^/   /'
 section "7. Misión (prueba de humo sobre la escena real)"
 godot --fixed-fps 120 res://tests/MissionSmoke.tscn | sed 's/^/   /'
 [ "${PIPESTATUS[0]}" -ne 0 ] && bad "la estructura de misión se rompió"
+
+section "8. Campaña · Trueno"
+campaign_log="$(godot --fixed-fps 30 --quit-after 18000 res://tests/CampaignSmoke.tscn)"
+campaign_status=$?
+echo "$campaign_log" | sed 's/^/   /'
+if [ "$campaign_status" -ne 0 ] || ! grep -q 'CampaignSmoke: 0 fallo(s)' <<< "$campaign_log" || grep -q 'ERROR:' <<< "$campaign_log"; then
+	bad "falló la salida de campaña"
+fi
+
+section "9. Respuesta de vuelo del A-4B"
+handling_log="$(godot --fixed-fps 120 --quit-after 20000 res://tests/FlightHandling.tscn)"
+handling_status=$?
+echo "$handling_log" | sed 's/^/   /'
+if [ "$handling_status" -ne 0 ] || ! grep -q 'FlightHandling: 0 fallo(s)' <<< "$handling_log" || grep -q 'ERROR:' <<< "$handling_log"; then
+	bad "falló la respuesta del avión"
+fi
 
 printf '\n'
 if [ "$fails" -eq 0 ]; then echo "TODO OK"; else echo "$fails CHEQUEO(S) FALLARON"; fi

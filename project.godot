@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Altitud Cero"
 config/description="Combate aéreo arcade · Malvinas 1982 · Full 3D"
-run/main_scene="res://scenes/Main.tscn"
+run/main_scene="res://scenes/Campaign.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -128,3 +128,7 @@ common/physics_ticks_per_second=120
 common/physics_jitter_fix=0.0
 3d/physics_engine="Jolt Physics"
 common/physics_interpolation=true
+
+[rendering]
+
+anti_aliasing/quality/screen_space_aa=1

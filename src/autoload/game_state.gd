@@ -5,9 +5,9 @@ extends Node
 
 var sunken_cash: int = 0
 var current_mission: int = 1
-var selected_aircraft: StringName = &"a4_skyhawk"
-var selected_pilot: StringName = &"carballo"
-var unlocked_aircraft: Array[StringName] = [&"a4_skyhawk"]
+var selected_aircraft: StringName = &"a4b"
+var selected_pilot: StringName = &"trueno"
+var unlocked_aircraft: Array[StringName] = [&"a4b"]
 
 ## Reinicia el estado de una corrida (no el progreso de meta).
 func reset_run() -> void:

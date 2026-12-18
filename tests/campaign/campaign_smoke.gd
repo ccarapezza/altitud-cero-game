@@ -1,0 +1,278 @@
+extends Node
+## Prueba integral en la escena de campaña. No modifica preferencias de usuario.
+var game: Campaign
+var failures := 0
+var trace := OS.get_cmdline_user_args().has("--trace")
+var calls: Array[StringName] = []
+var results := 0
+var completion: Dictionary
+
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		failures += 1
+		print("FALLA   ",message)
+	else:
+		print("OK      ",message)
+
+func key(code: Key) -> void:
+	var input := InputEventKey.new()
+	input.keycode = code
+	input.physical_keycode = code
+	input.pressed = true
+	Input.parse_input_event(input)
+	input = input.duplicate()
+	input.pressed = false
+	Input.parse_input_event(input)
+	Input.flush_buffered_events()
+
+func pad(code: JoyButton) -> void:
+	var input := InputEventJoypadButton.new()
+	input.button_index = code
+	input.pressed = true
+	Input.parse_input_event(input)
+	input = input.duplicate()
+	input.pressed = false
+	Input.parse_input_event(input)
+	Input.flush_buffered_events()
+
+func _ready() -> void:
+	process_physics_priority = 500
+	game = preload("res://scenes/Campaign.tscn").instantiate()
+	add_child(game)
+	game.settings.assist = true
+	game.settings.invert = false
+	game.settings.voice = true
+	_test.call_deferred()
+
+func _test() -> void:
+	await get_tree().process_frame
+	check(game.menu.visible and game.menu.page==&"home" and game.south.showcase.visible,"portada 3D")
+	pad(JOY_BUTTON_DPAD_DOWN)
+	await get_tree().process_frame
+	check(game.menu.buttons[1].has_focus(),"cruceta del mando cambia la opción")
+	pad(JOY_BUTTON_DPAD_UP)
+	await get_tree().process_frame
+	key(KEY_ENTER)
+	await get_tree().process_frame
+	check(game.menu.page==&"brief","Enter abre el parte")
+	pad(JOY_BUTTON_A)
+	await get_tree().process_frame
+	if not game.run:
+		check(false,"despegue con mando")
+		game.choose(&"launch")
+	var r := game.run
+	check(r.player.exterior == game.mission.airframe.exterior and r.player.bombs_remaining()==0,"modelo y configuración de observación")
+	key(KEY_C)
+	await get_tree().process_frame
+	check(r.camera.is_cockpit() and not r.player._model.visible,"en cabina no se dibuja el exterior")
+	key(KEY_C)
+	key(KEY_C)
+	await get_tree().create_timer(1.32,false,true).timeout
+	check(r.radio.key==&"llamada" and r.radio.voice.playing,"primera llamada de Torre")
+	key(KEY_ESCAPE)
+	await get_tree().process_frame
+	var at := r.director.elapsed
+	var pose := r.player.transform
+	await get_tree().create_timer(.32,false,true).timeout
+	check(game.menu.page==&"pause" and r.radio.voice.stream_paused and at==r.director.elapsed and pose==r.player.transform,"pausa detiene radio y física")
+	check(r.sound.wind.stream_paused and r.sound.engine.stream_paused, "pausa detiene viento y turbina")
+	game.choose(&"help")
+	key(KEY_ESCAPE)
+	await get_tree().process_frame
+	check(game.menu.page==&"pause","volver desde ayuda")
+	game.choose(&"resume")
+	await get_tree().process_frame
+	check(not r.radio.voice.stream_paused and not game.menu.visible,"reanudar conserva la toma")
+	check(not r.sound.wind.stream_paused and not r.sound.engine.stream_paused, "se reanudan las dos capas de sonido")
+	pad(JOY_BUTTON_Y)
+	game._joy_changed(0,false)
+	check(game.menu.visible and game.menu.page==&"pause","desconectar el mando activo pausa el vuelo")
+	game.choose(&"resume")
+	key(KEY_C)
+	key(KEY_C)
+	for i in range(10):
+		game._pause()
+		game.choose(&"restart")
+		game.choose(&"accept")
+		await get_tree().process_frame
+	check(not is_instance_valid(r) and get_tree().get_nodes_in_group("player").size()==1 and game.run.director.elapsed<.2 and game.run.radio.key.is_empty(),"10 reinicios sin duplicar actores o radio")
+	await _fly(&"mercante")
+	var first := completion
+	await _fly(&"duda")
+	check(first.seconds > completion.seconds + 3.0 and first.reserve < completion.reserve,"esperar cambia tiempo y reserva reales")
+	game.settings.assist = false
+	await _fly(&"mercante")
+	game.settings.assist = true
+	await _fly(&"")
+	await _fly(&"fuera")
+	await _fly(&"accidente")
+	game.choose(&"archive")
+	check(game.menu.page==&"archive","archivo accesible después de un accidente")
+	game.choose(&"voices")
+	key(KEY_ENTER)
+	await get_tree().process_frame
+	check(game.menu.page==&"voices" and game.menu.memory_index==1,"segundo testimonio del archivo")
+	key(KEY_ESCAPE)
+	await get_tree().process_frame
+	check(game.menu.page==&"archive" and game.menu.memory_index==0,"volver al archivo sin acumular páginas")
+	game.choose(&"back")
+	game.choose(&"retry")
+	game._pause()
+	game.choose(&"abandon")
+	game.choose(&"accept")
+	await get_tree().process_frame
+	check(game.menu.page==&"home" and game.run==null and get_tree().get_nodes_in_group("player").is_empty(),"abandono vuelve al menú y libera el intento")
+	# El banco de pruebas permanece fuera de las escenas que se reemplazan.
+	var tree := get_tree()
+	game.reparent(tree.root)
+	tree.current_scene = game
+	game.choose(&"practice")
+	key(KEY_ENTER)
+	await tree.scene_changed
+	await tree.process_frame
+	check(tree.current_scene.scene_file_path=="res://scenes/Training.tscn" and tree.get_nodes_in_group("player").size()==1,"polígono accesible desde la portada")
+	var practice := tree.get_first_node_in_group("player") as Aircraft
+	check(practice.store_visual != null and practice.bombs_remaining()>0,"carga de práctica en los soportes")
+	var tanks := practice.find_child("Depositos",true,false) as Node3D
+	check(tanks != null and not tanks.visible, "los depósitos dejan libre el anclaje de práctica")
+	check(practice.jet != null and practice.tuning == preload("res://data/campaign/a4b_flight.tres"),"mismo modelo de vuelo en el polígono")
+	await _practice(practice, tree.get_first_node_in_group("mission") as MissionDirector)
+	await tree.create_timer(.4).timeout
+	key(KEY_ESCAPE)
+	await tree.scene_changed
+	await tree.process_frame
+	game = tree.current_scene as Campaign
+	check(game and game.menu.page==&"home" and tree.get_nodes_in_group("player").is_empty(),"salida del polígono a la portada")
+	await tree.create_timer(.4).timeout
+	game.music.stop()
+	game.click.stop()
+	# El hilo de mezcla termina el fundido en tiempo real aunque el test avance acelerado.
+	var drain := Time.get_ticks_msec()+220
+	while Time.get_ticks_msec() < drain:
+		await get_tree().process_frame
+	print("CampaignSmoke: %d fallo(s)" % failures)
+	get_tree().quit(0 if failures==0 else 1)
+
+func _practice(plane: Aircraft, director: MissionDirector) -> void:
+	var pilot := plane.controller as PlayerController
+	pilot.assisted = true
+	pilot.inverted = false
+	var lowering := false
+	var recovery := -1.0
+	var last: StringName
+	for i in range(120*60):
+		await get_tree().physics_frame
+		if trace and last != director.cue():
+			last = director.cue()
+			print("Polígono %.1f s, %s, %.1f m, vy %.1f m/s, dist %.0f" % [director.elapsed(),last,plane.altitude_m(),plane.velocity.y*4,director.target_distance()*4])
+		if not lowering and director.cue()==&"picar":
+			Input.action_press(&"pitch_up")
+			lowering = true
+		if recovery < 0.0 and director.cue()==&"nivelar":
+			recovery = director.elapsed() + .30
+		if recovery > 0.0 and director.elapsed() >= recovery:
+			Input.action_release(&"pitch_up")
+			if director.elapsed() >= recovery + 6.0:
+				break
+		if director.notice()==&"estrellado":
+			break
+	Input.action_release(&"pitch_up")
+	check(lowering and recovery>0 and director.current_act()==&"rasante" and plane.altitude_m()>10 and plane.altitude_m()<40,
+		"siguiendo los avisos se nivela a %.1f m con 300 ms de reacción" % plane.altitude_m())
+	director.restart()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	check(plane.jet.roll_rate==0.0 and absf(plane.jet.alpha_rate)<.001 and plane.jet.elevator==0.0,"reinicio limpia la inercia de los mandos")
+
+func _fly(plan: StringName) -> void:
+	if not game.run:
+		game.choose(&"retry")
+	var r := game.run
+	var d := r.director
+	calls.clear()
+	d.transmission.connect(_spoken)
+	d.finished.connect(_record)
+	var shot_count := results
+	var previous_leg := -1
+	var next_print := 0.0
+	var release_at := -1.0
+	var descent_start := -1.0
+	var return_start := -1.0
+	var descended := false
+	var responded := false
+	for i in range(20000):
+		if not is_instance_valid(d) or d.leg==Sortie.Leg.DONE:
+			break
+		if trace and (d.elapsed>=next_print or previous_leg!=d.leg):
+			var p := r.player
+			print("  %.1fs leg%d pos %.0f %.0f h %.0f vy %.1f bank %.1f turn %.1f dist %.0f" % [d.elapsed,d.leg,p.position.x*4,p.position.z*4,p.altitude_m(),p.velocity.y*4,p.bank_deg(),d.deviation_deg,d.distance_m])
+			previous_leg = d.leg
+			next_print = d.elapsed+2
+		if plan==&"fuera":
+			_hold(&"roll_right", d.elapsed < .40)
+			_hold(&"pitch_down", d.elapsed >= .40 and d.elapsed < 2.5)
+		elif plan==&"accidente":
+			Input.action_press("pitch_up")
+		elif d.leg==Sortie.Leg.DESCENT and not game.settings.assist:
+			# Dos pulsos de teclado separados por un descenso libre, sin tocar la pose.
+			if descent_start < 0.0:
+				descent_start = d.elapsed + .30
+				check(not r.player.intent.assisted, "salida completa con mandos manuales")
+			var t := d.elapsed - descent_start
+			_hold(&"pitch_up", t >= 0 and t < .18)
+			_hold(&"pitch_down", t >= 22 and t < 22.15)
+		elif d.leg==Sortie.Leg.DESCENT and not descended:
+			if release_at < 0.0 and r.hud.state.release_pitch:
+				release_at = d.elapsed + .30
+			descended = release_at >= 0.0 and d.elapsed >= release_at
+			_hold(&"pitch_up", not descended)
+			if descended:
+				check(r.player.altitude_m() > d.definition.observation_height, "aviso de nivelación antes de la altura de observación")
+		elif d.leg==Sortie.Leg.CHOICE and not plan.is_empty() and not responded:
+			key(KEY_1 if plan==&"duda" else KEY_2)
+			responded = true
+		elif d.can_identify() and plan==&"mercante":
+			pad(JOY_BUTTON_B)
+		elif d.leg==Sortie.Leg.RETURN:
+			if return_start < 0.0:
+				return_start = d.elapsed + .30
+			var t := d.elapsed - return_start
+			if game.settings.assist:
+				# Ascenso, entrada al viraje y tirón con las alas inclinadas.
+				_hold(&"pitch_down", (t >= 0 and t < 1.0) or (t >= 3.35 and t < 3.88))
+				_hold(&"roll_right", t >= 3 and t < 3.35)
+			else:
+				_hold(&"roll_right", t >= 0 and t < .30)
+				_hold(&"pitch_down", t >= .30 and t < .86)
+				_hold(&"roll_left", t >= .86 and t < 1.16)
+		await get_tree().physics_frame
+	for action in ["pitch_up","pitch_down","roll_right","roll_left"]:
+		Input.action_release(action)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	completion = game.result
+	check(results==shot_count+1 and game.menu.page==&"result","resultado único para "+str(plan))
+	if completion.is_empty():
+		get_tree().quit(1)
+		return
+	print("  ",completion," · ",calls)
+	var expected: StringName = {&"":&"incompleta",&"accidente":&"estrellado",&"fuera":&"rumbo"}.get(plan,&"completa")
+	check(completion.outcome==expected and (expected!=&"completa" or completion.report==plan),"desenlace esperado · "+str(expected))
+	if expected == &"completa":
+		var sequence: Array[StringName] = [&"llamada",&"respuesta",&"informe"]
+		if plan==&"mercante":
+			sequence.append_array([&"repetir",&"confirmar"])
+		sequence.append_array([plan,&"recibido"])
+		check(calls==sequence,"orden de todas las intervenciones de radio")
+
+func _hold(action: StringName, active: bool) -> void:
+	if active and not Input.is_action_pressed(action):
+		Input.action_press(action)
+	elif not active and Input.is_action_pressed(action):
+		Input.action_release(action)
+
+func _spoken(id: StringName) -> void:
+	calls.append(id)
+
+func _record(_result: Dictionary) -> void:
+	results += 1

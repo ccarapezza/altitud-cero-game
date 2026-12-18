@@ -6,21 +6,38 @@ extends Node3D
 const TUNING_PATH := "res://data/flight_tuning.tres"
 
 var _director: MissionDirector
+@export var standalone_training := false
+var _south: SouthAtlantic
+var _back_time := 0.0
+var _sound: FlightAudio
 
 
 func _ready() -> void:
 	# Los tunables se cargan por el autoload `Tuning` (así aparecen en el panel de desarrollo, F1) y se
 	# inyectan a los sistemas, que los leen directo.
-	var tuning: FlightTuning = Tuning.add(&"flight", "Vuelo", TUNING_PATH) as FlightTuning
+	var frame := preload("res://data/campaign/a4b.tres")
+	var flight_path := frame.flight.resource_path if standalone_training else TUNING_PATH
+	var flight_key := &"a4b" if standalone_training else &"flight"
+	var tuning := Tuning.add(flight_key, "Vuelo", flight_path) as FlightTuning
 	if tuning == null:
-		tuning = FlightTuning.new()
+		tuning = frame.flight if standalone_training else FlightTuning.new()
 
-	_build_environment()
+	if standalone_training:
+		_south = SouthAtlantic.new()
+		add_child(_south)
+		_south.coast.hide()
+		_south.squall(0)
+		_sound = FlightAudio.new()
+		add_child(_sound)
+	else:
+		set_process(false)
+		_build_environment()
+		var ocean := Ocean.new()
+		add_child(ocean)
 
-	var ocean := Ocean.new()
-	add_child(ocean)
-
-	var mission_tuning: MissionTuning = Tuning.add(&"mission", "Misión", "res://data/mission_tuning.tres") as MissionTuning
+	var route := "res://data/campaign/poligono.tres" if standalone_training else "res://data/mission_tuning.tres"
+	var mission_key := &"poligono" if standalone_training else &"mission"
+	var mission_tuning := Tuning.add(mission_key, "Misión", route) as MissionTuning
 	if mission_tuning == null:
 		mission_tuning = MissionTuning.new()
 
@@ -31,6 +48,9 @@ func _ready() -> void:
 	add_child(refs)
 
 	var plane := Aircraft.new()
+	if standalone_training:
+		plane.exterior = frame.exterior
+		plane.store_visual = preload("res://assets/models/practica.glb")
 	plane.tuning = tuning
 	var pilot := PlayerController.new()      # quién maneja: el jugador (teclado / joystick)
 	pilot.tuning = tuning
@@ -40,11 +60,23 @@ func _ready() -> void:
 	add_child(plane)
 
 	var cam := FlightCamera.new()
+	cam.close_chase = standalone_training
 	cam.aircraft = plane
 	cam.tuning = tuning
 	add_child(cam)
 
 	var hud := Hud.new()
+	hud.training = standalone_training
+	if standalone_training:
+		var preferences := Campaign.load_settings()
+		hud.state.large_panel = preferences.large
+		hud.state.inverted = preferences.invert
+		pilot.inverted = preferences.invert
+		pilot.assisted = preferences.assist
+		cam.reduce_motion = preferences.reduced
+		_south.reduce_motion = preferences.reduced
+		if plane.jet_exterior:
+			plane.jet_exterior.reduce_motion = preferences.reduced
 	hud.aircraft = plane
 	hud.camera = cam
 	add_child(hud)
@@ -69,7 +101,26 @@ func _ready() -> void:
 	_director = director
 
 
+func _process(delta: float) -> void:
+	var player := _director.player
+	_south.track(player, delta)
+	_director.camera.sea_spray(delta, _south.water.clock, _south.spindrift)
+	_sound.mix_flight(player, _director.camera, delta, _south.surface_rush)
+	var holding := false
+	for device in Input.get_connected_joypads():
+		if Input.is_joy_button_pressed(device,JOY_BUTTON_BACK):
+			holding = true
+			break
+	_back_time = _back_time + delta if holding else 0.0
+	if _back_time >= 1.2:
+		_back_time = 0.
+		get_tree().change_scene_to_file.call_deferred("res://scenes/Campaign.tscn")
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if standalone_training and event is InputEventKey and event.is_action_pressed(&"ui_cancel"):
+		get_tree().change_scene_to_file.call_deferred("res://scenes/Campaign.tscn")
+		return
 	if event.is_action_pressed(&"restart_mission") and _director != null:
 		_director.restart()
 

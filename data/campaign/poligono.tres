@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MissionTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/mission/mission_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ingreso_alt = 850.0
+picada_path_deg = 5.0
+rasante_alt = 40.0
+auto_camera = false
+dive_cue_dist = 1825.0
+pullout_warn_s = 0.48

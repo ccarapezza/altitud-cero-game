@@ -1,0 +1,250 @@
+class_name Campaign
+extends Node3D
+## Coordinación de pantallas y audio común. Sólo existe un intento a la vez.
+
+@export var missions: Array[MissionDef] = []
+const CONFIG := "user://preferencias.cfg"
+const DEFAULTS := {&"assist":true,&"invert":false,&"large":false,&"faces":true,&"reduced":false,
+	&"voice":true,&"subtitles":true,&"volume":75}
+var settings: Dictionary
+var south := SouthAtlantic.new()
+var menu := CampaignMenu.new()
+var run: CampaignRun
+var mission: MissionDef
+var music := AudioStreamPlayer.new()
+var click := AudioStreamPlayer.new()
+var result: Dictionary
+var _history: Array[Array] = []
+var _last_view := FlightCamera.Mode.CHASE
+
+static func load_settings(path := CONFIG) -> Dictionary:
+	var values := DEFAULTS.duplicate()
+	var saved := ConfigFile.new()
+	if saved.load(path) == OK:
+		for key: StringName in values:
+			var v: Variant = saved.get_value("settings",key,values[key])
+			if typeof(v) == typeof(values[key]):
+				values[key] = v
+	values.volume = clampi(values.volume,0,100)
+	if not values.voice:
+		values.subtitles = true
+	return values
+
+func _ready() -> void:
+	settings = load_settings()
+	Input.joy_connection_changed.connect(_joy_changed)
+	add_child(south)
+	var layer := CanvasLayer.new()
+	layer.layer = 12
+	add_child(layer)
+	layer.add_child(menu)
+	menu.selected.connect(choose)
+	menu.highlighted.connect(_tick.bind(false))
+	add_child(click)
+	click.stream = preload("res://assets/audio/llave.wav")
+	music.stream = preload("res://assets/audio/bruma.ogg")
+	music.volume_db = -32
+	add_child(music)
+	get_tree().create_timer(.18).timeout.connect(music.play)
+	_apply()
+	select_mission(0)
+	_page(&"home")
+
+func select_mission(index: int) -> void:
+	if run or index < 0 or index >= missions.size():
+		return
+	var candidate := missions[index]
+	if not candidate.airframe.loadouts.has(candidate.loadout):
+		push_error("Configuración no disponible para "+candidate.title)
+		return
+	mission = candidate
+	GameState.selected_aircraft = mission.airframe.id
+	GameState.selected_pilot = mission.callsign
+	GameState.current_mission = index+1
+	south.set_airframe(mission.airframe)
+
+func _apply() -> void:
+	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.00001,settings.volume*.01)))
+	south.reduce_motion = settings.reduced
+	if run:
+		run.apply_settings(settings)
+
+func _save() -> void:
+	var save := ConfigFile.new()
+	for key: StringName in settings:
+		save.set_value("settings",key,settings[key])
+	if save.save(CONFIG) != OK:
+		push_warning("No se pudieron guardar las preferencias.")
+
+func _process(delta: float) -> void:
+	var target := -10.0
+	if menu.visible:
+		if menu.page == &"archive":
+			target = -65
+		elif run:
+			target = -22
+	elif run:
+		target = -19 if run.radio.key.is_empty() else -29
+	music.volume_db = move_toward(music.volume_db,target,delta*25)
+
+func _tick(pressed: bool) -> void:
+	click.pitch_scale = 1.0 if pressed else 1.34
+	click.volume_db = -8.0 if pressed else -15.0
+	click.play()
+
+func _page(id: StringName, focus: StringName = &"") -> void:
+	menu.display(id,mission,settings,result,focus)
+
+func choose(action: StringName) -> void:
+	_tick(true)
+	if settings.has(action):
+		if action == &"volume":
+			settings.volume = (int(settings.volume)+25)%125
+		else:
+			settings[action] = not settings[action]
+			# Siempre conservar al menos un canal de información.
+			if not settings.voice and not settings.subtitles:
+				settings[&"voice" if action == &"subtitles" else &"subtitles"] = true
+		_apply()
+		_save()
+		_page(&"settings",action)
+		return
+	match action:
+		&"launch", &"retry":
+			_start()
+		&"back":
+			_back()
+		&"resume":
+			_resume()
+		&"accept":
+			match menu.page:
+				&"quit":
+					set_process_input(false)
+					menu.hide()
+					music.stop()
+					click.stop()
+					await get_tree().create_timer(.18).timeout
+					get_tree().quit()
+				&"restart":
+					_start()
+				&"abandon":
+					_dispose()
+					_home()
+		&"home":
+			_home()
+		&"next_memory":
+			menu.memory_index += 1
+			_page(&"voices")
+		&"training":
+			get_tree().change_scene_to_file.call_deferred("res://scenes/Training.tscn")
+		_:
+			_history.append([menu.page,action])
+			_page(action)
+
+func _home() -> void:
+	_history.clear()
+	south.cover()
+	_page(&"home")
+
+func _back() -> void:
+	if not _history.is_empty():
+		var entry: Array = _history.pop_back()
+		_page(entry[0],entry[1])
+	elif run:
+		_resume()
+	elif menu.page == &"home":
+		choose(&"quit")
+	else:
+		_home()
+
+func _start() -> void:
+	_dispose()
+	menu.hide()
+	_history.clear()
+	result = {}
+	run = CampaignRun.new()
+	run.definition = mission
+	run.environment = south
+	run.finished.connect(_end)
+	add_child(run)
+	run.apply_settings(settings)
+	run.hud.state.use_pad = menu.use_pad
+	run.camera.set_mode(_last_view)
+
+func _pause(help := false) -> void:
+	if not run or run.director.leg == Sortie.Leg.DONE:
+		return
+	run.process_mode = Node.PROCESS_MODE_DISABLED
+	run.sound.pause_streams(true)
+	run.radio.voice.stream_paused = true
+	run.hud.hide()
+	_page(&"help" if help else &"pause")
+
+func _resume() -> void:
+	menu.hide()
+	run.hud.show()
+	run.process_mode = Node.PROCESS_MODE_INHERIT
+	run.sound.pause_streams(false)
+	run.radio.voice.stream_paused = false
+
+func _dispose() -> void:
+	if run:
+		_last_view = run.camera.current_mode()
+		run.sound.stop()
+		run.radio.voice.stop()
+		remove_child(run)
+		run.queue_free()
+		run = null
+
+func _end(snapshot: Dictionary) -> void:
+	result = snapshot
+	_close.call_deferred()
+
+func _close() -> void:
+	_dispose()
+	south.cover()
+	_page(&"result")
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and run and not menu.visible:
+		_pause()
+
+func _joy_changed(_device: int, connected: bool) -> void:
+	if not connected and menu.use_pad and run and not menu.visible:
+		_pause()
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadMotion and absf(event.axis_value) > .38 and run and not menu.visible:
+		menu.use_pad = true
+		run.hud.state.use_pad = true
+		return
+	if not event.is_pressed() or event.is_echo():
+		return
+	var pad := event is InputEventJoypadButton
+	if not pad and not event is InputEventKey:
+		return
+	if menu.use_pad != pad:
+		menu.use_pad = pad
+		menu.prompt()
+		if run:
+			run.hud.state.use_pad = pad
+	var key: int = event.button_index if pad else event.keycode
+	var cancel := key == JOY_BUTTON_B if pad else key == KEY_ESCAPE
+	if menu.visible:
+		if pad and key == JOY_BUTTON_A:
+			get_viewport().set_input_as_handled()
+			menu.activate()
+			return
+		if not cancel:
+			return
+		_back()
+	elif run:
+		if (pad and key==JOY_BUTTON_START) or (not pad and cancel):
+			_pause()
+		elif event.is_action_pressed(&"toggle_help"):
+			_pause(true)
+		elif (pad and key in [JOY_BUTTON_A,JOY_BUTTON_B]) or (not pad and key in [KEY_1,KEY_2,KEY_KP_1,KEY_KP_2]):
+			run.director.respond(key==JOY_BUTTON_B if pad else key in [KEY_2,KEY_KP_2])
+		else:
+			return
+	get_viewport().set_input_as_handled()
