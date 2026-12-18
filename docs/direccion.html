@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Altitud Cero · Dirección de arte y sonido</title>
+<link rel="stylesheet" href="estudio/direccion.css">
+<script src="estudio/vuelo.js" defer></script>
+<script src="estudio/tablero.js" defer></script>
+<script src="estudio/radio/envolventes.js" defer></script>
+<script src="estudio/direccion.js" defer></script>
+</head>
+<body>
+<nav class="bar" aria-label="Documentación">
+  <a href="index.html">← Documentación</a>
+  <a href="gdd.html">GDD</a>
+  <a href="#arte">Arte</a>
+  <a href="#instrumentos">Instrumentos</a>
+  <a href="#radio">Radio</a>
+  <a href="#sonido">Sonido</a>
+  <a href="gdd.html#roadmap">Producción</a>
+</nav>
+<main>
+  <h1 class="sr">Altitud Cero · Dirección de arte y sonido</h1>
+  <div class="stage" id="maqueta" aria-label="Maqueta de pantallas" role="region">
+    <div class="screen" id="menu">
+      <div class="identity">
+        <p class="stencil"><i class="flag"></i> Malvinas &nbsp; / &nbsp; 1982</p>
+        <div class="logo">ALTITUD<br><span>CERO</span></div>
+      </div>
+      <div class="choices">
+        <button data-go="parte">Iniciar misión</button>
+        <button data-go="vuelo">Ver vuelo animado</button>
+        <button data-go="archivo">Archivo</button>
+        <button data-go="ajustes">Ajustes</button>
+      </div>
+      <div class="caption">Atlántico Sur</div>
+    </div>
+    <div class="screen panel" id="parte" hidden>
+      <p class="stencil">Río Gallegos &nbsp; / &nbsp; 01 MAY 1982</p>
+      <h2>Trueno</h2>
+      <p class="measure">Fuerza Aérea Argentina · Grupo 5 · A-4B</p>
+      <p>La costa se pierde entre los chubascos. Hay un buque en la zona y los partes no coinciden.</p>
+      <p>Informá lo que puedas confirmar y volvé con tu sección.</p>
+      <div class="choices">
+        <button data-go="vuelo">Iniciar vuelo</button>
+        <button data-go="menu">Volver al menú</button>
+      </div>
+    </div>
+    <div class="screen" id="vuelo" hidden>
+      <canvas id="scene" aria-label="Vista de seguimiento sobre el Atlántico"></canvas>
+      <canvas id="dials" width="2264" height="500" role="img" aria-label="Tablero analógico"></canvas>
+      <div class="radio" hidden>
+        <div class="receiver">
+          <div class="portrait" aria-hidden="true"></div>
+          <div class="call"><i></i><b></b><span aria-hidden="true"></span></div>
+        </div>
+        <div class="subtitle" role="status"><small></small><b class="sr"></b><span></span></div>
+      </div>
+      <div class="guide" hidden>
+        <span id="prompt" aria-live="polite">Informá lo que ves</span>
+        <div class="report">
+          <button data-report="duda">Sin confirmar</button>
+          <button id="wait">Esperar</button>
+          <button data-report="mercante" hidden>Mercante</button>
+        </div>
+      </div>
+      <div class="transport">
+        <button id="play" title="Pausar o continuar la escena">Pausa</button>
+        <button id="restart" title="Repetir la escena">Repetir</button>
+      </div>
+    </div>
+    <div class="screen panel" id="cierre" hidden>
+      <p class="stencil">Tu vuelo &nbsp; / &nbsp; ejemplo</p>
+      <h2>De regreso</h2>
+      <p id="result">Volviste con la sección. Tu informe dejó la identidad del buque sin confirmar.</p>
+      <p class="measure">01 min 24 s &nbsp; · &nbsp; 26 % de combustible</p>
+      <div class="choices">
+        <button data-go="archivo">Leer el archivo</button>
+        <button data-go="parte">Repetir misión</button>
+        <button data-go="menu">Volver al menú</button>
+      </div>
+    </div>
+    <div class="screen panel" id="archivo" hidden>
+      <p class="stencil">Registro histórico &nbsp; / &nbsp; 01 MAY 1982</p>
+      <h2>Formosa</h2>
+      <p>El <i>Formosa</i> era un mercante argentino. El 1 de mayo, aviones argentinos lo atacaron por error. El buque sobrevivió.</p>
+      <p>La conversación y la posibilidad de cambiar el desenlace son parte del juego.</p>
+      <div class="choices"><button data-go="menu">Volver al menú</button></div>
+    </div>
+    <div class="screen panel" id="ajustes" hidden>
+      <p class="stencil">Preferencias de la maqueta</p>
+      <h2>Ajustes</h2>
+      <label>Instrumentos grandes <input type="checkbox" id="size"></label>
+      <label>Subtítulos <input type="checkbox" id="subs" checked></label>
+      <label>Retratos de radio <input type="checkbox" id="faces" checked></label>
+      <label>Volumen <input type="range" id="level" min="0" max="100" value="65"></label>
+      <div class="choices"><button data-go="vuelo">Probar en vuelo</button><button data-go="menu">Volver al menú</button></div>
+    </div>
+  </div>
+  <div class="deck">
+    <div role="group" aria-label="Pantallas de la maqueta">
+      <button data-go="menu" aria-pressed="true">Menú</button>
+      <button data-go="parte" aria-pressed="false">Parte</button>
+      <button data-go="vuelo" aria-pressed="false">Vuelo</button>
+      <button data-go="cierre" aria-pressed="false">Cierre</button>
+      <button data-go="archivo" aria-pressed="false">Archivo</button>
+      <button data-go="ajustes" aria-pressed="false">Ajustes</button>
+    </div>
+    <div role="group" aria-label="Escuchar en bucle">
+      <button id="voice" aria-pressed="true">Radio</button>
+      <button data-sound="bruma" aria-pressed="false">Música</button>
+      <button data-sound="aire" aria-pressed="false">Aire y motor</button>
+    </div>
+    <audio id="bruma" loop preload="none" src="estudio/bruma.ogg"></audio>
+    <audio id="aire" loop preload="none" src="estudio/aire.ogg"></audio>
+  </div>
+  <div class="notes">
+    <span aria-live="polite" id="note">Elegí «Ver vuelo animado» para escuchar la radio y responder como Trueno.</span>
+    <a href="estudio/trueno.mp4">Ver video · 23 s ↗</a>
+  </div>
+  <noscript>Activá JavaScript para navegar la maqueta. Los textos y enlaces al audio funcionan sin JavaScript.</noscript>
+
+  <article>
+    <header id="arte">
+      <p class="label">Dirección propuesta · Cold Steel · 01</p>
+      <h2>Una franja de luz sobre el agua</h2>
+      <p class="intro">Un avión chico, de pintura gastada, cruza un mar enorme. En la portada el último claro de la tarde recorta la silueta. En vuelo, esa misma franja permite leer dónde termina el agua.</p>
+      <p>Del PDF original rescatamos el contraste frío. De las pruebas de perspectiva, la sombra que da escala. Del <a href="moodboard/Moodboard.html">moodboard</a>, el cielo bajo y la turba. Los volúmenes 3D se leen por planos de luz amplios y pintura mate. La pincelada queda para las nubes y la portada. Al descender, las crestas del mar pasan cada vez más rápido bajo las alas.</p>
+    </header>
+    <div class="refs">
+      <figure><img src="moodboard/fog.jpg" alt="Bruma crema sobre agua oscura"><figcaption>La luz cálida atraviesa una sola capa. Conservar una banda de contraste en el horizonte.</figcaption></figure>
+      <figure><img src="moodboard/malvinas_coast.jpg" alt="Lomas de turba y roca de Malvinas"><figcaption>La costa se reconoce por sus planos bajos de turba y roca. Evitar las cumbres de postal.</figcaption></figure>
+      <figure><img src="moodboard/dagger_crew.jpg" alt="Personal de tierra junto a un avión"><figcaption>El tamaño de una persona devuelve escala al avión. Reservar esa cercanía para el archivo.</figcaption></figure>
+    </div>
+    <p class="source">La portada, el <a href="estudio/rasante.png">primer estudio de vuelo</a>, el cielo y los retratos se generaron con IA. En la secuencia nueva, el navegador dibuja el avión, el agua y los instrumentos en cada cuadro. La malla, la pintura y las insignias son provisorias. <a href="estudio/procedencia.md">Procedencia y prompts</a> · <a href="misiones.html#m1">Fuentes del relato</a>.</p>
+
+    <h3>Paleta de trabajo</h3>
+    <div class="palette">
+      <span style="--c:#10202c">Tinta<br>#10202C</span>
+      <span style="--c:#415969">Plomo<br>#415969</span>
+      <span style="--c:#706f50">Turba<br>#706F50</span>
+      <span style="--c:#f1edda">Papel<br>#F1EDDA</span>
+      <span style="--c:#191d20">Esfera<br>#191D20</span>
+      <span style="--c:#ffc174">Ámbar<br>#FFC174</span>
+    </div>
+    <p>El plomo une mar y cielo con distintos valores. Turba y ocre distinguen al protagonista. Las agujas marfil se recortan sobre esferas casi negras. El ámbar identifica la selección, la referencia fija del horizonte artificial y la luz de transmisión.</p>
+    <h3>Primer lote de modelos y entorno</h3>
+    <dl>
+      <dt>Avión del jugador</dt><dd>Un exterior del A-4B. Aprobar primero una silueta gris desde atrás y en tres cuartos. Priorizar deriva, contorno de alas y reflejo de cabina. Agregar camuflaje de masas grandes, juntas selectivas y desgaste sólo en bordes de acceso. Usar el <a href="moodboard/a4.jpg">ejemplar de la Armada</a> sólo para la forma general. Comparar pintura y marcas con <a href="https://www.skyhawk.org/article-unit/argentine-air-force-group-5">fotografías del Grupo 5</a> antes de cerrar la malla.</dd>
+      <dt>Contrato de importación</dt><dd>Conservar el archivo fuente de Blender en metros. Exportar GLB y envolverlo en una escena de presentación con escala 0,25 para los 4 m por unidad actuales. Morro hacia +X, arriba +Y en el nodo del juego. Fijar el pivote con el modelo de cajas como testigo. Comprobar que al cambiar a cabina se oculta todo el exterior. Comparar capturas con la misma trayectoria y cámara.</dd>
+      <dt>Materiales y distancia</dt><dd>Empezar con un atlas de 2K para el exterior, un material opaco y otro para el vidrio. Presupuesto tentativo. Probar a 720p y 1080p, cerca y lejos. Reducir detalle que parpadee antes de sumar texturas. Aprobar en gris, color y contraluz. Posponer el interior 3D completo.</dd>
+      <dt>Mar y costa</dt><dd>En la <a href="gdd.html#mar">pasada rasante</a> el oleaje corta el reflejo del cielo. La espuma sigue las crestas y el viento dispersa el spray del avión. En cabina, las gotas dejan libre el centro del parabrisas. Revisar las pasadas extremas con alabeo, ya que el impacto se calcula respecto del nivel medio. Mantener las costas fuera de la ruta hasta contar con colisión. El chubasco aumenta la bruma y agita el agua.</dd>
+      <dt>Mercante y boyas</dt><dd>Un volumen lejano de mercante para la prueba de lectura. Para la escena histórica hace falta una fuente visual del <i>Formosa</i>. La referencia de <i>Sir Tristram</i> pertenece a otra misión. Retirar gradualmente las boyas de laboratorio si sombra y espuma ya comunican escala.</dd>
+    </dl>
+    <section id="interfaz">
+      <p class="label">Interfaz · 02</p>
+      <h2>Del parte al parabrisas</h2>
+      <p>La maqueta de esta página tiene vuelo dirigido. Comparala con las <a href="gdd.html#godot">capturas del juego en Godot</a>, donde ya se puede pilotar el A-4B, responder y volver.</p>
+      <p>El menú toma las proporciones de una carátula de vuelo. Dos líneas de título condensado, un filete celeste y una sola selección ámbar. La costa y el fuselaje siguen visibles a la derecha. En la lista, el cursor y la línea de base indican el foco. Al volver, recuperar la opción elegida.</p>
+      <dl>
+        <dt>Menú y parte</dt><dd>En la prueba, Iniciar misión, Archivo y Ajustes. En escritorio sumar Salir. Mostrar Continuar sólo si existe progreso compatible. Fecha, sección, una situación breve y una consigna antes de iniciar. Sin cuenta regresiva de lectura.</dd>
+        <dt>En vuelo</dt><dd>Instrumental en el borde inferior, radio a la izquierda y una sola pregunta arriba cuando la voz termina. Mantener despejados el avión y la franja del horizonte. Una emergencia del juego desplaza la pregunta y suspende la ayuda.</dd>
+        <dt>Pausa y resultado</dt><dd>Congelar simulación y voces. Reanudar, reiniciar con confirmación, ajustar o volver al menú. Tras el vuelo, separar resultado propio y archivo histórico. Permitir repetir sin releer el parte. Si hay un fallo, explicar qué ocurrió y ofrecer otra salida sin espera.</dd>
+        <dt>Tipografía</dt><dd>Probar Oswald Bold para títulos, IBM Plex Sans para narración y cifras tabulares en JetBrains Mono para instrumentos. La maqueta usa equivalentes del sistema. En el juego, empaquetar localmente las fuentes seleccionadas y sus licencias. Verificar ñ, tildes, signos de apertura y etiquetas en inglés más largas.</dd>
+        <dt>Accesibilidad</dt><dd>Objetivo a 1080p de 26 px para cuerpo y 32 px para cifras clave, con escala hasta 150 %. Probar a 1280 × 720, 1920 × 1080 y 21∶9. Navegación por foco, reasignación, inversión de cabeceo, subtítulos con hablante, reducción de sacudidas, destellos y cambios automáticos de cámara. Ajustar contraste sobre cielo claro y mar oscuro.</dd>
+      </dl>
+      <p><a href="#maqueta">Volver a la maqueta ↑</a> · La trayectoria está dirigida. Vos elegís la respuesta por radio. Con «Sin confirmar» la sección vuelve enseguida. Con «Esperar» hay cinco segundos más de vuelo, una repregunta y otra opción de informe. Los tiempos y las reservas al cierre ilustran la misión completa. Esc vuelve al menú.</p>
+    </section>
+
+    <section id="instrumentos">
+      <p class="label">Instrumental · 03 / A-4B</p>
+      <h2>Cinco relojes bajo el ala</h2>
+      <p class="intro">Durante el descenso, mirá la aguja de altura. Cuando la superficie del agua se acerca, el giro se hace más lento. A su lado, el horizonte artificial acompaña el alabeo.</p>
+      <figure class="inspect">
+        <canvas id="detail" width="2264" height="500" aria-label="Detalle del instrumental de Trueno"></canvas>
+        <label for="instant">Recorré el descenso <input type="range" id="instant" min="0" max="9" step=".05" value="4.4"><output for="instant" id="readings"></output></label>
+      </figure>
+      <p>La foto del A-4B en <a href="https://www.skyhawk.org/page/skyhawk-cockpit">The Driver’s Office · The Skyhawk Association</a> orienta el diseño de las esferas, los biseles y las marcas. Para la vista exterior agrupamos cinco lecturas en una placa corta. Las escalas y el orden son una adaptación de juego. Falta contrastar cada instrumento con una cabina argentina de 1982.</p>
+      <dl>
+        <dt>Combustible y velocidad</dt><dd>En el extremo izquierdo, una aguja pequeña indica la reserva en porcentaje, como en el POC. El segundo reloj marca nudos. Su arco amplio permite reconocer si la velocidad sube o baja sin leer cada cifra.</dd>
+        <dt>Horizonte artificial</dt><dd>Al centro, la referencia ámbar queda fija. Los campos azul y tierra se inclinan y suben o bajan con el avión. El mar exterior recibe sólo una fracción del giro para que la cámara conserve una referencia estable.</dd>
+        <dt>Altitud y rumbo</dt><dd>El cuarto reloj combina una aguja de mil pies por vuelta con un contador en pies. A la derecha, la rosa gira bajo un índice fijo. El pequeño avión ámbar ayuda a encontrar el rumbo de un vistazo.</dd>
+        <dt>En Godot</dt><dd>Partir de los controles de altímetro y horizonte del POC. Leer de <code>HudState</code> los campos <code>fuel_pct</code>, <code>speed_kn</code>, <code>bank_deg</code>, <code>pitch_deg</code>, <code>alt_m</code> y <code>heading_rad</code>. Convertir los metros a pies sólo al dibujar esta esfera. Compartir la lectura entre cámara exterior y cabina para evitar dos juegos de agujas en pantalla.</dd>
+        <dt>Otros aviones</dt><dd>Para el Super Étendard, el MB-339 y el Pucará, armar una ficha por variante con foto fechada, unidades, graduación y disposición. Mantener la altura del panel en pantalla. Revisar por separado qué relojes se conservan y cómo dibujar cada carátula.</dd>
+      </dl>
+    </section>
+
+    <section id="radio">
+      <p class="label">Radio · 04 / Trueno</p>
+      <h2>Dos caras para una llamada</h2>
+      <p class="intro">«Trueno, de Torre. ¿Me escuchás?» Aparece el controlador de Río Gallegos. El canal queda libre un instante. Cuando contesta el piloto, baja la mirada a los instrumentos y vuelve a mirar al frente.</p>
+      <div class="cast">
+        <figure><div class="portrait piloto" role="img" aria-label="Piloto con casco claro gastado y máscara de oxígeno sobre nariz y boca"></div><figcaption><strong>Trueno · Grupo 5</strong>Casco blanco mate, visera levantada, máscara de oxígeno y correas oscuras. Los ojos quedan entre la sombra del casco y el borde de goma.</figcaption></figure>
+        <figure><div class="portrait torre" role="img" aria-label="Controlador con bigote, auriculares y campera junto a la ventana de la torre"></div><figcaption><strong>Torre · Río Gallegos</strong>El cuello de lana asoma por la campera de abrigo. Tras el vidrio, una franja de pasto seco bajo el cielo gris de la Patagonia.</figcaption></figure>
+      </div>
+      <p>Los dos personajes y el intercambio son ficticios. Buscamos el color apagado de una copia fotográfica de época. Conservamos los planos amplios del avión y suavizamos las facetas en la piel. La luz es pareja, la tela tiene peso y las marcas de uso se ven en el casco y los auriculares. <a href="guiones.html#m1">Leer los ocho parlamentos</a>.</p>
+      <h3 id="archivo-visual">Del archivo al retrato</h3>
+      <dl>
+        <dt>Río Gallegos</dt><dd>En la <a href="https://fundacionmalvinas.org/los-valientes-halcones-del-12-de-mayo-de-1982/">foto del Grupo 5 junto al C-239</a> del 13 de mayo se distinguen el casco claro, las camperas y los cortes de pelo. Es la referencia más cercana a la unidad de Trueno. La foto es posterior al episodio del <i>Formosa</i>.</dd>
+        <dt>Casco y máscara</dt><dd>La <a href="https://esga.mil.ar/web/storage/Testimonio-de-una-Trilogia-MARTINEZ.pdf#page=77">foto de Gustavo Aguirre Faget en el libro de José Luis Martínez</a> muestra la visera levantada y la máscara apartada. Era piloto de Dagger. Para la forma de la máscara puesta consultamos también la <a href="https://parquedelamemoria.org.ar/wp-content/uploads/2020/03/Lola-Arias_parquedelamemoria.pdf#page=5">recreación de Guillermo Dellépiane en <i>Veteranos</i></a>, de Lola Arias. La combinación dibujada es aproximada.</dd>
+        <dt>La voz detrás de la máscara</dt><dd>En <a href="https://www.asociacionatta.com.ar/Libros/Malvinas-1982-Cano.pdf#page=136">Recuerdos transporteros, pág. 136</a>, Alfredo Cano describe cómo la máscara de oxígeno alteraba las voces de los pilotos de A-4 que le daban ánimo por radio. Tomamos de ahí un criterio para el retrato. Al transmitir, la máscara queda puesta y la expresión cambia en los ojos.</dd>
+        <dt>Personal de tierra</dt><dd>En la <a href="https://www.argentina.gob.ar/node/370370">crónica de Tránsito Aéreo de la Fuerza Aérea Argentina</a>, la foto de Avero, Silva y Pedrozo sirve de referencia para el abrigo y los tonos del uniforme. Fue tomada en otro destino. El interior de la torre, los auriculares y la ubicación de las banderas son decisiones de arte.</dd>
+      </dl>
+      <h3>Cómo se anima cada turno</h3>
+      <dl>
+        <dt>Al abrir el canal</dt><dd>La voz desplaza el motor a segundo plano. En unos 110 ms aparecen el retrato, el indicativo, la luz de transmisión y el subtítulo. La barra de nivel acompaña a la voz. Sólo se ve a quien habla.</dd>
+        <dt>Mientras habla</dt><dd>Medimos la intensidad de la voz limpia 30 veces por segundo. Torre alterna entre tres aperturas de boca y un parpadeo. Trueno mantiene la máscara puesta, tensa las cejas al hablar, mira abajo en algunas frases y parpadea en las pausas. La estática queda fuera del cálculo. El retrato se desvanece en 120 ms.</dd>
+        <dt>Cuando te toca</dt><dd>Se retira la tarjeta y aparecen las respuestas. La elección se escucha en la voz de Trueno. Torre acusa recibo y, al cerrarse el canal, quedan el aire y el motor.</dd>
+        <dt>En Godot</dt><dd>Guardar por línea el identificador, el hablante, el texto, el audio y la curva de intensidad. Un único reproductor de voz marca el tiempo del retrato y el subtítulo. Recortar la hoja de cuatro poses con <code>AtlasTexture</code>. Al pausar, congelar la cara en la misma muestra. Al reiniciar, descartar el mensaje y las respuestas pendientes.</dd>
+      </dl>
+      <p><a href="#maqueta">Probar otra vez ↑</a> · En Ajustes, ocultá los retratos o ampliá los instrumentos. Probá una pasada con Radio silenciada y subtítulos activos. Debería quedar claro quién pregunta, cuándo responder y qué cambió al esperar.</p>
+    </section>
+
+    <section id="sonido">
+      <p class="label">Música y sonido · 05</p>
+      <h2>El silencio después de la radio</h2>
+      <p class="intro">La música se retira justo cuando esperamos una respuesta. Durante unos segundos quedan el aire, la turbina y una voz cerca del oído.</p>
+      <p>Probá primero <a href="estudio/bruma.ogg">Bruma · 32 s</a> en el menú. Al pasar a vuelo entra <a href="estudio/aire.ogg">Aire y motor · 16 s</a>. La maqueta baja ambas pistas durante las voces sintéticas de prueba. Escuchá el <a href="estudio/trueno.mp4">montaje de 23 segundos</a> para comparar las pausas entre frases.</p>
+      <dl>
+        <dt>Menú y cierre</dt><dd>Re menor en 6/8, negra con puntillo a 60. Cuatro notas, re, la, mi y fa. Ataque de cuerda apagada con un fondo de sintetizador lento. Entrar al parte recorta el pulso. Al regreso quedan dos notas y la última se suspende. El archivo abre en silencio.</dd>
+        <dt>Vuelo</dt><dd>Separar el grave del motor que acompaña al acelerador del aire que sigue la velocidad. La cámara de cabina amortigua agudos externos y acerca la radio. El rasante suma ráfagas breves de espuma en estéreo. La señal de pérdida existente necesita revisión de fatiga en sesiones largas.</dd>
+        <dt>Radio e interfaz</dt><dd>Interpretación rioplatense contenida, voces ficticias, frases cortas. Un clic seco de interruptor para confirmar y otro más leve para moverse. Probar los diálogos sin filtro antes de agregar ruido de radio. Una alarma interrumpe la locución secundaria y descarta mensajes vencidos.</dd>
+        <dt>Mezcla en Godot</dt><dd>Separar buses de música, motor y mundo, radio, avisos e interfaz. Como primer ensayo, bajar 6 dB la música y 3 dB el motor durante la radio, recuperación en 400 ms. Mantener avisos visibles aun en silencio. Comparar auriculares, parlantes de notebook y mezcla mono. Al reiniciar, comprobar que cada bucle sigue sonando una sola vez.</dd>
+      </dl>
+      <p class="source">Los bocetos están en <code>docs/estudio/</code>. El <a href="estudio/bocetos.py">generador reproducible</a> usa síntesis y ruido filtrado. Para la prueba en motor separar las capas, revisar permisos y pasar sólo los archivos seleccionados a <code>assets/</code>.</p>
+    </section>
+    <footer><a href="gdd.html#prueba">Cómo evaluar la salida →</a><a href="#maqueta">Pantallas ↑</a></footer>
+  </article>
+</main>
+</body>
+</html>
