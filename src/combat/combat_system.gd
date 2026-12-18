@@ -11,6 +11,7 @@ var player: Aircraft
 var locked_ship: Node3D = null       ## blanco lockeado para el Exocet (Fase 2)
 var exocet_stock := 3
 var _cannon_t := 0.0
+var _ships: Array[EnemyShip] = []    ## todos los buques del campo, vivos y hundidos (los pone la misión)
 
 
 func _ready() -> void:
@@ -23,25 +24,73 @@ func _ready() -> void:
 		player.hp = tuning.player_hp
 		player.set_bomb_load(tuning.bomb_stock)   # cuelga las bombas bajo el avión
 	exocet_stock = tuning.exocet_stock
-	EventBus.player_respawned.connect(_on_player_respawned)
-	# Fase 1: un buque para el primer encuentro. Lejos, para que haya aproximación: te da lugar a
-	# bajar al ras, cargar el Wave Skimmer Overdrive, y recién ahí asomarte a atacar.
-	# (En M1 esto pasa a ser una FORMACIÓN de buques con posiciones de misión — sub-fase 4.)
-	_spawn_ship(Vector3(1500, 0, -60))
+	EventBus.player_respawned.connect(rearm)
+	# El combate NO decide qué buques hay ni dónde: eso es de la misión (`MissionDirector` llama a
+	# `spawn_ship`). Sin misión, el mar queda vacío.
 
 
-## Rearme al respawnear: las bombas las repone el propio avión (sus pilones); acá el Exocet + el lock.
-func _on_player_respawned() -> void:
+## Rearme (respawn / reinicio de misión): las bombas las repone el propio avión (sus pilones); acá el
+## Exocet + el lock.
+func rearm() -> void:
 	exocet_stock = tuning.exocet_stock
 	locked_ship = null
 	EventBus.lock_changed.emit(null)
 
 
-func _spawn_ship(pos: Vector3) -> void:
-	var ship := ENEMY_SHIP.new()
+## Pone un buque en el mar. Lo llama la misión al armar (o rearmar) el escenario.
+func spawn_ship(pos: Vector3) -> EnemyShip:
+	var ship: EnemyShip = ENEMY_SHIP.new()
 	add_child(ship)
 	ship.setup(pos, player, self, tuning)
 	ship.reset_physics_interpolation()   # aparece en su lugar (no "viaja" desde el origen)
+	_ships.append(ship)
+	return ship
+
+
+## Saca del mundo todos los buques (vivos y hundidos) y lo que esté en vuelo, y suelta el lock.
+func clear_field() -> void:
+	for ship: EnemyShip in _ships:
+		if is_instance_valid(ship):
+			ship.remove_from_group("enemy_ships")   # ya, no al final del frame: nadie más lo tiene que ver
+			ship.queue_free()
+	_ships.clear()
+	for node: Node in get_children():
+		if node is Projectile:
+			node.queue_free()
+	if locked_ship != null:
+		locked_ship = null
+		EventBus.lock_changed.emit(null)
+
+
+func ships_total() -> int:
+	return _ships.size()
+
+
+func ships_alive() -> int:
+	var n := 0
+	for ship: EnemyShip in _ships:
+		if is_instance_valid(ship) and ship.is_alive():
+			n += 1
+	return n
+
+
+## El buque a flote más cercano a `from` (null si no queda ninguno).
+func nearest_ship(from: Vector3) -> EnemyShip:
+	var best: EnemyShip = null
+	var best_d := INF
+	for ship: EnemyShip in _ships:
+		if not is_instance_valid(ship) or not ship.is_alive():
+			continue
+		var d := from.distance_squared_to(ship.position)
+		if d < best_d:
+			best_d = d
+			best = ship
+	return best
+
+
+## true si hay un blanco enganchado y sigue a flote.
+func has_lock() -> bool:
+	return locked_ship != null and is_instance_valid(locked_ship) and locked_ship.is_alive()
 
 
 func spawn_projectile(kind: String, pos: Vector3, vel: Vector3, target: Node3D, damage: float) -> void:

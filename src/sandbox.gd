@@ -5,6 +5,8 @@ extends Node3D
 
 const TUNING_PATH := "res://data/flight_tuning.tres"
 
+var _director: MissionDirector
+
 
 func _ready() -> void:
 	# Los tunables se cargan por el autoload `Tuning` (así aparecen en el panel de desarrollo, F1) y se
@@ -18,7 +20,14 @@ func _ready() -> void:
 	var ocean := Ocean.new()
 	add_child(ocean)
 
+	var mission_tuning: MissionTuning = Tuning.add(&"mission", "Misión", "res://data/mission_tuning.tres") as MissionTuning
+	if mission_tuning == null:
+		mission_tuning = MissionTuning.new()
+
+	# Boyas de referencia a lo largo de todo el corredor, hasta pasada la flota (sin ellas, al ras no hay
+	# con qué juzgar altura ni velocidad).
 	var refs := ReferenceField.new()
+	refs.x_to = mission_tuning.target_dist + 600.0
 	add_child(refs)
 
 	var plane := Aircraft.new()
@@ -47,12 +56,22 @@ func _ready() -> void:
 	add_child(combat)
 	hud.combat = combat
 
-	# Estructura de misión en 3 actos (ingreso alto → picada → rasante). Desacoplado: emite act_changed,
-	# la cámara y el HUD reaccionan por su cuenta.
+	# Estructura de misión en 3 actos (ingreso alto → picada → rasante) + escenario de prueba: el director
+	# pone la flota, reinicia el intento y decide qué te pide el juego. Emite act_changed; la cámara y el HUD
+	# reaccionan por su cuenta.
 	var director := MissionDirector.new()
 	director.player = plane
+	director.combat = combat
 	director.camera = cam
+	director.tuning = mission_tuning
 	add_child(director)
+	hud.mission = director
+	_director = director
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"restart_mission") and _director != null:
+		_director.restart()
 
 
 func _build_environment() -> void:

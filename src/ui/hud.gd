@@ -12,6 +12,7 @@ extends CanvasLayer
 var aircraft: Aircraft
 var camera: FlightCamera
 var combat: CombatSystem
+var mission: MissionDirector          ## opcional: sin misión, la guía no se dibuja
 
 # --- La costura ---
 var state := HudState.new()
@@ -28,6 +29,8 @@ var _overdrive: OverdriveBar
 var _glass: CockpitGlass
 var _frame: CockpitFrame
 var _act_banner: ActBanner
+var _objective: ObjectivePanel
+var _help: HelpCard
 
 
 func _ready() -> void:
@@ -99,6 +102,25 @@ func _ready() -> void:
 	_act_banner.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_act_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_act_banner)
+
+	# Guía de misión: qué hay que hacer ahora + rombo sobre el blanco + avisos grandes.
+	_objective = ObjectivePanel.new()
+	_objective.state = state
+	_objective.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_objective)
+
+	# Tarjeta de ayuda ([H]). Arriba de todo.
+	_help = HelpCard.new()
+	_help.state = state
+	_help.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_help.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_help)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"toggle_help"):
+		state.help_open = not state.help_open
 
 
 ## Ancla y ubica un widget (helper para no repetir 6 líneas por instrumento).
@@ -187,6 +209,34 @@ func _sample() -> void:
 			s.boresight_screen = camera.unproject_position(bp)
 
 	_sample_combat(s)
+	_sample_mission(s)
+
+
+## Misión: estado, guía y el buque de referencia ya proyectado a pantalla (el widget es 2D puro).
+func _sample_mission(s: HudState) -> void:
+	s.mission_on = mission != null and is_instance_valid(mission)
+	s.target_valid = false
+	s.target_on_screen = false
+	if not s.mission_on:
+		return
+	s.mission_complete = mission.is_complete()
+	s.mission_cue = mission.cue()
+	s.mission_notice = mission.notice()
+	s.mission_notice_left = mission.notice_left()
+	s.mission_time_s = mission.elapsed()
+	s.ships_alive = mission.ships_alive()
+	s.ships_total = mission.ships_total()
+	var ship := mission.target()
+	if ship == null:
+		return
+	s.target_valid = true
+	s.target_dist_m = mission.target_distance() * aircraft.tuning.meters_per_unit
+	s.target_bearing_deg = rad_to_deg(mission.target_bearing())
+	if camera != null:
+		var wp: Vector3 = ship.position + Vector3(0, 6, 0)
+		s.target_on_screen = not camera.is_position_behind(wp)
+		if s.target_on_screen:
+			s.target_screen = camera.unproject_position(wp)
 
 
 func _sample_combat(s: HudState) -> void:

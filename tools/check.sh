@@ -7,6 +7,7 @@
 #   4. suavidad           (tick fijo + interpolación: la pose que se dibuja no avanza a saltos)
 #   5. herramientas       (autoloads Tuning y Debug)
 #   6. combate            (prueba de humo: detección → AA, lock → Exocet, cañón, bomba)
+#   7. misión             (prueba de humo: actos, guía en pantalla, reinicio, misión cumplida)
 #
 # Binario de Godot: variable GODOT, o `godot` en el PATH.   Opción: --no-rescan (saltea el rescan de clases).
 set -u
@@ -92,6 +93,11 @@ godot res://tests/ToolsTest.tscn | sed 's/^/   /'
 section "6. Combate (prueba de humo sobre la escena real)"
 godot --fixed-fps 120 res://tests/CombatSmoke.tscn | sed 's/^/   /'
 [ "${PIPESTATUS[0]}" -ne 0 ] && bad "la cadena de combate se rompió"
+
+# ── 7. Misión ────────────────────────────────────────────────────────────────
+section "7. Misión (prueba de humo sobre la escena real)"
+godot --fixed-fps 120 res://tests/MissionSmoke.tscn | sed 's/^/   /'
+[ "${PIPESTATUS[0]}" -ne 0 ] && bad "la estructura de misión se rompió"
 
 printf '\n'
 if [ "$fails" -eq 0 ]; then echo "TODO OK"; else echo "$fails CHEQUEO(S) FALLARON"; fi

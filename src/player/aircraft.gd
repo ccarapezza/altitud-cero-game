@@ -378,7 +378,7 @@ func _fly_physical(delta: float) -> void:
 	position += velocity * delta
 	speed = velocity.length()
 	if position.y <= tuning.crash_y:
-		_crash()
+		_crash(&"estrellado")
 
 	_update_alarm(absf(aoa) > deg_to_rad(tuning.aoa_warn_deg))
 
@@ -453,7 +453,7 @@ func _fly_railed(delta: float) -> void:
 	position += fwd * speed * delta
 	aoa = 0.0
 	if position.y <= tuning.crash_y:
-		_crash()
+		_crash(&"estrellado")
 	_update_alarm(false)
 
 
@@ -489,7 +489,7 @@ func _on_player_hit(amount: float) -> void:
 	hp = maxi(0, hp - int(ceilf(amount)))
 	_hit_flash = 0.3
 	if hp <= 0:
-		_crash()   # derribado → respawn (reposiciona, refuela y restaura HP)
+		_crash(&"derribado")   # derribado → respawn (reposiciona, refuela y restaura HP)
 
 
 func pitch_deg() -> float:
@@ -641,7 +641,9 @@ func reset_state(pos: Vector3, attitude: Basis, p_speed: float, p_throttle: floa
 	_sync_node()
 
 
-func _crash() -> void:
+## `reason`: &"estrellado" (tocaste el agua) o &"derribado" (te quedaste sin HP). Lo oye la misión.
+func _crash(reason: StringName) -> void:
+	EventBus.player_down.emit(reason)
 	position.y = 14.0
 	var f := Vector3(orient.x.x, 0.0, orient.x.z).normalized()
 	if f.length() < 0.1:

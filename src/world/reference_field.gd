@@ -1,45 +1,54 @@
 class_name ReferenceField
 extends Node3D
-## Objetos de referencia para juzgar el FEEL: boyas que pasan (sensación de velocidad)
-## y un par de buques placeholder (escala + algo a lo que volar cerca/rasante).
+## Objetos de referencia para juzgar el FEEL: boyas que pasan (sensación de velocidad y de altura).
+## Cubren un corredor sobre el eje X (de `x_from` a `x_to`) y `z_half` a cada lado; quien arma la escena
+## lo estira hasta donde haga falta. Son UN solo draw call (MultiMesh), así que el largo no cuesta.
 
-const BUOY_GRID := 9          ## NxN boyas
 const BUOY_SPACING := 120.0
+
+var x_from := -480.0
+var x_to := 480.0
+var z_half := 480.0
 
 
 func _ready() -> void:
 	_build_buoys()
-	# Los buques ahora los spawnea el CombatSystem (enemy_ship.gd). Ver src/combat/.
+	# Los buques los pone la misión a través del CombatSystem (enemy_ship.gd). Ver src/combat/.
 
 
 func _build_buoys() -> void:
-	var half := BUOY_GRID / 2
-	for ix in range(-half, half + 1):
-		for iz in range(-half, half + 1):
-			var gx := int(ix)
-			var gz := int(iz)
-			# pseudo-aleatorio determinista para que no sea una grilla perfecta
-			var h := absi((gx * 73856093) ^ (gz * 19349663))
-			var jitter := Vector3(float(h % 50) - 25.0, 0.0, float((h / 50) % 50) - 25.0)
-			var pos := Vector3(float(gx) * BUOY_SPACING, 0.0, float(gz) * BUOY_SPACING) + jitter
-			_buoy(pos)
-
-
-func _buoy(pos: Vector3) -> void:
-	var mi := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 1.2
 	cyl.bottom_radius = 1.8
 	cyl.height = 7.0
-	mi.mesh = cyl
-	mi.position = pos + Vector3(0, 2.0, 0)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.9, 0.35, 0.15)
 	m.emission_enabled = true
 	m.emission = Color(1.0, 0.5, 0.2)
 	m.emission_energy_multiplier = 0.5
-	mi.material_override = m
-	add_child(mi)
+	cyl.material = m
+
+	var ix0 := floori(x_from / BUOY_SPACING)
+	var ix1 := ceili(x_to / BUOY_SPACING)
+	var iz1 := floori(z_half / BUOY_SPACING)
+	var spots: Array[Vector3] = []
+	for gx: int in range(ix0, ix1 + 1):
+		for gz: int in range(-iz1, iz1 + 1):
+			# pseudo-aleatorio determinista para que no sea una grilla perfecta
+			var h := absi((gx * 73856093) ^ (gz * 19349663))
+			@warning_ignore("integer_division")
+			var jitter := Vector3(float(h % 50) - 25.0, 0.0, float((h / 50) % 50) - 25.0)
+			spots.append(Vector3(float(gx) * BUOY_SPACING, 2.0, float(gz) * BUOY_SPACING) + jitter)
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = cyl
+	mm.instance_count = spots.size()
+	for i: int in range(spots.size()):
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, spots[i]))
+	var field := MultiMeshInstance3D.new()
+	field.multimesh = mm
+	add_child(field)
 
 
 func _build_ship(pos: Vector3) -> void:

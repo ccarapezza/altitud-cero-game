@@ -1,6 +1,6 @@
 extends Node
-## PRUEBA DE HUMO DEL COMBATE: arma la escena real del juego, pone al avión cerca del buque y aprieta los
-## botones. Comprueba que la cadena entera sigue viva (detección → AA → impacto; lock → Exocet → buque hundido;
+## PRUEBA DE HUMO DEL COMBATE: arma la escena real del juego, deja un solo buque, pone al avión cerca y aprieta
+## los botones. Comprueba que la cadena entera sigue viva (detección → AA → impacto; lock → Exocet → buque hundido;
 ## cañón; bomba). No mide feel ni balance: avisa si un refactor rompió algo.
 ##
 ##   godot --headless --fixed-fps 120 --path . res://tests/CombatSmoke.tscn
@@ -77,11 +77,15 @@ func _run() -> void:
 	var plane := get_tree().get_first_node_in_group(&"player") as Aircraft
 	_plane = plane
 	var combat := _combat()
-	var ship := get_tree().get_first_node_in_group(&"enemy_ships") as EnemyShip
-	_check(plane != null and combat != null and ship != null, "la escena arma avión, combate y un buque")
-	if plane == null or combat == null or ship == null:
+	_check(plane != null and combat != null, "la escena arma avión y combate")
+	if plane == null or combat == null:
 		get_tree().quit(1)
 		return
+	# Un solo buque, puesto por la prueba: así no depende de la flota que arme la misión.
+	combat.clear_field()
+	var ship := combat.spawn_ship(Vector3(1500.0, 0.0, -60.0))
+	await _ticks(2)
+	_check(ship != null and ship.is_alive() and combat.ships_alive() == 1, "el combate pone un buque en el mar")
 	var mpu: float = plane.tuning.meters_per_unit
 	var toward_ship := Basis.IDENTITY   # el morro (X) apunta a +X; el avión se pone al oeste del buque
 	plane.max_hp = 999                  # que no lo derriben a mitad de la prueba

@@ -70,5 +70,22 @@ var boresight_on_screen := false
 # --- Misión (estructura en 3 actos) ---
 var act: StringName = &"ingreso"   ## ingreso / picada / rasante (lo setea hud.gd al oír act_changed)
 
+# --- Misión: objetivo y guía (los llena hud.gd desde el MissionDirector) ---
+var mission_on := false             ## hay una misión corriendo; si no, los widgets de misión no dibujan
+var mission_complete := false
+var mission_cue: StringName = &""   ## qué te pide el juego AHORA (id; `objective_panel` lo pasa a texto)
+var mission_notice: StringName = &""    ## aviso grande: derribado / estrellado / reinicio / hundido / cumplida
+var mission_notice_left := 0.0      ## segundos que le quedan al aviso (para desvanecerlo)
+var mission_time_s := 0.0           ## segundos de vuelo del intento
+var ships_alive := 0
+var ships_total := 0
+# Buque de referencia (el enganchado o, si no, el más cercano a flote): el rombo que guía hasta la flota.
+var target_valid := false
+var target_dist_m := 0.0
+var target_bearing_deg := 0.0       ## hacia dónde queda respecto de tu morro (+ = a tu derecha)
+var target_screen := Vector2.ZERO   ## posición en PANTALLA (ya proyectada)
+var target_on_screen := false       ## false si está detrás de la cámara
+var help_open := false              ## tarjeta de ayuda abierta ([H])
+
 # --- Contexto ---
 var cam_name := "—"

@@ -13,6 +13,7 @@ extends CanvasLayer
 ## Línea de comandos (después de `--`), para verificar sin manos:
 ##   --debug-panel[=<pestaña>]   --debug-telemetry   --debug-scenario=<id>   --debug-camera=<chase|cockpit|tactical>
 ##   --debug-set=<conjunto>.<prop>=<valor>   --debug-speed=<x>   --debug-shot=<png absoluto>   --debug-shot-at=<s>
+##   --debug-start=<inicio|picada|rasante|ataque>   --debug-press=<acción de entrada>
 ## (El `class_name` es sólo para tipar las referencias desde la UI. Se usa siempre como `Debug`.)
 
 const SPEEDS: Array[float] = [0.1, 0.25, 0.5, 1.0]
@@ -59,6 +60,21 @@ func _ready() -> void:
 # ─────────────────────────────────────────────────────────────────────────────
 func subject() -> Aircraft:
 	return get_tree().get_first_node_in_group(&"player") as Aircraft
+
+
+## La misión en curso (null si la escena no tiene). Se encuentra por grupo, igual que el avión.
+func mission() -> MissionDirector:
+	return get_tree().get_first_node_in_group(&"mission") as MissionDirector
+
+
+## Reinicia el escenario de prueba desde uno de sus puntos de partida (inicio · picada · rasante · ataque):
+## flota a flote, armamento completo, y el avión puesto en ese tramo.
+func goto_mission_start(id: StringName) -> void:
+	var m := mission()
+	if m == null:
+		return
+	stop_script()
+	m.goto_start(id)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -309,6 +325,13 @@ func _apply_cli() -> void:
 				str_to_var(arg.get_slice("=", 2)))
 		elif arg.begins_with("--debug-speed="):
 			set_speed(arg.get_slice("=", 1).to_float())
+		elif arg.begins_with("--debug-start="):
+			goto_mission_start(StringName(arg.get_slice("=", 1)))
+		elif arg.begins_with("--debug-press="):
+			var press := InputEventAction.new()
+			press.action = StringName(arg.get_slice("=", 1))
+			press.pressed = true
+			Input.parse_input_event(press)
 		elif arg.begins_with("--debug-shot="):
 			_shot_path = arg.get_slice("=", 1)
 		elif arg.begins_with("--debug-shot-at="):

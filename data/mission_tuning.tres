@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="MissionTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/mission/mission_tuning.gd" id="1_mt"]
+
+[resource]
+script = ExtResource("1_mt")
+ingreso_alt = 700.0
+rasante_alt = 60.0
+picada_path_deg = 18.0
+auto_camera = true
+target_dist = 2400.0
+escorts = 2
+escort_spread = 220.0
+escort_lead = 130.0
+dive_cue_dist = 1300.0
+pullout_warn_s = 5.0
+turn_cue_deg = 35.0
+notice_seconds = 4.0
+low_start_alt_m = 30.0
+low_start_speed = 52.0
+rasante_start_dist = 1000.0
+ataque_start_dist = 430.0

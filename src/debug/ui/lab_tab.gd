@@ -1,6 +1,7 @@
 class_name DebugLabTab
 extends ScrollContainer
-## Pestaña "Laboratorio" del panel F1: control del tiempo, escenarios de vuelo, ayudas, telemetría y rendimiento.
+## Pestaña "Laboratorio" del panel F1: control del tiempo, puntos de partida de la misión, escenarios de vuelo,
+## ayudas, telemetría y rendimiento.
 ## Todo lo que hace lo hace a través de `DebugTools` (el autoload `Debug`).
 
 var tools: DebugTools
@@ -44,6 +45,29 @@ func _ready() -> void:
 		speed_row.add_child(b)
 		_speed_buttons.append(b)
 	box.add_child(_note("La cámara lenta es exacta: los mismos ticks, más espaciados. La física no cambia."))
+
+	# --- Misión de prueba: saltar a un tramo ---
+	var mission := tools.mission()
+	if mission != null:
+		box.add_child(DebugTheme.heading("Misión de prueba"))
+		var plane := tools.subject()
+		var km_per_unit: float = (plane.tuning.meters_per_unit if plane != null else 4.0) / 1000.0
+		for sp: MissionDirector.StartPoint in mission.start_points():
+			var mrow := HBoxContainer.new()
+			box.add_child(mrow)
+			var mlabel := DebugTheme.label(sp.title, Color.WHITE, 13)
+			mlabel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			mlabel.clip_text = true
+			mlabel.mouse_filter = Control.MOUSE_FILTER_PASS
+			mlabel.tooltip_text = DebugTuningRow._wrap(sp.note, 62)
+			mrow.add_child(mlabel)
+			var where := DebugTheme.label("%.0f m · a %.1f km" % [sp.alt_m, sp.dist * km_per_unit], DebugTheme.DIM, 12)
+			mrow.add_child(where)
+			var mgo := DebugTheme.button("Ir", "Reinicia el intento desde acá: flota a flote y armamento completo.")
+			var start_id: StringName = sp.id
+			mgo.pressed.connect(func() -> void: tools.goto_mission_start(start_id))
+			mrow.add_child(mgo)
+		box.add_child(_note("Para probar un tramo sin volar todo lo anterior. Las distancias y alturas se tunean en la pestaña Misión; Enter reinicia el intento completo."))
 
 	# --- Escenarios ---
 	box.add_child(DebugTheme.heading("Escenarios de vuelo"))

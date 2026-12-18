@@ -13,7 +13,7 @@ var _blink := 0.0
 
 func _ready() -> void:
 	_text = _make_label(Vector2(20, 16), Color(0.40, 1.0, 0.55), Color(0, 0.1, 0, 1), 4)
-	_warn = _make_label(Vector2(20, 136), Color(1.0, 0.25, 0.18), Color(0.1, 0, 0, 1), 5)
+	_warn = _make_label(Vector2(20, 162), Color(1.0, 0.25, 0.18), Color(0.1, 0, 0, 1), 5)
 	_warn.scale = Vector2(1.6, 1.6)
 	_warn.visible = false
 
@@ -39,7 +39,8 @@ func _process(delta: float) -> void:
 			state.aoa_deg, state.g_load, state.pitch_deg, state.bank, state.cam_name]
 		+ "FIRMA %3.0f%%   EMCON %s   HP %d/%d\n\n" % [
 			state.signature * 100.0, "ACTIVO" if state.emcon else "off", state.hp, state.max_hp]
-		+ "[Space] cañón  [B] bomba  [Tab] lock  [R] Exocet  [F] EMCON  [C] cámara"
+		+ "[Space] cañón  [B] bomba  [Tab] lock  [R] Exocet  [F] EMCON  [C] cámara\n"
+		+ "[H] ayuda  [Enter] reiniciar el intento"
 	)
 
 	# Avisos, por prioridad. Parpadean.
