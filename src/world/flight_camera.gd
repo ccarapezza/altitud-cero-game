@@ -24,6 +24,10 @@ var _roll_follow := 0.0
 var _last_reset := -1
 var _spray: MultiMeshInstance3D
 var _air: ShaderMaterial
+var _glass: MultiMeshInstance3D
+var _drops := ShaderMaterial.new()
+var _wet := 0.
+var _spray_reset := -1
 
 
 func _ready() -> void:
@@ -58,6 +62,29 @@ func _build_spray() -> void:
 	_spray.material_override = _air
 	_spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_spray)
+	# Reutilizar la distribución de semillas del aire para las gotas del parabrisas.
+	_glass = MultiMeshInstance3D.new()
+	_glass.multimesh = mist
+	_drops.shader = preload("res://shaders/parabrisas.gdshader")
+	_drops.render_priority = 5
+	_glass.material_override = _drops
+	_glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glass.hide()
+	add_child(_glass)
+
+
+func sea_spray(dt: float, seconds: float, amount: float) -> void:
+	if not _glass:
+		return
+	if _spray_reset != aircraft.jet.reset_count or reduce_motion:
+		_spray_reset = aircraft.jet.reset_count
+		_wet = 0.
+	if not reduce_motion:
+		_wet = lerpf(_wet, amount, 1.-exp(-dt * (11. if amount > _wet else 2.7)))
+	_glass.visible = is_cockpit() and _wet > .025
+	if _glass.visible:
+		_drops.set_shader_parameter(&"seconds", seconds)
+		_drops.set_shader_parameter(&"wetness", _wet)
 
 
 func is_cockpit() -> bool:
@@ -167,8 +194,12 @@ func _follow_path(view: Transform3D, dt: float) -> void:
 	var bank_sin := view.basis.y.dot(_trail.cross(up))
 	var target := 0.0 if reduce_motion else bank_sin * t.cam_up_blend
 	_roll_follow = lerpf(_roll_follow, target, 1.0 - exp(-dt / maxf(.01, t.camera_roll_time)))
-	position = view.origin - _trail * t.chase_dist + up * t.chase_h
-	look_at(view.origin + _trail * t.chase_look, up.rotated(_trail, _roll_follow))
+	# Al ras, dejar espacio entre la cola y los instrumentos para ver la estela.
+	# Usar la altitud media evita transmitir el vaivén de cada ola a la cámara.
+	var low := 0. if reduce_motion else 1.-smoothstep(5., 36., view.origin.y*t.meters_per_unit)
+	position = view.origin - _trail * (t.chase_dist + .62*low) + up * t.chase_h
+	var target_point := view.origin + _trail * t.chase_look - up * (.71*low)
+	look_at(target_point, up.rotated(_trail, _roll_follow))
 	var boost := _speed_effect()
 	fov = lerpf(fov, t.fov_base + t.fov_boost * boost, 1.0 if snap else 1.0 - exp(-dt * 3.0))
 
