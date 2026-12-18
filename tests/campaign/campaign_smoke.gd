@@ -200,12 +200,19 @@ func _fly(plan: StringName) -> void:
 	var return_start := -1.0
 	var descended := false
 	var responded := false
+	var covered := false
+	var station := Wingman.State.FORMATION
+	var gap := INF
 	for i in range(20000):
 		if not is_instance_valid(d) or d.leg==Sortie.Leg.DONE:
 			break
+		station = r.wingman.state
+		gap = r.wingman.position.distance_to(r.player.position) * r.player.tuning.meters_per_unit
+		if d.leg==Sortie.Leg.CHOICE and station==Wingman.State.COVER:
+			covered = r.wingman.position.y > r.player.position.y
 		if trace and (d.elapsed>=next_print or previous_leg!=d.leg):
 			var p := r.player
-			print("  %.1fs leg%d pos %.0f %.0f h %.0f vy %.1f bank %.1f turn %.1f dist %.0f" % [d.elapsed,d.leg,p.position.x*4,p.position.z*4,p.altitude_m(),p.velocity.y*4,p.bank_deg(),d.deviation_deg,d.distance_m])
+			print("  %.1fs leg%d pos %.0f %.0f h %.0f vy %.1f bank %.1f turn %.1f dist %.0f %s %.1f m" % [d.elapsed,d.leg,p.position.x*4,p.position.z*4,p.altitude_m(),p.velocity.y*4,p.bank_deg(),d.deviation_deg,d.distance_m,Wingman.State.keys()[station],gap])
 			previous_leg = d.leg
 			next_print = d.elapsed+2
 		if plan==&"fuera":
@@ -259,6 +266,8 @@ func _fly(plan: StringName) -> void:
 	var expected: StringName = {&"":&"incompleta",&"accidente":&"estrellado",&"fuera":&"rumbo"}.get(plan,&"completa")
 	check(completion.outcome==expected and (expected!=&"completa" or completion.report==plan),"desenlace esperado · "+str(expected))
 	if expected == &"completa":
+		check(covered, "el escolta cubre el reconocimiento desde arriba")
+		check(station == Wingman.State.FORMATION and gap < 70.0, "regreso en formación a %.1f m" % gap)
 		var sequence: Array[StringName] = [&"llamada",&"respuesta",&"informe"]
 		if plan==&"mercante":
 			sequence.append_array([&"repetir",&"confirmar"])

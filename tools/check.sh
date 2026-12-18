@@ -10,6 +10,7 @@
 #   7. misión             (prueba de humo: actos, guía en pantalla, reinicio, misión cumplida)
 #   8. campaña            (portada, radio, decisiones en vuelo, regreso, accidente y reinicio)
 #   9. respuesta del A-4B (inercia, trayectoria, carga, viraje, alabeo y cámara)
+#  10. numeral            (formación, maniobras, cobertura, evasión y materiales)
 #
 # Binario de Godot: variable GODOT, o `godot` en el PATH.   Opción: --no-rescan (saltea el rescan de clases).
 set -u
@@ -115,6 +116,14 @@ handling_status=$?
 echo "$handling_log" | sed 's/^/   /'
 if [ "$handling_status" -ne 0 ] || ! grep -q 'FlightHandling: 0 fallo(s)' <<< "$handling_log" || grep -q 'ERROR:' <<< "$handling_log"; then
 	bad "falló la respuesta del avión"
+fi
+
+section "10. Escolta y exterior del A-4B"
+wing_log="$(godot --fixed-fps 60 --quit-after 22000 res://tests/WingmanSmoke.tscn)"
+wing_status=$?
+echo "$wing_log" | sed 's/^/   /'
+if [ "$wing_status" -ne 0 ] || ! grep -q 'WingmanSmoke: 0 fallo(s)' <<< "$wing_log" || grep -q 'ERROR:' <<< "$wing_log"; then
+	bad "falló el escolta o el exterior del avión"
 fi
 
 printf '\n'

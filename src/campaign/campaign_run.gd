@@ -12,6 +12,7 @@ var director := Sortie.new()
 var radio := FlightRadio.new()
 var hud := Hud.new()
 var sound := FlightAudio.new()
+var wingman := Wingman.new()
 var merchant: Node3D
 var _meter: float
 var _weather := 0.
@@ -42,6 +43,9 @@ func _ready() -> void:
 	merchant.scale = Vector3.ONE*_meter
 	add_child(merchant)
 	environment.water.material.set_shader_parameter(&"ship_position",Vector2(merchant.position.x,merchant.position.z))
+	wingman.leader = player
+	wingman.sortie = director
+	add_child(wingman)
 	director.definition = definition
 	director.player = player
 	director.finished.connect(_end)
@@ -68,6 +72,8 @@ func apply_settings(settings: Dictionary) -> void:
 	camera.reduce_motion = settings.reduced
 	if player.jet_exterior:
 		player.jet_exterior.reduce_motion = settings.reduced
+	if wingman.jet_exterior:
+		wingman.jet_exterior.reduce_motion = settings.reduced
 	radio.voice.volume_db = -1 if settings.voice else -80
 
 func _process(delta: float) -> void:
