@@ -29,18 +29,18 @@ void vertex() {
 	float dt = max(t,0.);
 	// El agua inicialmente acelera hacia fuera. El aire frena las gotas finas.
 	float impulse = (1.-exp(-dt*6.6)) * power;
-	float spread = impulse * (6.1+6.4*a);
-	float height = impulse * (2.4+3.4*b) - 4.9*dt*dt;
+	float spread = impulse * (7.6+8.1*a);
+	float height = impulse * (3.2+5.1*b) - 4.9*dt*dt;
 	vec3 drift = vec3(5.2,0.,-3.2)*dt - forward * (.4+c)*impulse;
 	vec3 origin = side*spread + up*height + drift;
 	vec3 offset;
 	float life = .52 + .38*c;
 	drop = step(2.5,slot);
-	opacity = power * smoothstep(.0,.024,dt) * (.58+.42*a);
+	opacity = power * smoothstep(.0,.018,dt) * (.72+.52*a);
 	flow = vec2(a+.16*dt,b+.31*dt);
 	if (drop < .5) {
 		// Espuma en la base, cortina de agua y niebla que se desgarra arriba.
-		float scale = .68 + .56*power;
+		float scale = .82 + .64*power;
 		vec2 size = vec2(2.65+dt*5.,1.6+dt*4.2) * scale;
 		if (slot < .5) {
 			origin = side*(.53*spread) + up*(.14+.27*height) + drift;
@@ -60,7 +60,7 @@ void vertex() {
 		// Trazas breves alineadas con la salida lateral y la caída balística.
 		life = .19 + .26*c;
 		origin += side*(a-.5)*1.1 + up*(b-.5)*power;
-		vec3 velocity = (side*(6.+4.*a)+up*(3.+3.6*b)) * power*exp(-dt*6.6)*6.6 - up*9.8*dt;
+		vec3 velocity = (side*(7.6+8.1*a)+up*(3.2+5.1*b)) * power*exp(-dt*6.6)*6.6 - up*9.8*dt;
 		vec3 across = cross(velocity, CAMERA_POSITION_WORLD-base);
 		across /= max(.001,length(across));
 		offset = velocity*corner.y*.009 + across*corner.x*(.012+.068*c);

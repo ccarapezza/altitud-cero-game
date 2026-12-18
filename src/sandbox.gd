@@ -13,6 +13,7 @@ var _pilot: Aircraft
 var _view: FlightCamera
 var _back_time := 0.0
 var _sound: FlightAudio
+var _hud: Hud
 
 
 func _ready() -> void:
@@ -57,6 +58,9 @@ func _ready() -> void:
 		if not sea_pass:
 			plane.store_visual = preload("res://assets/models/practica.glb")
 	plane.tuning = tuning
+	if standalone_training:
+		plane.water = _south.water
+		EventBus.player_down.connect(_on_player_down)
 	var pilot := PlayerController.new()      # quién maneja: el jugador (teclado / joystick)
 	pilot.tuning = tuning
 	plane.controller = pilot
@@ -73,6 +77,7 @@ func _ready() -> void:
 	add_child(cam)
 
 	var hud := Hud.new()
+	_hud = hud
 	hud.training = standalone_training
 	hud.instruments_only = sea_pass
 	if standalone_training:
@@ -119,10 +124,44 @@ func _begin_pass() -> void:
 			t.speed_start, t.throttle_cruise, t.fuel_start)
 
 
+func _on_player_down(_reason: StringName) -> void:
+	if not _pilot.water_impact:
+		return
+	var panel_visible := _hud.visible
+	_hud.hide()
+	_sound.pause_streams(true)
+	# El director encola su reinicio al recibir player_down. Dejarlo pendiente
+	# mientras la cámara y el mar siguen activos.
+	if _director:
+		_director.process_mode = PROCESS_MODE_DISABLED
+		_director.combat.process_mode = PROCESS_MODE_DISABLED
+	_hud.process_mode = PROCESS_MODE_DISABLED
+	_view.process_mode = PROCESS_MODE_DISABLED
+	_south.begin_impact(_pilot, _view)
+	await _south.impact_finished
+	if sea_pass:
+		_begin_pass()
+	else:
+		_director.process_mode = PROCESS_MODE_INHERIT
+		_director.combat.process_mode = PROCESS_MODE_INHERIT
+		_director.apply_pending_start()
+	# El mar y las gotas también tienen que volver al inicio en este cuadro.
+	_south.track(_pilot,0.)
+	_view.sea_spray(0.,_south.water.clock,0.)
+	_pilot.show()
+	_view.process_mode = PROCESS_MODE_INHERIT
+	_view.show()
+	_view.make_current()
+	_hud.process_mode = PROCESS_MODE_INHERIT
+	_hud.visible = panel_visible
+	_sound.pause_streams(false)
+
+
 func _process(delta: float) -> void:
-	_south.track(_pilot, delta)
-	_view.sea_spray(delta, _south.water.clock, _south.spindrift)
-	_sound.mix_flight(_pilot, _view, delta, _south.surface_rush)
+	if not _pilot.water_impact:
+		_south.track(_pilot, delta)
+		_view.sea_spray(delta, _south.water.clock, _south.spindrift)
+		_sound.mix_flight(_pilot, _view, delta, _south.surface_rush)
 	var holding := false
 	for device in Input.get_connected_joypads():
 		if Input.is_joy_button_pressed(device,JOY_BUTTON_BACK):
@@ -139,7 +178,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/Campaign.tscn")
 		return
 	if event.is_action_pressed(&"restart_mission"):
-		if sea_pass:
+		if _south and _south.impact:
+			_south.finish_impact()
+		elif sea_pass:
 			_begin_pass()
 		elif _director != null:
 			_director.restart()

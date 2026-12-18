@@ -46,6 +46,9 @@ var _bombs := 0                        ## bombas restantes
 var _bomb_load := 0                    ## carga completa (para reponer al respawnear)
 var _model: Node3D
 var jet_exterior: JetExterior
+var water: OceanSurface
+var water_impact := false
+var contact_m := Vector3.ZERO
 var _teleported := false               ## hubo un salto de posición en este tick → no interpolar a través de él
 var _engine_mat: StandardMaterial3D
 var _alarm: AudioStreamPlayer
@@ -94,6 +97,8 @@ func _physics_process(delta: float) -> void:
 
 ## UN TICK de simulación. Lo llama el motor; las trazas doradas (`tests/flight/`) lo llaman a mano.
 func step(delta: float) -> void:
+	if water_impact:
+		return
 	if controller != null:
 		controller.write_intent(intent, delta)
 	if intent.emcon != emcon:
@@ -106,7 +111,14 @@ func step(delta: float) -> void:
 		var low := clampf(1.0 - altitude_m() / maxf(.01, tuning.agua_band_alt), 0.0, 1.0)
 		_update_power(delta, 0.0 if is_gloc() else 1.0, low)
 		jet.step(self, delta)
-		if position.y <= tuning.crash_y:
+		if water and _touches_water():
+			# Conservar actitud, posición y velocidad hasta cerrar el plano de impacto.
+			water_impact = true
+			_sync_node()
+			_update_alarm(false)
+			EventBus.player_down.emit(&"estrellado")
+			return
+		if not water and position.y <= tuning.crash_y:
 			_crash(&"estrellado")
 		_update_alarm(absf(aoa) > deg_to_rad(tuning.aoa_warn_deg))
 	elif tuning.physical_lift:
@@ -120,6 +132,20 @@ func step(delta: float) -> void:
 		EventBus.signature_changed.emit(sig)
 	_sync_node()
 	_update_engine()
+
+
+func _touches_water() -> bool:
+	var center := position * tuning.meters_per_unit
+	if center.y > 14.:
+		return false
+	var min_gap := INF
+	for offset: Vector3 in JetExterior.CONTACTS_M:
+		var point := center + orient * offset
+		var surface := water.height_m(Vector2(point.x,point.z))
+		if point.y - surface < min_gap:
+			min_gap = point.y - surface
+			contact_m = Vector3(point.x,surface,point.z)
+	return min_gap <= 0.
 
 
 ## Vuelca la actitud al nodo. El nodo lleva posición + actitud para que el motor interpole las dos.
@@ -506,6 +532,8 @@ func hit_flash() -> float:
 
 ## Daño recibido (llega por EventBus.player_hit desde los proyectiles enemigos).
 func _on_player_hit(amount: float) -> void:
+	if water_impact:
+		return
 	hp = maxi(0, hp - int(ceilf(amount)))
 	_hit_flash = 0.3
 	if hp <= 0:
@@ -635,6 +663,8 @@ func damage_mult() -> float:
 ## Lleva el avión a un estado conocido y limpia todos los acumuladores (escenarios de prueba, trazas doradas).
 ## `attitude`: X adelante · Y arriba · Z derecha, ortonormal. El vector velocidad arranca alineado al morro.
 func reset_state(pos: Vector3, attitude: Basis, p_speed: float, p_throttle: float, p_fuel: float) -> void:
+	water_impact = false
+	contact_m = Vector3.ZERO
 	position = pos
 	orient = attitude
 	velocity = orient.x.normalized() * p_speed

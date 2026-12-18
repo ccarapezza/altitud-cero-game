@@ -35,6 +35,7 @@ func _grid(water: OceanSurface) -> void:
 	water.advance(.62,0.)
 	_check(absf(water.height_m(point)-h) > .01, "la superficie se desplaza con el tiempo")
 	var before := _energy(water)
+	_check(sqrt(before/128.) > 1.12,"mar de fondo con más de 1,12 m de altura cuadrática media")
 	water.advance(0.,1.)
 	_check(_energy(water) > before*1.35, "aumenta el oleaje al entrar el chubasco")
 
@@ -89,6 +90,10 @@ func _run() -> void:
 	await _frames(3)
 	_check(game.south.surface_rush == 0. and not game.south.spray.visible, "sin estela a 300 m")
 	var jet := game.run.player
+	jet.reset_state(Vector3.UP * 5.,Basis.IDENTITY,45.,.5,.7)
+	await _frames(12)
+	_check(game.south.spray.visible and game.south.spindrift > .025 and game.south.surface_rush > .35,
+			"la estela, las gotas y el audio ya entran a 20 m")
 	jet.reset_state(Vector3.UP * 1.25,Basis.IDENTITY,45.,.5,.7)
 	await _frames(20)
 	var water := game.south.water
@@ -152,6 +157,44 @@ func _run() -> void:
 	_key(KEY_ENTER)
 	await _frames(3)
 	_check(south.spray.multimesh.visible_instance_count < n, "Enter reinicia sin unir trayectorias")
+	# A 2,20 m de altitud el vientre toca en el origen y pasa holgado 64 m más allá.
+	var height := 2.2
+	player.reset_state(Vector3.UP*height/south.water.meters,Basis.IDENTITY,45.,.5,.7)
+	_check(player._touches_water(), "el vientre toca una cresta aunque el centro quede fuera del agua")
+	player.reset_state(Vector3(64.,height,0.)/south.water.meters,Basis.IDENTITY,45.,.5,.7)
+	_check(south.water.height_m(Vector2(64.,0.)) < 0. and not player._touches_water(),
+			"a la misma altura se puede pasar sobre el seno de la ola")
+	# El ala baja toca antes que el fuselaje, por encima del antiguo piso fijo.
+	var tip := Vector3(-1.98,-.12,4.16)
+	var attitude := Basis(Vector3.RIGHT,PI*.5)
+	var crest := south.water.height_m(Vector2.ZERO)
+	var center := Vector3.UP*(crest-.12) - attitude*tip
+	player.reset_state(center / south.water.meters,attitude,45.,.5,.7)
+	_check(player.altitude_m()>2.4 and player._touches_water(), "el ala en alabeo toca la ola antes que el centro")
+	await _frames(5)
+	var hit := south.impact
+	_check(hit != null and player.water_impact and not player.visible and not south.spray.visible
+			and audio.surf.stream_paused, "choque desde cabina sin superponer spray ni motor")
+	if hit:
+		var distance := hit.camera.position.length()
+		await _frames(24)
+		_check(hit.camera.current and hit.camera.position.length() > distance + 10.,
+				"la cámara se retira mientras se separan las piezas")
+	_key(KEY_ENTER)
+	await _frames(4)
+	_check(not south.impact and camera.current and camera.is_cockpit() and not panel.visible and player.visible
+			and not player.water_impact and not audio.surf.stream_paused, "reinicio restaura cabina, HUD oculto y audio")
+	south.reduce_motion = true
+	player.reset_state(Vector3.DOWN,Basis.IDENTITY,45.,.5,.7)
+	await _frames(3)
+	_check(south.impact != null, "el impacto se puede repetir con movimiento reducido")
+	if south.impact:
+		var shot := south.impact.camera.transform
+		await _frames(17)
+		_check(shot == south.impact.camera.transform,"reducir movimiento fija el plano del impacto")
+	_key(KEY_ENTER)
+	await _frames(4)
+	south.reduce_motion = false
 	player.set_physics_process(false)
 	player.velocity = Vector3.RIGHT*5.
 	await _frames(65)

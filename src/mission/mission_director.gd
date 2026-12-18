@@ -59,8 +59,7 @@ func _physics_process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	if _pending:
-		_pending = false
-		_begin(_pending_start, _pending_notice)
+		apply_pending_start()
 		return
 	if _status == Status.ACTIVE:
 		_elapsed += delta
@@ -206,6 +205,13 @@ func _request(start_id: StringName, notice_id: StringName) -> void:
 	_pending = true
 	_pending_start = start_id
 	_pending_notice = notice_id
+
+
+## El plano del impacto puede terminar entre dos ticks físicos.
+func apply_pending_start() -> void:
+	if _pending:
+		_pending = false
+		_begin(_pending_start, _pending_notice)
 
 
 func _begin(start_id: StringName, notice_id: StringName) -> void:

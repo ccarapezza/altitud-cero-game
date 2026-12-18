@@ -6,6 +6,7 @@ extends MultiMeshInstance3D
 const SPACING_M := 1.4
 const CAPACITY := 384
 const LIFETIME := .91
+const START_M := 26.
 var _material := ShaderMaterial.new()
 var _previous := Vector3.ZERO
 var _remainder := 0.
@@ -47,6 +48,9 @@ func clear(origin: Vector3) -> void:
 	_rng.seed = 1982
 	multimesh.visible_instance_count = 0
 
+static func intensity(clearance_m: float) -> float:
+	return 1. - smoothstep(3., START_M, clearance_m)
+
 func trail(water: OceanSurface, pose: Transform3D, dt: float, pressure: float) -> void:
 	var from := _previous
 	_previous = pose.origin
@@ -57,7 +61,8 @@ func trail(water: OceanSurface, pose: Transform3D, dt: float, pressure: float) -
 	if length_m > 80.:
 		clear(_previous)
 		return
-	if pressure > .01 and length_m > .001 and dt > 0.:
+	# Margen para el alabeo y la altura de la cresta al entrar en la banda.
+	if pressure > .01 and length_m > .001 and dt > 0. and minf(from.y,_previous.y)*water.meters < START_M + 10.:
 		var forward := path.normalized()
 		var right := forward.cross(Vector3.UP)
 		var axes := Basis(forward, Vector3.UP, right)
@@ -71,7 +76,7 @@ func trail(water: OceanSurface, pose: Transform3D, dt: float, pressure: float) -
 				var point := center + right * (side * 2.42 / water.meters)
 				var sea_m := water.height_m(Vector2(point.x, point.z) * water.meters)
 				var clearance := center.y*water.meters + side*pose.basis.z.y*2.85 - sea_m
-				var force := pressure * (1. - smoothstep(1.5, 16., clearance))
+				var force := pressure * intensity(clearance)
 				if force > .012:
 					point.y = sea_m / water.meters
 					multimesh.set_instance_transform(_next,Transform3D(axes,point))

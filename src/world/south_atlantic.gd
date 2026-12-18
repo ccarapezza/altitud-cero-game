@@ -3,6 +3,9 @@ extends Node3D
 ## Entorno persistente entre portada y vuelo. El agua sigue a la cámara,
 ## pero las coordenadas del oleaje siguen siendo absolutas.
 
+signal impact_finished
+
+var impact: WaterImpact
 var water := OceanSurface.new()
 var cloud_layer := CloudLayer.new()
 var spray := SeaSpray.new()
@@ -104,7 +107,35 @@ func cover() -> void:
 	water.material.set_shader_parameter(&"ship_position",Vector2(-8000,0))
 	_process(0.0)
 
+func begin_impact(player: Aircraft, view: FlightCamera) -> void:
+	player.hide()
+	view.hide()
+	spray.clear(player.position)
+	surface_rush = 0.
+	spindrift = 0.
+	impact = WaterImpact.new()
+	add_child(impact)
+	impact.begin(player,reduce_motion)
+
+func finish_impact() -> void:
+	if not impact:
+		return
+	water.material.set_shader_parameter(&"impact_seconds",-1.)
+	remove_child(impact)
+	impact.queue_free()
+	impact = null
+	impact_finished.emit()
+
 func _process(delta: float) -> void:
+	if impact:
+		var elapsed := impact.seconds
+		impact.advance(delta)
+		# Mantener olas, espuma y restos en el mismo tiempo local de la toma.
+		_follow(Transform3D(impact.heading,impact.position),impact.seconds-elapsed,0.)
+		water.material.set_shader_parameter(&"impact_seconds",impact.seconds)
+		if impact.age >= WaterImpact.DURATION:
+			finish_impact()
+		return
 	if not showcase or not showcase.visible:
 		return
 	if showcase is JetExterior:
@@ -138,10 +169,10 @@ func track(player: Aircraft, delta: float) -> void:
 	clearance_m = point.y - water.height_m(Vector2(point.x,point.z))
 	var speed_mps := Vector2(player.velocity.x,player.velocity.z).length() * water.meters
 	var pressure := smoothstep(60.,195.,speed_mps)
-	surface_rush = pressure * (1. - smoothstep(4.,40.,clearance_m))
-	spindrift = pressure * (1. - smoothstep(2.5,17.,clearance_m))
+	surface_rush = pressure * (1. - smoothstep(5.,52.,clearance_m))
+	spindrift = pressure * SeaSpray.intensity(clearance_m)
 	if not reduce_motion:
-		spray.trail(water, pose, delta, pressure if point.y < 24. else 0.)
+		spray.trail(water, pose, delta, pressure)
 
 func _follow(pose: Transform3D, delta: float, drift: float) -> void:
 	water.advance(delta, _weather)

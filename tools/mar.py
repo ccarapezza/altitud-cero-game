@@ -1,4 +1,4 @@
-"""Genera los datos periódicos de la rompiente y el sonido de la pasada al ras.
+"""Genera los datos de la rompiente y el audio de la pasada y del impacto.
 Usa NumPy, SciPy, Pillow y FFmpeg. No se ejecuta durante el juego.
 """
 from pathlib import Path
@@ -41,16 +41,28 @@ def sea_tile():
     Image.fromarray(np.rint(np.clip(data, 0, 1)*255).astype("uint8")).save(ASSETS/"textures/rompiente.png")
 
 
-def salt_spray():
-    rng = np.random.default_rng(520)
-    rate = 44100
-    freq = np.fft.rfftfreq(rate * 6, 1/rate)
+RATE = 44100
+
+
+def noise_source(rng, count):
+    freq = np.fft.rfftfreq(count, 1/RATE)
 
     def band(lo, hi):
         spectrum = rng.standard_normal(freq.size) + 1j*rng.standard_normal(freq.size)
         spectrum *= (1 - np.exp(-(freq/lo)**2)) / (1 + (freq/hi)**3)
-        samples = np.fft.irfft(spectrum)
+        samples = np.fft.irfft(spectrum, n=count)
         return samples / samples.std()
+    return band
+
+
+def encode(name, pcm):
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(RATE),
+                    "-ac", "2", "-i", "-", "-c:a", "libvorbis", "-q:a", "5",
+                    str(ASSETS/"audio"/name)], input=pcm.astype("<f4").tobytes(), check=True)
+
+
+def salt_spray():
+    band = noise_source(np.random.default_rng(520), RATE * 6)
 
     # Golpe grave común y gotas de distribución independiente en cada canal.
     surge = 1 + .17*band(1, 4)
@@ -62,12 +74,32 @@ def salt_spray():
         spray = band(2600, 7700)*(.14 + .33*drops)
         stereo.append(bass + (foam + spray) * surge)
     pcm = np.stack(stereo, axis=1)
-    pcm = np.tanh(.094*pcm/pcm.std()).astype("<f4")
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(rate),
-                    "-ac", "2", "-i", "-", "-c:a", "libvorbis", "-q:a", "5",
-                    str(ASSETS/"audio/rociones.ogg")], input=pcm.tobytes(), check=True)
+    encode("rociones.ogg", np.tanh(.094*pcm/pcm.std()))
+
+
+def impact_sound():
+    rng = np.random.default_rng(198205)
+    t = np.arange(round(RATE * 2.8)) / RATE
+    band = noise_source(rng, t.size)
+    # Compresión inicial, desgarros escalonados y resonancias cortas de chapa.
+    hit = .74*band(46, 138)*np.exp(-7*t) + .21*band(120, 490)*np.exp(-2.3*t)
+    for start in [0., .034, .084, .126, .22, .34, .47]:
+        age = np.maximum(0, t-start)
+        crack = band(330, 4600)*np.exp(-69*age)
+        ring = np.sin(2*np.pi*rng.uniform(270, 900)*age)*np.exp(-17*age)
+        hit += (crack + .27*ring)*np.minimum(1, age*1400)*.52*np.exp(-3*start)
+    # Cortina de agua en estéreo y rociones al volver a caer.
+    stereo = []
+    swell = (1-np.exp(-7*t))*np.exp(-1.45*t)
+    for _ in range(2):
+        wash = band(180, 1350) + .52*band(1500, 6300)
+        spray = np.maximum(0, band(30, 145)-.4)**2*band(2300, 7500)
+        channel = hit + swell*(.32*wash + .13*spray)*(.86 + .14*band(5, 19))
+        stereo.append(.83*np.tanh(channel)*np.clip(t*660, 0, 1)*np.clip((2.8-t)*3, 0, 1))
+    encode("impacto.ogg", np.stack(stereo, axis=1))
 
 
 if __name__ == "__main__":
     sea_tile()
     salt_spray()
+    impact_sound()

@@ -8,11 +8,11 @@ const EXTENT_M := 14800.
 # Longitud de onda y amplitud en metros, dirección en grados y fase inicial.
 # Dos trenes de fondo, mar cruzado y olas cortas levantadas por el viento.
 const TRAINS := [
-	Vector4(117., .83, -31., 1.75), Vector4(76., .59, -9., 4.51),
-	Vector4(48., .46, 48., .73), Vector4(31., .34, -45., 2.11),
-	Vector4(20., .24, -17., 5.39), Vector4(14., .17, 23., 1.15),
-	Vector4(9.3, .125, -58., 3.12), Vector4(6.7, .095, -24., 5.2),
-	Vector4(4.6, .068, 14., 2.36),
+	Vector4(117., 1.26, -31., 1.75), Vector4(76., .89, -9., 4.51),
+	Vector4(48., .72, 48., .73), Vector4(31., .52, -45., 2.11),
+	Vector4(20., .34, -17., 5.39), Vector4(14., .24, 23., 1.15),
+	Vector4(9.3, .16, -58., 3.12), Vector4(6.7, .12, -24., 5.2),
+	Vector4(4.6, .09, 14., 2.36),
 ]
 
 var material := ShaderMaterial.new()
@@ -48,7 +48,7 @@ func reset(scale_m: float) -> void:
 	meters = scale_m
 	clock = 0.
 	# El desplazamiento ocurre después del descarte de objetos fuera de cámara.
-	var extent := Vector3(EXTENT_M, 5., EXTENT_M) / meters
+	var extent := Vector3(EXTENT_M, 7., EXTENT_M) / meters
 	custom_aabb = AABB(-extent, 2. * extent)
 	material.set_shader_parameter(&"meters", meters)
 	advance(0., 0.)

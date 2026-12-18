@@ -23,6 +23,7 @@ func _ready() -> void:
 	environment.showcase.hide()
 	environment.coast.show()
 	player.tuning = frame.flight
+	player.water = environment.water
 	player.exterior = frame.exterior
 	controls.tuning = frame.flight
 	player.controller = controls
@@ -100,4 +101,9 @@ func _end(result: Dictionary) -> void:
 	process_mode = Node.PROCESS_MODE_DISABLED
 	sound.stop()
 	radio.voice.stop()
+	if player.water_impact:
+		hud.hide()
+		wingman.hide()
+		environment.begin_impact(player, camera)
+		await environment.impact_finished
 	finished.emit(result)
