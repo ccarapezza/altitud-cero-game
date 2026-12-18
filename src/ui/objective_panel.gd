@@ -7,6 +7,7 @@ extends Control
 ## Lee SOLO `state`. El juego decide QUÉ pedir (`mission_cue`); acá se decide CÓMO decirlo.
 
 var state: HudState
+var training := false
 
 const INK := Color(0.85, 0.92, 1.0)
 const CUE_COL := Color(1.0, 0.86, 0.35)
@@ -63,6 +64,17 @@ func _draw() -> void:
 ## Estado + indicación, arriba al centro (debajo de la etiqueta del acto y del cartel de las herramientas
 ## de desarrollo, que ocupa hasta y≈70).
 func _draw_lines(font: Font) -> void:
+	if training:
+		var corner := Vector2(size.x-851,32)
+		draw_rect(Rect2(corner,Vector2(815,136)),FlightPanel.DARK)
+		var summary := "%d DE %d BUQUES     %s" % [state.ships_alive,state.ships_total,_clock(state.mission_time_s)]
+		if state.target_valid:
+			summary += "     "+_distance(state.target_dist_m)
+		draw_string(FlightPanel.NUM,corner+Vector2(23,37),summary,HORIZONTAL_ALIGNMENT_LEFT,-1,22,INK)
+		var color := URGENT_COL if URGENT.has(state.mission_cue) else FlightPanel.AMBER
+		var cue_text := _training_cue()
+		draw_multiline_string(FlightPanel.FACE,corner+Vector2(23,79),cue_text,HORIZONTAL_ALIGNMENT_LEFT,767,26,2,color)
+		return
 	var status := "MISIÓN DE PRUEBA  ·  %d de %d buques a flote" % [state.ships_alive, state.ships_total]
 	if state.target_valid:
 		status += "  ·  blanco a %s" % _distance(state.target_dist_m)
@@ -78,6 +90,21 @@ func _draw_lines(font: Font) -> void:
 			col = URGENT_COL
 			col.a = 0.7 + 0.3 * sin(_pulse)
 		_centered(font, "▸ " + cue, 119.0, 19, col)
+
+
+func _training_cue() -> String:
+	if state.off_horizon() and state.mission_cue in [&"rumbo", &"virar", &"picar"]:
+		return "Vigilá la altura. Retomá el rumbo al salir de la maniobra."
+	var lower := "S" if state.inverted else "W"
+	var raise_nose := "W" if state.inverted else "S"
+	match state.mission_cue:
+		&"picar":
+			return "Bajá el morro con [%s]. %s" % [lower,"Mantené hasta el aviso." if state.assisted else "Soltá al tomar la pendiente."]
+		&"descendiendo":
+			return "Mantené el descenso. Prepará la nivelación."
+		&"nivelar":
+			return "NIVELÁ. Soltá el mando de cabeceo." if state.assisted else "NIVELÁ. Levantá el morro con [%s]." % raise_nose
+	return _cue_text()
 
 
 func _cue_text() -> String:

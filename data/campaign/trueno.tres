@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/mission/mission_def.gd" id="1"]
+[ext_resource type="Resource" path="res://data/campaign/a4b.tres" id="2"]
+[ext_resource type="PackedScene" path="res://assets/models/mercante.glb" id="3"]
+[ext_resource type="Script" path="res://data/campaign/trueno_radio.gd" id="4"]
+
+[ext_resource type="Script" path="res://src/mission/aircrew_memory.gd" id="5"]
+
+[sub_resource type="Resource" id="parca"]
+script = ExtResource("5")
+date = "JUN 1982"
+title = "Parca"
+context = "El tren de nariz del Hércules se resistía a bajar. Cerca de la pista, Alfredo Cano volvió a escuchar por radio a los pilotos de A-4."
+quote = "«Tranquilo Parca»"
+source = "Alfredo A. Cano · Malvinas 1982, Recuerdos transporteros, p. 136"
+note = "Cano recuerda las voces alteradas por la máscara de oxígeno."
+
+[sub_resource type="Resource" id="relevo"]
+script = ExtResource("5")
+date = "08 JUN 1982"
+title = "El relevo"
+context = "Semanas después de Trueno, en la salida de Bahía Agradable, Pablo Carballo tuvo que regresar. Carlos Cachón asumió por primera vez la conducción de la formación."
+note = "Palabras atribuidas a Carballo en un testimonio posterior."
+quote = "«Cachón, hágase cargo y ¡llévelos a la gloria!»"
+source = "Relato recogido por Rosana Guber · Tabula Rasa, n.º 6, 2007, p. 241"
+
+[resource]
+script = ExtResource("1")
+id = &"trueno"
+title = "Trueno"
+callsign = &"trueno"
+date = "01 MAY 1982"
+station = "Río Gallegos"
+unit = "Grupo 5 de Caza"
+brief = "La costa se pierde entre los chubascos. Hay un buque en la zona y los partes no coinciden.\n\nDescendé cuando veas el claro. Informá sólo lo que puedas confirmar y volvé con tu sección."
+airframe = ExtResource("2")
+loadout = &"observacion"
+configuration = "Observación    /    Sin armamento"
+vessel = ExtResource("3")
+dialogue = ExtResource("4")
+archive_title = "ELMA Formosa"
+record = "Aviones argentinos atacaron por error al mercante argentino ELMA Formosa. El buque sobrevivió. Su capitán recordó el instante en que cruzó la mirada con el piloto."
+testimony = "«Nos miramos claramente»."
+source = "Juan Cristóbal Gregorio, capitán del Formosa · Fundación Malvinas"
+memories = Array[ExtResource("5")]([SubResource("parca"), SubResource("relevo")])

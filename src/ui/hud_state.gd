@@ -17,7 +17,7 @@ var fuel_pct := 0.0         ## 0..100
 var aoa_deg := 0.0
 var g_load := 1.0
 var pitch_deg := 0.0        ## + = morro arriba
-var bank_deg := 0.0         ## + = alabeo derecha
+var bank_deg := 0.0         ## rotación del horizonte, negativa al inclinar a la derecha
 var bank := 0.0             ## alabeo normalizado -1..1
 var heading_rad := 0.0      ## rumbo (para la brújula del radar)
 
@@ -89,3 +89,19 @@ var help_open := false              ## tarjeta de ayuda abierta ([H])
 
 # --- Contexto ---
 var cam_name := "—"
+
+# Campaña. Las lecturas siguen en unidades de simulación hasta llegar al instrumento.
+var sortie_leg := 0
+var can_identify := false
+var observe_ft := 0
+var home_ft := 0
+var large_panel := false
+var use_pad := false
+var inverted := false
+var assisted := false
+var vertical_mps := 0.0
+var release_pitch := false
+
+## La proyección horizontal cambia de sentido al pasar por la vertical.
+func off_horizon() -> bool:
+	return absf(pitch_deg) > 60.0 or absf(bank_deg) > 100.0

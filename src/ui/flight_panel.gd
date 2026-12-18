@@ -1,0 +1,181 @@
+class_name FlightPanel
+extends Control
+## Las graduaciones y los biseles están horneados. Sólo las agujas, la esfera
+## del horizonte, la rosa y el texto de situación cambian en vuelo.
+
+const BASE := preload("res://assets/textures/panel.png")
+const ROSE := preload("res://assets/textures/rumbo.png")
+const FACE := preload("res://assets/fonts/NotoSans-SemiBold.ttf")
+const NUM := preload("res://assets/fonts/NotoSansMono-Medium.ttf")
+const AMBER := Color("#ffc174")
+const WHITE := Color("#f6eedb")
+const DARK := Color("#09151fdf")
+const INK := Color("#12161b")
+var state: HudState
+
+func _ready() -> void:
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+func _process(_delta: float) -> void:
+	queue_redraw()
+
+func _needle(c: Vector2, value: float, radius: float) -> void:
+	var direction := Vector2.UP.rotated(deg_to_rad(value))
+	var side := direction.orthogonal()
+	var point := c + direction * radius
+	draw_line(c - 16*direction + Vector2(2,3),point + Vector2(2,3),Color("#00000088"),7,true)
+	draw_colored_polygon(PackedVector2Array([c-16*direction-4*side,point-14*direction-4*side,point,
+		point-14*direction+4*side,c-16*direction+4*side]),WHITE)
+	draw_circle(c,10,INK,true,-1,true)
+	draw_circle(c,6,Color("#77776a"),true,-1,true)
+
+func _attitude(c: Vector2) -> void:
+	var radians := deg_to_rad(state.bank_deg)
+	var pitch := clampf(state.pitch_deg * 3.4,-90,90)
+	var side := Vector2.RIGHT.rotated(radians)
+	# La escala y la línea de tierra deben desplazarse juntas al cabecear.
+	var down := Vector2.DOWN.rotated(radians)
+	var center := c + down * pitch
+	draw_circle(c,90,Color("#486f86"),true,-1,true)
+	var edge := asin(pitch / 90)
+	var ground := PackedVector2Array()
+	for i in range(41):
+		ground.append(c + Vector2.RIGHT.rotated(radians + lerpf(edge, PI-edge, i/40.0))*90)
+	if pitch < 89.98 and pitch > -89.98:
+		draw_colored_polygon(ground, Color("#925e3b"))
+	elif pitch <= -89.98:
+		draw_circle(c,90,Color("#925e3b"))
+	for k in range(-4,5):
+		var y := pitch + 17*k
+		if absf(y)>82:
+			continue
+		var width := 16.0 if k%2 != 0 else 29.0
+		if k == 0:
+			width = sqrt(8100.0-y*y)
+		draw_line(center+down*17*k-side*width,center+down*17*k+side*width,WHITE,2.8,true)
+	for k in [-60,-45,-30,-20,-10,0,10,20,30,45,60]:
+		var v := Vector2.UP.rotated(radians+deg_to_rad(k))
+		draw_line(c+v*102,c+v*(87 if k%30==0 else 94),WHITE,2.6,true)
+	draw_colored_polygon(PackedVector2Array([c-down*101,c-down*85-side*6,c-down*85+side*6]),WHITE)
+	for d in [-1,1]:
+		var points := PackedVector2Array([c+Vector2(68*d,0),c+Vector2(20*d,0),c+Vector2(20*d,10)])
+		draw_polyline(points,INK,10,true)
+		draw_polyline(points,AMBER,5,true)
+	draw_circle(c,7,INK)
+	draw_circle(c,3,AMBER)
+
+func _draw() -> void:
+	if not state:
+		return
+	var scale_factor := 1.14 if state.large_panel or state.in_cockpit else .985
+	var origin := Vector2(size.x*.5 - 576*scale_factor, size.y-264*scale_factor)
+	draw_set_transform(origin,0,Vector2.ONE*scale_factor)
+	draw_texture_rect(BASE,Rect2(0,0,1152,264),false)
+	var feet := state.alt_m / .3048
+	draw_string(NUM,Vector2(784,171),"%04d" % (roundi(feet)%10000),HORIZONTAL_ALIGNMENT_CENTER,68,24,WHITE)
+	_needle(Vector2(128,166),state.fuel_pct*2.7-135,75)
+	_needle(Vector2(334,143),clampf(state.speed_kn,0,600)*.5-150,93)
+	_needle(Vector2(818,143),feet*.36,92)
+	_attitude(Vector2(576,131))
+	var c := Vector2(1024,166)
+	draw_set_transform(origin+c*scale_factor,-state.heading_rad,Vector2.ONE*scale_factor)
+	draw_texture_rect(ROSE,Rect2(-80,-80,160,160),false)
+	draw_set_transform(origin+c*scale_factor,0,Vector2.ONE*scale_factor)
+	draw_colored_polygon(PackedVector2Array([Vector2(-6,-77),Vector2(6,-77),Vector2(0,-63)]),AMBER)
+	draw_line(Vector2(0,-31),Vector2(0,28),AMBER,6,true)
+	draw_polyline(PackedVector2Array([Vector2(-30,6),Vector2(0,-5),Vector2(30,6)]),AMBER,5,true)
+	draw_line(Vector2(-10,21),Vector2(10,21),AMBER,4,true)
+	draw_set_transform(Vector2.ZERO)
+	if state.mission_on:
+		_training(feet)
+	else:
+		_guidance(feet)
+
+func _training(feet: float) -> void:
+	var text := "POLÍGONO      GAS %d %%     %d m" % [state.throttle_pct,roundi(feet*.3048)]
+	var info := "INTEGRIDAD  %d / %d      %s" % [state.hp,state.max_hp,"EMCON" if state.emcon else "ACTIVO"]
+	var help := "H   Ayuda      Esc   Volver"
+	if not state.assisted:
+		help = "H Ayuda   Esc Volver   %+d m/s" % roundi(state.vertical_mps)
+	draw_rect(Rect2(36,32,518,136),DARK)
+	draw_string(NUM,Vector2(57,69),text,HORIZONTAL_ALIGNMENT_LEFT,-1,23,WHITE)
+	draw_string(NUM,Vector2(57,109),info,HORIZONTAL_ALIGNMENT_LEFT,-1,22,AMBER)
+	draw_string(NUM,Vector2(57,148),help,HORIZONTAL_ALIGNMENT_LEFT,-1,21,WHITE)
+	var corner := size-Vector2(350,202)
+	draw_rect(Rect2(corner,Vector2(322,154)),DARK)
+	var lock := "FIJADO  %.0f m" % state.lock_dist_m if state.lock_valid else "SIN FIJAR"
+	draw_string(NUM,corner+Vector2(22,40),lock,HORIZONTAL_ALIGNMENT_LEFT,-1,23,AMBER)
+	draw_string(NUM,corner+Vector2(22,85),"BOMBAS        %02d" % state.bombs,HORIZONTAL_ALIGNMENT_LEFT,-1,24,WHITE)
+	draw_string(NUM,corner+Vector2(22,125),"MISILES       %02d" % state.exocets,HORIZONTAL_ALIGNMENT_LEFT,-1,24,WHITE)
+
+func _guidance(feet: float) -> void:
+	var left := size.x - 553.0
+	var turn := state.target_bearing_deg
+	var below := feet <= state.observe_ft
+	var pull := "S" if not state.inverted else "W"
+	var push := "W" if not state.inverted else "S"
+	if state.use_pad:
+		pull = "Stick ↑" if state.inverted else "Stick ↓"
+		push = "Stick ↓" if state.inverted else "Stick ↑"
+	var title := "INGRESO"
+	var hint := "Mantené el rumbo"
+	var leg := state.sortie_leg
+	match leg:
+		Sortie.Leg.DESCENT, Sortie.Leg.CALL, Sortie.Leg.CHOICE, Sortie.Leg.WAIT, Sortie.Leg.IDENTIFY:
+			title = "OBSERVACIÓN" if below else "DESCENSO"
+			hint = "Nivelá y observá el buque" if below else "%s   Bajá de %d pies" % [push,state.observe_ft]
+			if state.release_pitch or (below and state.vertical_mps < -3.0):
+				hint = "Soltá para nivelar" if state.assisted else pull+"   Levantá el morro"
+			elif not state.assisted and state.vertical_mps < -8.0:
+				hint = "Soltá y vigilá la altura"
+		Sortie.Leg.RETURN:
+			title = "REGRESO"
+			hint = "%s   Subí a %d pies" % [pull,state.home_ft] if feet < state.home_ft else "Reunite con la sección"
+			if state.assisted and state.vertical_mps > 55.0:
+				hint = "Soltá para nivelar"
+	var course := "EN RUMBO"
+	var power := "GAS  %d %%" % state.throttle_pct
+	if not state.assisted:
+		power = "%+d m/s  GAS %d %%" % [roundi(state.vertical_mps), state.throttle_pct]
+	if state.off_horizon() and not state.release_pitch:
+		course = "EN VERTICAL" if absf(state.pitch_deg) > 60.0 else "INVERTIDO"
+		hint = "Vigilá la altura"
+	elif absf(turn)>4.0:
+		course = ("DERECHA  %d°  →" if turn>0 else "←  IZQUIERDA  %d°") % roundi(absf(turn))
+		if not state.release_pitch and (absf(turn)>26 or (leg == Sortie.Leg.RETURN and feet >= state.home_ft)):
+			if absf(state.bank_deg) > 24 and state.bank_deg * turn < 0:
+				hint = pull+"   Tirá suavemente"
+			elif state.use_pad:
+				hint = "Incliná y tirá del stick"
+			else:
+				hint = ("Toque de D y luego " if turn>0 else "Toque de A y luego ")+pull
+	elif leg == Sortie.Leg.RETURN and absf(state.bank_deg) > 18.0:
+		hint = "Soltá para nivelar" if state.assisted else "Nivelá las alas"
+	draw_rect(Rect2(left,48,493,142),DARK)
+	draw_rect(Rect2(left,48,5,142),AMBER)
+	draw_string(NUM,Vector2(left+28,84),title,HORIZONTAL_ALIGNMENT_LEFT,-1,22,AMBER)
+	draw_string(NUM,Vector2(left+244,84),"%.1f KM" % (state.target_dist_m/1000),HORIZONTAL_ALIGNMENT_RIGHT,220,23,WHITE)
+	draw_string(FACE,Vector2(left+28,129),hint,HORIZONTAL_ALIGNMENT_LEFT,-1,30,WHITE)
+	draw_string(NUM,Vector2(left+28,169),course,HORIZONTAL_ALIGNMENT_LEFT,-1,23,Color("#b8dcef"))
+	draw_string(NUM,Vector2(left+204,169),power,HORIZONTAL_ALIGNMENT_RIGHT,260,22,WHITE)
+	if leg in [Sortie.Leg.CHOICE,Sortie.Leg.IDENTIFY]:
+		var opt := "Esperar" if leg == Sortie.Leg.CHOICE else "Mercante"
+		var available := leg == Sortie.Leg.CHOICE or state.can_identify
+		var k := Vector2(size.x*.5,86)
+		draw_rect(Rect2(k-Vector2(344,38),Vector2(688,126)),DARK)
+		var call := "Informá lo que ves" if leg == Sortie.Leg.CHOICE else "Se distingue el mercante" if available else "Acercate y mantené la altura indicada"
+		draw_string(FACE,k-Vector2(338,-5),call,HORIZONTAL_ALIGNMENT_CENTER,676,29,WHITE)
+		draw_string(FACE,k+Vector2(-310,60),("A" if state.use_pad else "1")+"    Sin confirmar",HORIZONTAL_ALIGNMENT_LEFT,-1,30,AMBER)
+		draw_string(FACE,k+Vector2(35,60),("B" if state.use_pad else "2")+"    "+opt,HORIZONTAL_ALIGNMENT_LEFT,-1,30,AMBER if available else Color("#adb3b9"))
+	var warning := ""
+	if state.is_flameout:
+		warning = "SIN COMBUSTIBLE"
+	elif state.is_fuel_low:
+		warning = "RESERVA BAJA"
+	if state.stall_warning:
+		warning = "PÉRDIDA"
+	if feet < 134:
+		warning = "¡ALTURA!    "+pull+"   SUBÍ"
+	if warning != "":
+		draw_rect(Rect2(left,196,493,60),Color("#812e20"))
+		draw_string(FACE,Vector2(left,236),warning,HORIZONTAL_ALIGNMENT_CENTER,493,29,WHITE)

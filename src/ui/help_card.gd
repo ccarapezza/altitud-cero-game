@@ -17,9 +17,9 @@ const GREEN := Color(0.40, 1.00, 0.55)
 ## Los tres pasos: título + renglones.
 const STEPS: Array[Array] = [
 	["1 · INGRESO", "Arrancás a 1000 m, lejos. Volá derecho hacia el rombo amarillo: marca el blanco.",
-		"Tan alto, el radar enemigo te ve (FIRMA 100 %)."],
-	["2 · PICADA", "Cuando la guía lo pida, palanca adelante y bajá al ras del mar.",
-		"Nivelá con tiempo: palanca atrás antes de tocar el agua."],
+		"Para virar, incliná y tirá. Para un rulo, mantené la palanca atrás. Para un tonel, al costado."],
+	["2 · PICADA", "Cuando la guía lo pida, bajá el morro para acercarte al mar.",
+		"Con asistencia soltá al ver el aviso. En manual, levantá el morro a tiempo."],
 	["3 · RASANTE", "Por debajo de 40 m sólo te detectan de muy cerca, y cargás el OVERDRIVE",
 		"(más empuje y más daño). Volar bajo gasta más combustible.",
 		"EMCON apaga tu firma. Enganchá un buque y lanzá el Exocet;",
@@ -91,5 +91,6 @@ func _draw() -> void:
 	for row: Array in KEYS:
 		y += 19.0
 		draw_string(font, Vector2(x, y), row[0] as String, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, DIM)
-		draw_string(font, Vector2(x + 200.0, y), row[1] as String, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
+		var binding := "S morro abajo · W morro arriba" if state.inverted and row[0]=="Cabeceo" else row[1] as String
+		draw_string(font, Vector2(x + 200.0, y), binding, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
 		draw_string(font, Vector2(x + 520.0, y), row[2] as String, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)

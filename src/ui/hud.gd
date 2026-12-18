@@ -13,6 +13,8 @@ var aircraft: Aircraft
 var camera: FlightCamera
 var combat: CombatSystem
 var mission: MissionDirector          ## opcional: sin misión, la guía no se dibuja
+var sortie: Sortie
+var training := false
 
 # --- La costura ---
 var state := HudState.new()
@@ -44,19 +46,20 @@ func _ready() -> void:
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_overlay)
 
-	# CABINA · glass del HUD de combate (solo en vista interna). Va sobre el mundo, bajo el marco.
-	_glass = CockpitGlass.new()
-	_glass.state = state
-	_glass.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_glass)
+	if not sortie:
+		# CABINA · glass del HUD de combate (solo en vista interna). Va sobre el mundo, bajo el marco.
+		_glass = CockpitGlass.new()
+		_glass.state = state
+		_glass.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_glass)
 
-	# Brackets de lock (dibujan sobre el mundo, así que van temprano en el orden).
-	_brackets = LockBracket.new()
-	_brackets.state = state
-	_brackets.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_brackets.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_brackets)
+		# Brackets de lock (dibujan sobre el mundo, así que van temprano en el orden).
+		_brackets = LockBracket.new()
+		_brackets.state = state
+		_brackets.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_brackets.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_brackets)
 
 	# CABINA · marco del canopy + panel. Va DESPUÉS del glass (lo recorta en los bordes) y ANTES de
 	# los relojes, para que queden "montados" sobre el panel.
@@ -66,30 +69,40 @@ func _ready() -> void:
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_frame)
 
-	# Readout de texto + avisos (arriba a la izquierda).
-	_readout = FlightReadout.new()
-	_readout.state = state
-	_readout.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_readout)
+	if sortie or training:
+		var instruments := FlightPanel.new()
+		instruments.state = state
+		instruments.set_anchors_preset(Control.PRESET_FULL_RECT)
+		instruments.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(instruments)
+		if sortie:
+			return
+	else:
+		# Readout de texto + avisos (arriba a la izquierda).
+		_readout = FlightReadout.new()
+		_readout.state = state
+		_readout.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_readout)
 
-	# Instrumentos redondos, abajo.
-	_adi = ArtificialHorizon.new()
-	_adi.state = state
-	_place(_adi, 0.5, 1.0, -110, 110, -250, -30)
+		# Instrumentos redondos, abajo.
+		_adi = ArtificialHorizon.new()
+		_adi.state = state
+		_place(_adi, 0.5, 1.0, -110, 110, -250, -30)
 
-	_alt = Altimeter.new()
-	_alt.state = state
-	_place(_alt, 1.0, 1.0, -210, -30, -210, -30)
+		_alt = Altimeter.new()
+		_alt.state = state
+		_place(_alt, 1.0, 1.0, -210, -30, -210, -30)
 
 	# Radar-scope (abajo izquierda) + panel de armas (abajo derecha, sobre el altímetro).
 	_radar = RadarScope.new()
 	_radar.state = state
 	_place(_radar, 0.0, 1.0, 30, 230, -230, -30)
 
-	_weapons = WeaponPanel.new()
-	_weapons.state = state
-	_place(_weapons, 1.0, 1.0, -260, -30, -300, -220)
+	if not training:
+		_weapons = WeaponPanel.new()
+		_weapons.state = state
+		_place(_weapons, 1.0, 1.0, -260, -30, -300, -220)
 
 	# Barra del Wave Skimmer Overdrive: centrada abajo, sobre el ADI.
 	_overdrive = OverdriveBar.new()
@@ -105,6 +118,7 @@ func _ready() -> void:
 
 	# Guía de misión: qué hay que hacer ahora + rombo sobre el blanco + avisos grandes.
 	_objective = ObjectivePanel.new()
+	_objective.training = training
 	_objective.state = state
 	_objective.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -119,7 +133,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"toggle_help"):
+	if not sortie and event.is_action_pressed(&"toggle_help"):
 		state.help_open = not state.help_open
 
 
@@ -148,6 +162,8 @@ func _sample() -> void:
 	var s := state
 	# Vuelo
 	s.alt_m = aircraft.altitude_m()
+	s.assisted = aircraft.intent.assisted
+	s.vertical_mps = aircraft.velocity.y * aircraft.tuning.meters_per_unit
 	s.speed_kmh = aircraft.speed_kmh()
 	s.speed_kn = aircraft.speed_kn()
 	s.throttle_pct = aircraft.throttle_pct()
@@ -190,6 +206,21 @@ func _sample() -> void:
 	# Cabina: proyecto acá los símbolos del HUD de combate (vector velocidad + boresight) para que
 	# `cockpit_glass` sea 2D puro y no conozca la cámara.
 	s.in_cockpit = camera.is_cockpit() if camera else false
+	if sortie:
+		s.sortie_leg = sortie.leg
+		s.can_identify = sortie.can_identify()
+		s.mission_time_s = sortie.elapsed
+		s.target_dist_m = sortie.distance_m
+		s.target_bearing_deg = sortie.deviation_deg
+		s.observe_ft = floori(sortie.definition.observation_height / .3048)
+		s.home_ft = ceili(sortie.definition.return_height / .3048)
+		if aircraft.jet and s.assisted:
+			var target := sortie.definition.observation_height * .75
+			s.release_pitch = s.vertical_mps < -3.0 and (aircraft.intent.pitch >= 0.0
+				or s.alt_m <= target + aircraft.jet.pullout_margin_m(aircraft, .48))
+		else:
+			s.release_pitch = false
+		return
 	s.fpm_on_screen = false
 	s.boresight_on_screen = false
 	if camera != null and s.in_cockpit:
