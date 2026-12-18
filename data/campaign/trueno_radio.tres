@@ -1,0 +1,335 @@
+[gd_resource type="Resource" script_class="DialogueBank" format=3]
+
+[ext_resource type="Script" path="res://src/mission/dialogue_bank.gd" id="bank"]
+[ext_resource type="Script" path="res://src/mission/radio_role.gd" id="role"]
+[ext_resource type="Script" path="res://src/mission/radio_cue.gd" id="cue"]
+[ext_resource type="PackedScene" path="res://scenes/radio/operaciones.tscn" id="jefe"]
+[ext_resource type="Texture2D" path="res://assets/textures/hangar/jefe.png" id="tierra_jefe"]
+[ext_resource type="PackedScene" path="res://scenes/radio/torre.tscn" id="torre"]
+[ext_resource type="PackedScene" path="res://scenes/radio/piloto.tscn" id="uno"]
+[ext_resource type="Texture2D" path="res://assets/textures/hangar/uno.png" id="tierra_uno"]
+[ext_resource type="PackedScene" path="res://scenes/radio/numeral.tscn" id="dos"]
+[ext_resource type="Texture2D" path="res://assets/textures/hangar/dos.png" id="tierra_dos"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/previa.ogg" id="wav_previa"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/partes.ogg" id="wav_partes"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/duda_previa.ogg" id="wav_duda_previa"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/plan.ogg" id="wav_plan"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/coordinacion.ogg" id="wav_coordinacion"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/conforme.ogg" id="wav_conforme"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/orden.ogg" id="wav_orden"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/listos.ogg" id="wav_listos"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/llamada.ogg" id="wav_llamada"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/respuesta.ogg" id="wav_respuesta"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/formacion.ogg" id="wav_formacion"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/motor.ogg" id="wav_motor"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/descenso.ogg" id="wav_descenso"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/cubro.ogg" id="wav_cubro"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/contacto.ogg" id="wav_contacto"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/avisto.ogg" id="wav_avisto"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/informe.ogg" id="wav_informe"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/repetir.ogg" id="wav_repetir"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/confirmar.ogg" id="wav_confirmar"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/duda.ogg" id="wav_duda"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/mercante.ogg" id="wav_mercante"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/recibido.ogg" id="wav_recibido"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/reunion.ogg" id="wav_reunion"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio/cierre.ogg" id="wav_cierre"]
+
+[sub_resource type="Resource" id="jefe"]
+script = ExtResource("role")
+id = &"jefe"
+badge = "Operaciones"
+location = "Río Gallegos"
+avatar = ExtResource("jefe")
+cutout = ExtResource("tierra_jefe")
+
+[sub_resource type="Resource" id="torre"]
+script = ExtResource("role")
+id = &"torre"
+badge = "Gallegos"
+location = "Torre de control"
+avatar = ExtResource("torre")
+
+[sub_resource type="Resource" id="uno"]
+script = ExtResource("role")
+id = &"uno"
+badge = "Trueno"
+location = "Guía   /   C-215"
+avatar = ExtResource("uno")
+cutout = ExtResource("tierra_uno")
+
+[sub_resource type="Resource" id="dos"]
+script = ExtResource("role")
+id = &"dos"
+badge = "Dos"
+location = "Numeral   /   C-212"
+avatar = ExtResource("dos")
+cutout = ExtResource("tierra_dos")
+
+[sub_resource type="Resource" id="line_previa"]
+script = ExtResource("cue")
+id = &"previa"
+track = &"plataforma"
+at = 0.55
+role = SubResource("jefe")
+side = 0
+text = "Muchachos, arrímense. Tenemos un buque al sur de las islas."
+audio = ExtResource("wav_previa")
+levels = "00000276235995236983220155478988764321122210000001789999995212555555311476542211344677666422113321112211111000000000"
+
+[sub_resource type="Resource" id="line_partes"]
+script = ExtResource("cue")
+id = &"partes"
+track = &"plataforma"
+at = -1
+role = SubResource("uno")
+side = 1
+text = "¿Es el que marcó la patrulla?"
+audio = ExtResource("wav_partes")
+levels = "000001564479831158888841026999930152123565332332000000000"
+
+[sub_resource type="Resource" id="line_duda_previa"]
+script = ExtResource("cue")
+id = &"duda_previa"
+track = &"carta"
+at = 0.2
+role = SubResource("jefe")
+side = 0
+text = "Puede ser. Los partes no coinciden. Fíjense en la silueta."
+audio = ExtResource("wav_duda_previa")
+levels = "000000499984322552000000000025420004631003665577312565432224565432210000000167326963249999665322467788998201431000000000"
+
+[sub_resource type="Resource" id="line_plan"]
+script = ExtResource("cue")
+id = &"plan"
+track = &"carta"
+at = -1
+role = SubResource("jefe")
+side = 0
+text = "Después del reabastecimiento, bajan juntos. Si se cierra, no se metan de gusto."
+audio = ExtResource("wav_plan")
+levels = "00000143103898899765578997410002222577888852397310014422455311256421221111000001144346643335797346521000466643347888751389986699987310012210000000000"
+
+[sub_resource type="Resource" id="line_coordinacion"]
+script = ExtResource("cue")
+id = &"coordinacion"
+track = &"pareja"
+at = 0.1
+role = SubResource("uno")
+side = 0
+text = "Dos, quedate a mi izquierda. Yo miro el barco. Vos, afuera."
+audio = ExtResource("wav_coordinacion")
+levels = "00000156521000157872027977654331000146653343210000000015899999957866568841001210000001564211310289995542000000000000"
+
+[sub_resource type="Resource" id="line_conforme"]
+script = ExtResource("cue")
+id = &"conforme"
+track = &"pareja"
+at = -1
+role = SubResource("dos")
+side = 1
+text = "Comprendido. Te cubro por arriba."
+audio = ExtResource("wav_conforme")
+levels = "000002699734899877888531000000131028989721656885345665310000000000"
+
+[sub_resource type="Resource" id="line_orden"]
+script = ExtResource("cue")
+id = &"orden"
+track = &"salida"
+at = 0.15
+role = SubResource("jefe")
+side = 0
+text = "Si no lo distinguen, informan sin confirmar y pegan la vuelta. ¿Estamos?"
+audio = ExtResource("wav_orden")
+levels = "0000012477888999984200036899877886200023200167777655322245531366420133356677574116989877689977775410132100000012114889864222210000000000"
+
+[sub_resource type="Resource" id="line_listos"]
+script = ExtResource("cue")
+id = &"listos"
+track = &"salida"
+at = -1
+role = SubResource("uno")
+side = 1
+text = "Estamos. Vamos, Dos."
+audio = ExtResource("wav_listos")
+levels = "00000132016999885323321000000179986321026643321000000000"
+
+[sub_resource type="Resource" id="line_llamada"]
+script = ExtResource("cue")
+id = &"llamada"
+track = &"llamada"
+at = 0
+role = SubResource("torre")
+side = 0
+text = "Trueno, de Gallegos. ¿Cómo me copia?"
+audio = ExtResource("wav_llamada")
+levels = "000001258986874201468974379831000000000000014678999314783012542100000000"
+
+[sub_resource type="Resource" id="line_respuesta"]
+script = ExtResource("cue")
+id = &"respuesta"
+track = &"llamada"
+at = -1
+role = SubResource("uno")
+side = 0
+text = "Fuerte y claro, Gallegos. Los dos en vuelo."
+audio = ExtResource("wav_respuesta")
+levels = "0000001694125641013699768851000014533698410000000000000158874354112234434999964431000000000000"
+
+[sub_resource type="Resource" id="line_formacion"]
+script = ExtResource("cue")
+id = &"formacion"
+track = &"llamada"
+at = 8.0
+role = SubResource("dos")
+side = 0
+text = "Dos en posición. A tu izquierda, un poquito adelante."
+audio = ExtResource("wav_formacion")
+levels = "00000179314653276212442123676321000000025424533100269986996200001342136510243159999864465432100232000000000"
+
+[sub_resource type="Resource" id="line_motor"]
+script = ExtResource("cue")
+id = &"motor"
+track = &"motor"
+at = 0
+role = SubResource("dos")
+side = 0
+text = "Tenemos margen. Dale un poquito más de motor."
+audio = ExtResource("wav_motor")
+levels = "00000156666686223576311333100000000159999875115831242598898545877983158721000000000"
+
+[sub_resource type="Resource" id="line_descenso"]
+script = ExtResource("cue")
+id = &"descenso"
+track = &"descenso"
+at = 0
+role = SubResource("uno")
+side = 0
+text = "Ahí abrió un claro. Dos, bajamos. Ojo con el agua."
+audio = ExtResource("wav_descenso")
+levels = "00000146559987468899965531113577533310000000375201597356545421011110000001432242255668999534521000000000"
+
+[sub_resource type="Resource" id="line_cubro"]
+script = ExtResource("cue")
+id = &"cubro"
+track = &"descenso"
+at = -1
+role = SubResource("dos")
+side = 0
+text = "Te sigo. Voy un poco más alto."
+audio = ExtResource("wav_cubro")
+levels = "00000027731113699897310000002899976312751376577410158864101331000000000"
+
+[sub_resource type="Resource" id="line_contacto"]
+script = ExtResource("cue")
+id = &"contacto"
+track = &"contacto"
+at = 0
+role = SubResource("dos")
+side = 0
+text = "Trueno, allá adelante. Un poco a la derecha."
+audio = ExtResource("wav_contacto")
+levels = "0000001688889852001545754565345554420133100000000035312862379976999889830111221000000000"
+
+[sub_resource type="Resource" id="line_avisto"]
+script = ExtResource("cue")
+id = &"avisto"
+track = &"contacto"
+at = -1
+role = SubResource("uno")
+side = 0
+text = "Lo tengo. Se me pierde en el chubasco."
+audio = ExtResource("wav_avisto")
+levels = "000000398345545685200000001554455101499999875566211123576211000111000000000"
+
+[sub_resource type="Resource" id="line_informe"]
+script = ExtResource("cue")
+id = &"informe"
+track = &"informe"
+at = 0
+role = SubResource("torre")
+side = 0
+text = "Trueno, Gallegos. ¿Puede identificarlo?"
+audio = ExtResource("wav_informe")
+levels = "00000013576565310047666874100000000000003999997775312310014312699754751000000000"
+
+[sub_resource type="Resource" id="line_repetir"]
+script = ExtResource("cue")
+id = &"repetir"
+track = &"repetir"
+at = 0
+role = SubResource("uno")
+side = 0
+text = "Aguantame un segundo. Está abriendo."
+audio = ExtResource("wav_repetir")
+levels = "00000169898542355467654210136777753222100000001100379997546779976655641000000000"
+
+[sub_resource type="Resource" id="line_confirmar"]
+script = ExtResource("cue")
+id = &"confirmar"
+track = &"repetir"
+at = -1
+role = SubResource("dos")
+side = 0
+text = "Fijate en las grúas. ¿Las ves?"
+audio = ExtResource("wav_confirmar")
+levels = "00000034325853898786324666797311000000000059962379941111000000000"
+
+[sub_resource type="Resource" id="line_duda"]
+script = ExtResource("cue")
+id = &"duda"
+track = &"duda"
+at = 0
+role = SubResource("uno")
+side = 0
+text = "Gallegos, sin confirmar. Nos volvemos."
+audio = ExtResource("wav_duda")
+levels = "0000013446899994100001222233100013223344310000000003431124469997543100000000000000"
+
+[sub_resource type="Resource" id="line_mercante"]
+script = ExtResource("cue")
+id = &"mercante"
+track = &"mercante"
+at = 0
+role = SubResource("uno")
+side = 0
+text = "Veo las grúas. Es un mercante. Pegamos la vuelta."
+audio = ExtResource("wav_mercante")
+levels = "00000169998841135468983100000000000321244469621477764102321000000015996673113764469964101321000000000"
+
+[sub_resource type="Resource" id="line_recibido"]
+script = ExtResource("cue")
+id = &"recibido"
+track = &"recibido"
+at = 0
+role = SubResource("torre")
+side = 0
+text = "Recibido, Trueno. Los esperamos en Gallegos."
+audio = ExtResource("wav_recibido")
+levels = "000001552001244689995101236998544210000000255111001468985431013555447966796320000000000000000"
+
+[sub_resource type="Resource" id="line_reunion"]
+script = ExtResource("cue")
+id = &"reunion"
+track = &"reunion"
+at = 0
+role = SubResource("dos")
+side = 0
+text = "Acá Dos. Ya estoy en tu ala."
+audio = ExtResource("wav_reunion")
+levels = "000001237999731111000000014531002788643246799865421000000000"
+
+[sub_resource type="Resource" id="line_cierre"]
+script = ExtResource("cue")
+id = &"cierre"
+track = &"reunion"
+at = -1
+role = SubResource("uno")
+side = 0
+text = "Te tengo, Dos. Vamos a casa."
+audio = ExtResource("wav_cierre")
+levels = "000002893269988995213674111100000001798773248625851113321000000000"
+
+[resource]
+script = ExtResource("bank")
+cues = Array[ExtResource("cue")]([SubResource("line_previa"), SubResource("line_partes"), SubResource("line_duda_previa"), SubResource("line_plan"), SubResource("line_coordinacion"), SubResource("line_conforme"), SubResource("line_orden"), SubResource("line_listos"), SubResource("line_llamada"), SubResource("line_respuesta"), SubResource("line_formacion"), SubResource("line_motor"), SubResource("line_descenso"), SubResource("line_cubro"), SubResource("line_contacto"), SubResource("line_avisto"), SubResource("line_informe"), SubResource("line_repetir"), SubResource("line_confirmar"), SubResource("line_duda"), SubResource("line_mercante"), SubResource("line_recibido"), SubResource("line_reunion"), SubResource("line_cierre")])

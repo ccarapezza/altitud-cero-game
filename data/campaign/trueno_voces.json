@@ -1,0 +1,36 @@
+{
+  "interiores": ["plataforma", "carta", "pareja", "salida"],
+  "retratos_tierra": {"jefe": "jefe", "uno": "uno", "dos": "dos"},
+  "actores": {
+    "jefe": ["Operaciones", "Río Gallegos", "operaciones", 0.71],
+    "torre": ["Gallegos", "Torre de control", "torre", 0.67],
+    "uno": ["Trueno", "Guía   /   C-215", "piloto", 0.76],
+    "dos": ["Dos", "Numeral   /   C-212", "numeral", 0.84]
+  },
+  "tomas": [
+    ["plataforma", 0.55, "previa", "jefe", "Muchachos, arrímense. Tenemos un buque al sur de las islas."],
+    ["plataforma", -1, "partes", "uno", "¿Es el que marcó la patrulla?", "derecha"],
+    ["carta", 0.2, "duda_previa", "jefe", "Puede ser. Los partes no coinciden. Fíjense en la silueta."],
+    ["carta", -1, "plan", "jefe", "Después del reabastecimiento, bajan juntos. Si se cierra, no se metan de gusto."],
+    ["pareja", 0.1, "coordinacion", "uno", "Dos, quedate a mi izquierda. Yo miro el barco. Vos, afuera."],
+    ["pareja", -1, "conforme", "dos", "Comprendido. Te cubro por arriba.", "derecha"],
+    ["salida", 0.15, "orden", "jefe", "Si no lo distinguen, informan sin confirmar y pegan la vuelta. ¿Estamos?"],
+    ["salida", -1, "listos", "uno", "Estamos. Vamos, Dos.", "derecha"],
+    ["llamada", 0, "llamada", "torre", "Trueno, de Gallegos. ¿Cómo me copia?"],
+    ["llamada", -1, "respuesta", "uno", "Fuerte y claro, Gallegos. Los dos en vuelo."],
+    ["llamada", 8.0, "formacion", "dos", "Dos en posición. A tu izquierda, un poquito adelante."],
+    ["motor", 0, "motor", "dos", "Tenemos margen. Dale un poquito más de motor."],
+    ["descenso", 0, "descenso", "uno", "Ahí abrió un claro. Dos, bajamos. Ojo con el agua."],
+    ["descenso", -1, "cubro", "dos", "Te sigo. Voy un poco más alto."],
+    ["contacto", 0, "contacto", "dos", "Trueno, allá adelante. Un poco a la derecha."],
+    ["contacto", -1, "avisto", "uno", "Lo tengo. Se me pierde en el chubasco."],
+    ["informe", 0, "informe", "torre", "Trueno, Gallegos. ¿Puede identificarlo?"],
+    ["repetir", 0, "repetir", "uno", "Aguantame un segundo. Está abriendo."],
+    ["repetir", -1, "confirmar", "dos", "Fijate en las grúas. ¿Las ves?"],
+    ["duda", 0, "duda", "uno", "Gallegos, sin confirmar. Nos volvemos."],
+    ["mercante", 0, "mercante", "uno", "Veo las grúas. Es un mercante. Pegamos la vuelta."],
+    ["recibido", 0, "recibido", "torre", "Recibido, Trueno. Los esperamos en Gallegos."],
+    ["reunion", 0, "reunion", "dos", "Acá Dos. Ya estoy en tu ala."],
+    ["reunion", -1, "cierre", "uno", "Te tengo, Dos. Vamos a casa."]
+  ]
+}
