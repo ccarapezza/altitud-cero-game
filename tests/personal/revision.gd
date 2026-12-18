@@ -90,7 +90,12 @@ func _pose() -> void:
 	# Ambas versiones usan la misma actuación. Sólo cambia el vestuario.
 	for id in actors:
 		var actor := actors[id] as Actor
-		crew[id].pose(actor.gaze.x,actor.gaze.y,actor.voice_level,actor.eyelids)
+		var base := crew[id]
+		for bone in actor.rig.get_bone_count():
+			base.rig.set_bone_pose_rotation(bone,actor.rig.get_bone_pose_rotation(bone))
+		for shape in actor.face.get_blend_shape_count():
+			base.face.set_blend_shape_value(shape,actor.face.get_blend_shape_value(shape))
+		base.contact_shadows()
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:

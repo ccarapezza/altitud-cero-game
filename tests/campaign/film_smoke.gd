@@ -72,6 +72,28 @@ func _tab() -> void:
 	key.pressed = true
 	game._input(key)
 
+func _supports(actor: Actor) -> bool:
+	var r := actor._joint("hand_r")
+	var l := actor._joint("hand_l")
+	if absf(r.y-1.099)>.002:
+		return false
+	if actor.id==&"dos":
+		return l.distance_to(Vector3(.526,1.3815,.183))<.001
+	return absf(l.y-1.099)<.002
+
+func _test_reduced_plan() -> void:
+	game._play_film(game.mission.briefing)
+	var crew: Dictionary = game.film.stage.get("crew")
+	var chief := crew[&"jefe"] as Actor
+	var wrist := chief._joint("hand_r")
+	var shoulder := chief._joint("upperarm_l")
+	for i in 52:
+		await get_tree().process_frame
+	_check(game.film.radio.key==&"previa" and wrist.is_equal_approx(chief._joint("hand_r"))
+			and shoulder.is_equal_approx(chief._joint("upperarm_l")),
+			"reducir movimiento conserva la postura durante el diálogo del hangar")
+	game._finish_film()
+
 func _test_portraits(film: MissionFilm) -> void:
 	var radio := film.radio
 	var cam := film.camera.transform
@@ -138,7 +160,8 @@ func _test() -> void:
 	for i in 8:
 		await get_tree().process_frame
 	_check(time==film.elapsed and cam==film.camera.transform and film.radio.voice.stream_paused
-			and pose.is_equal_approx(rig.get_bone_global_pose(head)),
+			and pose.is_equal_approx(rig.get_bone_global_pose(head))
+			and right.is_equal_approx(rig.get_bone_global_pose(rig.find_bone("hand_r")).origin),
 			"la pausa conserva cámara, poses y audio del plan")
 	await _test_portraits(film)
 	film.set_paused(false)
@@ -148,10 +171,27 @@ func _test() -> void:
 	var acts := false
 	var in_person := true
 	var cutouts := {}
+	var wrists := {}
+	var gestures := {}
+	var supports := true
+	var bending := false
+	var flexing := false
+	var chest := rig.find_bone("spine_03")
+	var finger := rig.find_bone("index_01_r")
+	var start_chest := rig.get_bone_global_pose(chest).basis
+	var start_finger := rig.get_bone_pose_rotation(finger)
+	for actor: Actor in crew.values():
+		wrists[actor.id] = actor._joint("hand_r")
 	for i in 1250:
 		if not game.film:
 			break
 		shots[film.shot_index] = true
+		for actor: Actor in crew.values():
+			supports = supports and _supports(actor)
+			if actor._joint("hand_r").distance_to(wrists[actor.id])>.009:
+				gestures[actor.id] = true
+		bending = bending or start_chest.z.distance_to(rig.get_bone_global_pose(chest).basis.z)>.014
+		flexing = flexing or start_finger.angle_to(rig.get_bone_pose_rotation(finger))>.065
 		if film.radio.current:
 			if not spoken.has(film.radio.key):
 				_tab()
@@ -169,6 +209,8 @@ func _test() -> void:
 	_check(shots.size()==5 and spoken.size()==8 and acts and in_person,
 		"cinco planos, ocho parlamentos presenciales y movimiento de los actores")
 	_check(mouths.size()==3,"los tres personajes articulan sus líneas en la mesa")
+	_check(gestures.size()==3 and bending and flexing,"los tres gesticulan y Operaciones articula tronco y dedos")
+	_check(supports,"las manos conservan sus apoyos en la mesa y el casco en todos los planos")
 	_check(cutouts.size()==8,"las ocho líneas tienen retrato de tierra")
 	_check(game.run!=null and game.run.camera.current and not game.film and game.south.visible,
 			"el plan termina solo y entrega el control una vez")
@@ -215,6 +257,7 @@ func _test() -> void:
 		game._apply()
 		_check(not radio.portrait and not radio._photo.visible and not radio._screen,
 			"al ocultar los retratos desaparece la señal VHS")
+		await _test_reduced_plan()
 		game._play_film(game.mission.passage)
 		var fixed := game.film.camera.transform
 		_tab()

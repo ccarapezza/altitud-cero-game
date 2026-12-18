@@ -134,7 +134,7 @@ func _gather() -> void:
 func sample(time: float) -> void:
 	_age = time
 
-func perform(line: RadioCue, strength: float, _progress: float, delta: float) -> void:
+func perform(line: RadioCue, strength: float, progress: float, delta: float) -> void:
 	var who := line.role.id if line and line.role else &""
 	if crew.has(who):
 		_look = who
@@ -146,17 +146,19 @@ func perform(line: RadioCue, strength: float, _progress: float, delta: float) ->
 		var body := crew[id]
 		var other := _look if _look!=id else (&"uno" if id!=&"uno" else &"dos" if talk else &"jefe")
 		var target := crew[other].position + Vector3.UP*1.62
-		if map or (id!=&"jefe" and _look==&"jefe" and fmod(t,6.)>3.6):
+		var glance := fmod(t+(.7 if id==&"uno" else 3.2),7.4)
+		if map or (id!=&"jefe" and _look==&"jefe" and glance>5.6):
 			target = Vector3(6.45,1.08,6.3)
 		var focus := body.to_local(to_global(target))-Vector3(0,1.61,body.lean*.53)
 		var yaw := clampf(atan2(focus.x,focus.z),-.97,.97)
 		var pitch := clampf(-atan2(focus.y,Vector2(focus.x,focus.z).length()),-.19,.48)
 		var phase := body.position.x*3.5
 		var level := strength if who==id else 0.
-		yaw = lerpf(body.gaze.x,yaw+.032*sin(2.*t+phase),factor)
-		pitch = lerpf(body.gaze.y,pitch+.024*sin(3.8*t+phase)+.064*level,factor)
+		yaw = lerpf(body.gaze.x,yaw+.016*sin(1.38*t+phase),factor)
+		pitch = lerpf(body.gaze.y,pitch+.013*sin(2.23*t+phase),factor)
 		var blink := 1.-smoothstep(.014,.093,absf(fposmod(t+body.position.x*1.7,4.12)-1.1))
-		body.pose(yaw,pitch,level,blink)
+		var gesture := line.gesture if who==id else &""
+		body.pose(yaw,pitch,level,blink,t,gesture,progress)
 
 func _sign(text: String, pos: Vector3, yaw: float, scale_m: float) -> void:
 	var signboard := Label3D.new()
@@ -190,6 +192,7 @@ func _table(mission: MissionDef) -> void:
 	mat.emission_energy_multiplier = .35
 	paper.material = mat
 	surface.mesh = paper
-	surface.position = Vector3(6.56,1.079,6.26)
+	# El tablero termina a 1,06 m. La carta pasa bajo las yemas al señalar.
+	surface.position = Vector3(6.56,1.0605,6.26)
 	surface.rotation.y = -.044
 	add_child(surface)

@@ -69,6 +69,7 @@ cutout = ExtResource("tierra_dos")
 [sub_resource type="Resource" id="line_previa"]
 script = ExtResource("cue")
 id = &"previa"
+gesture = &"convocar"
 track = &"plataforma"
 at = 0.55
 role = SubResource("jefe")
@@ -80,6 +81,7 @@ levels = "0000027623599523698322015547898876432112221000000178999999521255555531
 [sub_resource type="Resource" id="line_partes"]
 script = ExtResource("cue")
 id = &"partes"
+gesture = &"preguntar"
 track = &"plataforma"
 at = -1
 role = SubResource("uno")
@@ -91,6 +93,7 @@ levels = "000001564479831158888841026999930152123565332332000000000"
 [sub_resource type="Resource" id="line_duda_previa"]
 script = ExtResource("cue")
 id = &"duda_previa"
+gesture = &"indicar"
 track = &"carta"
 at = 0.2
 role = SubResource("jefe")
@@ -102,6 +105,7 @@ levels = "0000004999843225520000000000254200046310036655773125654322245654322100
 [sub_resource type="Resource" id="line_plan"]
 script = ExtResource("cue")
 id = &"plan"
+gesture = &"recorrer"
 track = &"carta"
 at = -1
 role = SubResource("jefe")
@@ -113,6 +117,7 @@ levels = "0000014310389889976557899741000222257788885239731001442245531125642122
 [sub_resource type="Resource" id="line_coordinacion"]
 script = ExtResource("cue")
 id = &"coordinacion"
+gesture = &"orientar"
 track = &"pareja"
 at = 0.1
 role = SubResource("uno")
@@ -124,6 +129,7 @@ levels = "0000015652100015787202797765433100014665334321000000001589999995786656
 [sub_resource type="Resource" id="line_conforme"]
 script = ExtResource("cue")
 id = &"conforme"
+gesture = &"asentir"
 track = &"pareja"
 at = -1
 role = SubResource("dos")
@@ -135,6 +141,7 @@ levels = "000002699734899877888531000000131028989721656885345665310000000000"
 [sub_resource type="Resource" id="line_orden"]
 script = ExtResource("cue")
 id = &"orden"
+gesture = &"recalcar"
 track = &"salida"
 at = 0.15
 role = SubResource("jefe")
@@ -146,6 +153,7 @@ levels = "0000012477888999984200036899877886200023200167777655322245531366420133
 [sub_resource type="Resource" id="line_listos"]
 script = ExtResource("cue")
 id = &"listos"
+gesture = &"asentir"
 track = &"salida"
 at = -1
 role = SubResource("uno")

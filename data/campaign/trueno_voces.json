@@ -1,6 +1,16 @@
 {
   "interiores": ["plataforma", "carta", "pareja", "salida"],
   "retratos_tierra": {"jefe": "jefe", "uno": "uno", "dos": "dos"},
+  "gestos": {
+    "previa": "convocar",
+    "partes": "preguntar",
+    "duda_previa": "indicar",
+    "plan": "recorrer",
+    "coordinacion": "orientar",
+    "conforme": "asentir",
+    "orden": "recalcar",
+    "listos": "asentir"
+  },
   "actores": {
     "jefe": ["Operaciones", "Río Gallegos", "operaciones", 0.71],
     "torre": ["Gallegos", "Torre de control", "torre", 0.67],

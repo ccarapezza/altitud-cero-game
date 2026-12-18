@@ -6,6 +6,8 @@ enum Side { LEFT, RIGHT }
 @export var track: StringName
 @export var at := -1.
 @export var role: RadioRole
+## Indicación opcional para el actor en una conversación presencial.
+@export var gesture: StringName
 @export var side := Side.LEFT
 @export_multiline var text: String
 @export var audio: AudioStream

@@ -95,6 +95,9 @@ def validate(script):
         if position not in ([], ["izquierda"], ["derecha"]):
             raise ValueError(f"Posición inválida en {key}")
         seen.add(key)
+    for key, gesture in script.get("gestos", {}).items():
+        if key not in seen or not isinstance(gesture, str) or not gesture.isidentifier():
+            raise ValueError(f"Revisá la toma y el gesto de {key}")
 
 
 def generate(mission, model=None, text_only=False):
@@ -141,8 +144,10 @@ def generate(mission, model=None, text_only=False):
             ext.append(f'[ext_resource type="AudioStream" path="res://{relative}" id="wav_{key}"]')
             sound = f'\naudio = ExtResource("wav_{key}")\nlevels = "{levels}"'
         side = 1 if position == ["derecha"] else 0
+        gesture = script.get("gestos", {}).get(key)
+        acting = f'gesture = &"{gesture}"\n' if gesture else ""
         sub.append(f'[sub_resource type="Resource" id="line_{key}"]\nscript = ExtResource("cue")\n'
-                   f'id = &"{key}"\ntrack = &"{group}"\nat = {at}\nrole = SubResource("{actor}")\n'
+                   f'id = &"{key}"\n{acting}track = &"{group}"\nat = {at}\nrole = SubResource("{actor}")\n'
                    f'side = {side}\ntext = {json.dumps(text, ensure_ascii=False)}{sound}')
         lines.append(f'SubResource("line_{key}")')
     content = ['[gd_resource type="Resource" script_class="DialogueBank" format=3]',
