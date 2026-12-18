@@ -9,6 +9,8 @@ En la primera salida el jugador decide qué puede afirmar sobre un buque antes d
 | Escena | Para qué sirve |
 |---|---|
 | [Campaign](../scenes/Campaign.tscn) | Portada, parte, vuelo, pausa, reintento, cierre y testimonios. El modelo de portada y el del vuelo se instancian del mismo recurso. |
+| [Hangar](../scenes/Hangar.tscn) | Escenario para la previa, con dos aviones, personal de tierra, mesa, carta y plataforma. |
+| [Tramo](../scenes/Tramo.tscn) | Escenario de la elipsis en vuelo. La sección atraviesa el entorno de mar de la campaña. |
 | [Training](../scenes/Training.tscn) | Tres actos del polígono con combate ficticio. Usa el mismo avión, modelo de vuelo y preferencias de pilotaje que Trueno. |
 | [Rasante](../scenes/Rasante.tscn) | Vuelo libre a partir de 5 m sobre el nivel medio del mar. La cabina, el tablero y los mandos son los de la campaña. H permite ocultar el tablero. |
 | [Main](../scenes/Main.tscn) | Laboratorio con geometría simple y referencias de regresión. |
@@ -57,8 +59,71 @@ En viraje nivelado a 407 nudos y 28,2° de inclinación medimos 1,44°/s. La pru
 - **Avión.** Duplicá [a4b.tres](../data/campaign/a4b.tres). Asigná otro identificador, nombre, escena exterior, perfil físico y configuraciones admitidas. Para ajustar otro perfil, duplicá también el recurso de vuelo que comparten Trueno y el polígono.
 - **Salida.** Duplicá [trueno.tres](../data/campaign/trueno.tres) y completá [MissionDef](../src/mission/mission_def.gd). Para el recorrido actual, mantené el descenso antes del pedido de informe y dejá margen hasta el buque para escuchar, esperar y responder. Agregá el recurso a `missions` en Campaign. La entrada elige el índice 0. Un futuro selector puede llamar a `select_mission(index)` antes de abrir el parte. Otro tipo de misión necesitará su propia lógica de objetivos.
 - **Carga.** La campaña valida que `loadout` esté entre las configuraciones de la aeronave. Sólo se implementó observación. Para habilitar combate histórico hacen falta un montaje compatible y una revisión por avión y fecha. El polígono conserva la combinación arcade del POC.
-- **Radio.** Las ocho entradas de [trueno_radio.gd](../data/campaign/trueno_radio.gd) reúnen texto, interlocutor, Ogg y envolvente. Al sustituir una voz, regenerá también las amplitudes con la toma limpia. [FlightRadio](../src/campaign/radio.gd) consulta la posición del audio para animar los retratos de cuatro poses. El piloto mantiene la máscara puesta. La torre abre la boca en función de la amplitud. Las opciones permiten mantener el subtítulo sin sonido y desactivar movimiento o retratos.
+- **Presentación.** Cada salida puede asociar su propio banco de diálogos, previa, cruce y prácticas. Las referencias se editan desde el inspector de Godot. La salida se puede probar también sin estos recursos.
 - **Historia.** Cada salida incluye fecha, testimonio y fuente. El campo `memories` admite una lista de [testimonios](../src/mission/aircrew_memory.gd) que se leen desde «Voces de la Fuerza Aérea». La primera ficha recoge el aliento de pilotos de A-4 a la tripulación de Parca en [Alfredo Cano, Recuerdos transporteros, p. 136](https://www.asociacionatta.com.ar/Libros/Malvinas-1982-Cano.pdf#page=136). El [testimonio de Juan Cristóbal Gregorio](https://fundacionmalvinas.org/1-de-mayo/) corresponde al Formosa. El relevo de Cachón es un episodio distinto, del 8 de junio. La frase atribuida a Carballo proviene de un relato posterior recogido por [Rosana Guber, Tabula Rasa n.º 6, p. 241](https://www.argentina.gob.ar/sites/default/files/ar_faa_mlv_c79_020.pdf#page=45). Las voces del juego son ficticias. Ver [procedencia de imágenes y sonido](estudio/procedencia.md).
+
+## Secuencias y radio
+
+Para recorrer un ejemplo, abrí [la misión](../data/campaign/trueno.tres), [el plan](../data/campaign/trueno_plan.tres) y [el banco de voces](../data/campaign/trueno_radio.tres). El primer plano usa el bloque `plataforma`. A los 0,55 s habla el jefe de Operaciones en la mesa. Trueno contesta al terminar la frase. El nombre y los subtítulos se muestran centrados al pie de la escena. [Verlo en movimiento](estudio/plan-godot.mp4).
+
+### Armar otra conversación
+
+1. Asigná un [DialogueBank](../src/mission/dialogue_bank.gd) a `MissionDef.dialogue`. Creá un [RadioRole](../src/mission/radio_role.gd) por interlocutor con indicativo, función o destino y una escena de retrato opcional. Reutilizá ese recurso en todas sus intervenciones.
+2. Agregá los [RadioCue](../src/mission/radio_cue.gd) en orden de reproducción. Cada uno lleva una clave `id`, el nombre del bloque `track`, el texto, el interlocutor y el lado de pantalla `side`. `at` es el comienzo más temprano en segundos desde que se dispara el bloque. Usá −1 para encadenar. El canal deja terminar la línea anterior y respeta `gap`, que en Trueno vale 0,32 s.
+3. Podés probar el ritmo sólo con texto. Sin Ogg la duración se estima a 16 caracteres por segundo con un mínimo de dos segundos. Con voz se usa la longitud del audio. `minimum` permite dejar más tiempo de lectura. La envolvente `levels` lleva dígitos de 0 a 9 repartidos a lo largo del clip. Se puede dejar vacía al escribir.
+4. En un plano usá el mismo nombre en `FilmShot.track`. Durante el vuelo, el director emite `transmission` con el nombre del bloque. Por ejemplo, el bloque `repetir` se dispara al elegir «Esperar». Un nuevo bloque sustituye al anterior. Para dos frases seguidas, incluilas en el mismo bloque. Un evento sin tomas deja libre el canal.
+
+### Conversación en tierra y radio en vuelo
+
+El mismo canal sirve para las dos situaciones. En la [previa](../data/campaign/trueno_plan.tres), activá `in_person` en la secuencia para centrar los subtítulos y retirar la tarjeta de radio. [MissionFilm](../src/campaign/mission_film.gd) llama a `FilmStage.perform(line, strength, progress, delta)` con la toma, intensidad y avance normalizado. En las pausas entre frases la toma es nula. [Hangar](../src/world/hangar.gd) resuelve al personaje por `line.role.id` y dirige las miradas. [HangarActor](../src/world/hangar_actor.gd) orienta el esqueleto hacia el interlocutor, coloca las manos y anima la boca y los párpados con los controles `Habla` y `Parpadeo` del GLB. Operaciones apoya las dos manos sobre la mesa. El [material de la piel](../shaders/piel_hangar.gdshader) usa las coordenadas UV de hm08 y ajusta el detalle, el tono y la rugosidad. Los dos aviones conservan el asiento y ocultan el nodo `Piloto` sólo en las instancias estacionadas.
+
+En el hangar, Tab o X alterna entre los actores y la presentación con retratos. Para habilitar la opción en otra escena presencial, asigná a `FilmStage.people` el nodo que reúne al elenco. En cada `FilmShot` podés indicar un `cutaway` con la posición, el objetivo y el campo de visión de la cámara alternativa. Si se omite, se mantiene el encuadre original. El reloj, el audio, los rótulos y las pausas pertenecen al plano principal.
+
+Para cada `RadioRole`, asigná a `cutout` una hoja transparente de 2 × 2 con boca cerrada, entreabierta, abierta y parpadeo. En el guion JSON, `retratos_tierra` relaciona cada personaje con el nombre del archivo sin extensión en [assets/textures/hangar](../assets/textures/hangar/). El [shader de la charla](../shaders/retrato_hangar.gdshader) mantiene quieta la silueta y cambia sólo la expresión. La posición se toma de `side`. Si falta una hoja, la línea conserva la voz y los subtítulos. La preferencia «Retratos de radio» afecta al vuelo.
+
+En vuelo, [FlightRadio](../src/campaign/radio.gd) muestra un solo interlocutor. Para agregar una identidad, duplicá una [escena de retrato](../scenes/radio/piloto.tscn) y conservá [RadioPortrait](../src/campaign/radio_portrait.gd) en la raíz. En `sheet` asigná una hoja de 2 × 2 con mipmaps. En orden de lectura, los pilotos enmascarados usan reposo, concentración, mirada al tablero y parpadeo. Para Torre las tres primeras celdas corresponden a la boca cerrada, entreabierta y abierta. Activá `masked` para el primer comportamiento. El [shader VHS](../shaders/senal.gdshader) va sólo en el rectángulo del retrato. Usa el reloj local de la línea. La pausa congela la señal y «Reducir movimiento» conserva la primera pose sin desplazamiento ni ruido animado.
+
+Las hojas se muestran sin cámara auxiliar. Para usar una cabeza 3D en otra misión, dejá `sheet` vacío y agregá el modelo mirando a +Z. El visor de 320 × 320 se crea sólo para esta variante. Los nodos opcionales `Ojos`, `Mandibula` y `Mascara` parten del origen local. Se puede personalizar la animación con `speak(tiempo, intensidad, reducido)`.
+
+### Pasar del guion a las tomas
+
+El [generador](../tools/locucion.py) convierte un archivo como [trueno_voces.json](../data/campaign/trueno_voces.json) a recursos de Godot. Para ensayar una escena, guardá este ejemplo en `data/campaign/ensayo_voces.json`. Los actores llevan nombre, función, escena de retrato o `null` y factor de tono para la síntesis. Cada toma indica bloque, inicio, clave única, personaje, texto y opcionalmente el lado. La lista `interiores` identifica los bloques en los que se genera la voz en limpio. Los demás bloques se procesan como transmisiones de radio.
+
+```json
+{
+  "interiores": ["sala"],
+  "actores": {
+    "voz": ["Uno", "Operaciones", "operaciones", 0.72],
+    "tierra": ["Control", "Enlace", null, 0.68]
+  },
+  "tomas": [
+    ["sala", 0.5, "uno", "voz", "Dos, ¿cómo me copiás?", "derecha"],
+    ["sala", -1, "dos", "tierra", "Fuerte y claro."]
+  ]
+}
+```
+
+| Etapa | Comando desde la raíz | Resultado |
+|---|---|---|
+| Lectura | `python3 tools/locucion.py --mision ensayo --solo-texto` | Genera `ensayo_borrador.tres` con Python estándar. Asignalo a `dialogue` y elegí el bloque `sala` en un plano. |
+| Tomas propias | `python3 tools/locucion.py --mision ensayo --grabaciones` | Lee `assets/audio/radio/ensayo/uno.ogg` y `dos.ogg` con FFmpeg y NumPy. Crea `ensayo_radio.tres` con las envolventes. Conserva los Ogg. |
+| Voces de prueba | `python3 tools/locucion.py --mision ensayo /ruta/es_AR-daniela-high.onnx` | Sintetiza y reemplaza los Ogg y `ensayo_radio.tres`. Requiere Piper y su modelo con configuración, NumPy, SciPy y FFmpeg con rubberband y libvorbis. |
+
+Por compatibilidad, Trueno guarda sus tomas directamente en `assets/audio/radio/`. Si regenerás un recurso se reemplazan las ediciones manuales de ese archivo. Los archivos incluidos bastan para jugar. El generador queda fuera de la ejecución de Godot.
+
+### Armar una previa o abreviar un tramo
+
+Duplicá el [plan de cinco planos](../data/campaign/trueno_plan.tres) o el [cruce de dos planos](../data/campaign/trueno_tramo.tres). Asigná la nueva [FilmSequence](../src/mission/film_sequence.gd) a `briefing` o `passage` en la misión. Elegí una escena 3D, el ambiente y su volumen. En cada [FilmShot](../src/mission/film_shot.gd) definí la posición y el objetivo de la cámara al principio y al final, el campo de visión, el rótulo, la nota y los segundos. Los puntos coincidentes dejan la cámara fija. [MissionFilm](../src/campaign/mission_film.gd) extiende el plano si hace falta para terminar de hablar. Un plano sin bloque queda en silencio de radio.
+
+Una escena estática de raíz Node3D alcanza para un decorado. Para ubicar aviones según la misión o animar utilería, extendé [FilmStage](../src/campaign/film_stage.gd). Usá `prepare(mission, camera)` al entrar y `sample(t)` con los segundos desde el inicio de la secuencia. Las coordenadas locales están en metros. `over_sea` habilita el océano compartido y `speed_mps` controla el desplazamiento visual. «Reducir movimiento» usa el punto medio de cada plano y congela las poses.
+
+En Trueno, [Sortie](../src/mission/sortie.gd) ofrece el cruce una vez entre los km 11,4 y 14,6 tras un segundo con la palanca centrada y vuelo estable. La altura debe superar 40 m y llegar como máximo a 135 m, con menos de 10° de inclinación y 3 m/s de velocidad vertical en valor absoluto. El montaje representa un tramo omitido del viaje. Se conserva el estado de vuelo, incluidos el combustible y los segundos para decidir. Omitir o terminar la toma devuelve la vista que estaba en uso. El director de reconocimiento conserva sus propias condiciones de contacto, informe y regreso.
+
+### Prácticas y decisión
+
+Cada [FlightLesson](../src/mission/flight_lesson.gd) indica título, maniobra, ventana en metros de avance, límites, segundos continuos y un bloque de radio opcional. Ordenalas por recorrido. Las tareas disponibles son alabeo y recuperación, potencia y rasante. Una corrección fuera del intervalo reinicia el progreso parcial. Completar una tarea la registra en el parte. Dejarla pendiente permite seguir volando.
+
+Después de «Esperar», la observación se completa al permanecer 1,8 s por debajo de la cota de reconocimiento, dentro de 2.900 m y con menos de 32° de desvío. Espacio o X permite inspeccionar la cubierta. La cámara sigue el movimiento del avión y se recupera al soltar el botón o responder. Si la ventana se cierra sin respuesta, el parte queda incompleto.
 
 ## Mallas y dibujos persistentes
 
@@ -88,11 +153,17 @@ Para regenerar sólo el avión y sus mapas, corré `python3 tools/skyhawk.py`. L
 
 ```sh
 python3 tools/modelos.py
+python3 tools/hangar.py
+python3 tools/personal.py
 python3 tools/instrumentos.py
 python3 tools/oleaje.py
 python3 tools/nubes.py
 python3 tools/mar.py
 ```
+
+[Personal](../tools/personal.py) genera los mecánicos y los cascos que se usan en el hangar. Conservá las imágenes de [rostros](../assets/textures/personal.png) y [vestuario](../assets/textures/equipo.png). [Retratos](../tools/retratos.py) queda como fuente de los bustos de la prueba anterior.
+
+La [tripulación](../assets/models/tripulacion/) se genera aparte con [MakeHuman y MPFB](estudio/procedencia.md#regenerar-los-modelos). El [vestuario](../tools/vestuario.py) y el [shader de las prendas](../shaders/indumentaria.gdshader) comparten el atlas de tela y cuero. Para [comparar la ropa](personal.html) en movimiento, ejecutá [Personal.tscn](../tests/Personal.tscn) con F6. V alterna el vestuario A y B sin cambiar la pose ni la cámara. La campaña carga sólo el vestuario B. Tab cambia entre modelos y retratos en ambas escenas.
 
 El último comando requiere además FFmpeg. El tablero usa carátulas precalculadas. [FlightPanel](../src/ui/flight_panel.gd) dibuja las agujas, el horizonte, la rosa y la guía a partir de `HudState`. Los cinco instrumentos son una adaptación para leer en pantalla. Falta validar la variante de cabina y la pintura contra fotografías de un ejemplar concreto.
 
@@ -102,17 +173,17 @@ El [cielo compartido](../shaders/cielo_austral.gdshaderinc) usa la misma pintura
 
 Los [bancos bajos](gdd.html#nubes) se pueden atravesar. En Trueno partís a 300 m. Esperá cuatro segundos y mantené S para [pasar de abajo hacia arriba](estudio/vuelo-godot.mp4#t=4). En el polígono partís a 1.000 m. La [capa](../src/world/cloud_layer.gd) abarca de 385 a 845 m sobre el nivel medio del mar. Con el chubasco a pleno se espesa y baja al intervalo de 95 a 555 m. Los bordes se disipan antes de esos límites y la altura visible varía dentro de cada banco. Son cotas de diseño inspiradas en [partes de Malvinas](estudio/procedencia.md#nubes-bajas). El efecto sólo modifica la presentación.
 
-El [generador](../tools/nubes.py) guarda la densidad, la luz del cielo, la transmisión solar y el detalle de borde en los cuatro canales de una textura de 192 × 192 × 24. Al regenerarla, conservá [la importación 3D](../assets/textures/estratos.png.import) de ocho columnas por tres filas. El volumen se repite cada 6.144 m y sigue el reloj del agua. El shader del mar consulta la luz en el corte inferior del volumen para proyectar las sombras con el mismo viento.
+El [generador](../tools/nubes.py) guarda la densidad, la luz del cielo, la transmisión solar y una segunda versión suavizada de la densidad en los cuatro canales de una textura de 192 × 192 × 24. Al regenerarla, conservá [la importación 3D](../assets/textures/estratos.png.import) de ocho columnas por tres filas. El volumen se repite cada 6.144 m y sigue el reloj del agua. El shader del mar consulta la luz en el corte inferior del volumen para proyectar las sombras con el mismo viento.
 
 El [shader de nubes](../shaders/estratos.gdshader) recorre sólo el tramo del rayo dentro de la capa, hasta 4.800 m. Usa como máximo 28 muestras de densidad y termina antes en los bancos opacos. Dibuja en un único plano a un tercio de cada dimensión de la ventana, con tope de 512 × 288. La [bruma](../shaders/bruma.gdshader) combina cuatro lecturas vecinas y compara la distancia media de la nube con la profundidad de la escena. Esto aproxima la visibilidad de objetos dentro de un banco. Los reflejos de la cúpula y del mar conservan el cielo lejano.
 
-Cerca del horizonte, las muestras mantienen distancias fijas a la cámara para que un cambio pequeño de altura no haga vibrar el borde del banco. Al mirar hacia arriba o hacia abajo se concentran gradualmente dentro de la capa. El detalle fino se atenúa al entrar en la nube y en las zonas donde las muestras quedan muy separadas.
+Cerca del horizonte, las muestras mantienen distancias fijas a la cámara para que un cambio pequeño de altura no haga vibrar el borde del banco. Al mirar hacia arriba o hacia abajo se concentran gradualmente dentro de la capa. Una misma lectura devuelve las dos densidades. El shader las mezcla según la longitud de cada intervalo antes de calcular la opacidad. Así los detalles finos se funden de a poco al acercarse a los bordes.
 
-Para comprobar la estabilidad con un dispositivo gráfico, ejecutá `godot --path . --resolution 960x540 res://tests/CloudMotion.tscn`. [CloudMotion](../tests/campaign/cloud_motion.gd) recorre cinco trayectorias de 100 cuadros a 180 m/s. Cuenta qué porcentaje de las muestras de opacidad sube y baja, o baja y sube, en tres cuadros consecutivos con saltos mayores a dos unidades sobre 255. Una capa inmóvil también falla. Esta prueba necesita renderizar el volumen y se corre por separado de las pruebas sin pantalla.
+Para comprobar la estabilidad con un dispositivo gráfico, ejecutá `godot --path . --resolution 960x540 res://tests/CloudMotion.tscn`. [CloudMotion](../tests/campaign/cloud_motion.gd) recorre cinco trayectorias de 100 cuadros a 180 m/s. Cuenta qué porcentaje de las muestras de opacidad sube y baja, o baja y sube, en tres cuadros consecutivos con saltos mayores a dos unidades sobre 255. La prueba también mide los bordes por separado, donde la opacidad está entre el 5 % y el 95 %. Una capa inmóvil o sin bordes también falla. Esta prueba necesita renderizar el volumen y se corre por separado de las pruebas sin pantalla.
 
 ## Oleaje y pasada rasante
 
-Para [ver el efecto en movimiento](estudio/rasante-godot.mp4) elegí **Polígono de vuelo → Pasada rasante · 5 m**. También se puede ejecutar [Rasante.tscn](../scenes/Rasante.tscn) con F6. La [comparación con el plano original](gdd.html#oleaje) usa la misma trayectoria, luz y cámara lateral.
+Para [ver el efecto en movimiento](estudio/impacto-godot.mp4) elegí **Polígono de vuelo → Pasada rasante · 5 m**. También se puede ejecutar [Rasante.tscn](../scenes/Rasante.tscn) con F6. La [comparación con el plano original](gdd.html#oleaje) usa la misma trayectoria, luz y cámara lateral.
 
 [OceanSurface](../src/world/ocean_surface.gd) prepara tres mallas indexadas al cargar la escena y dibuja una por cuadro. La cuadrícula se desplaza con el avión. El [shader del Atlántico](../shaders/atlantico.gdshader) evalúa nueve trenes de olas en coordenadas de mundo. Calcula la pendiente de cada ola para reflejar el mismo cielo que ve el piloto. A baja altura las filas centrales están separadas por 62 cm. El paso se ensancha hacia el horizonte. Las olas cortas desaparecen antes de quedar mal representadas y las filas intermedias se pliegan sobre las pares antes de cambiar de malla.
 
@@ -122,15 +193,23 @@ Para [ver el efecto en movimiento](estudio/rasante-godot.mp4) elegí **Polígono
 | 300 m · Inicio de Trueno | 104 × 104 | 21.632 |
 | 1.000 m · Inicio del polígono | 52 × 52 | 5.408 |
 
-La CPU evalúa el mismo perfil de ola en unos pocos puntos. El mercante sigue las ondas largas y cada abanico de [spray](../src/world/sea_spray.gd) nace a la altura local del agua. A velocidad de crucero el [sonido](../src/world/flight_audio.gd) se mezcla por debajo de 40 m de separación y los penachos aparecen progresivamente en los últimos 16 m. Las muestras se emiten cada 1,4 m de recorrido. Un solo `MultiMesh` recicla hasta 384 instancias. El [shader de la estela](../shaders/estela.gdshader) desplaza la nube y las gotas en el mundo. En cabina quedan unas [gotas periféricas](../shaders/parabrisas.gdshader) que se van al trepar. «Reducir movimiento» desactiva ambos efectos y el ajuste del encuadre en rasante.
+La CPU evalúa el mismo perfil de ola en unos pocos puntos. El mercante sigue las ondas largas y cada abanico de [spray](../src/world/sea_spray.gd) nace a la altura local del agua. A velocidad de crucero el [sonido](../src/world/flight_audio.gd) se mezcla por debajo de 52 m de separación y los penachos aparecen progresivamente en los últimos 26 m. Las muestras se emiten cada 1,4 m de recorrido. Un solo `MultiMesh` recicla hasta 384 instancias. El [shader de la estela](../shaders/estela.gdshader) desplaza la nube y las gotas en el mundo. En cabina quedan unas [gotas periféricas](../shaders/parabrisas.gdshader) que se van al trepar. «Reducir movimiento» desactiva ambos efectos y el ajuste del encuadre en rasante.
 
-El altímetro, el umbral de impacto y la guía de misión siguen referidos al nivel medio del mar. El oleaje interviene en la presentación y el sonido. Las crestas individuales carecen de colisión. La [bruma](../shaders/bruma.gdshader) usa la profundidad del cuadro para acumular humedad hasta la primera superficie visible. El chubasco sube la altura y la densidad de la bruma y aumenta la amplitud de las olas, sobre todo las cortas.
+El altímetro y la guía de misión siguen referidos al nivel medio del mar. Las amplitudes de los cuatro trenes más largos aumentaron alrededor de un 50 % y las olas cortas entre un 26 % y un 42 %. La [bruma](../shaders/bruma.gdshader) usa la profundidad del cuadro para acumular humedad hasta la primera superficie visible. El chubasco sube la altura y la densidad de la bruma y aumenta la amplitud de las olas, sobre todo las cortas.
 
-[SeaSmoke](../tests/campaign/sea_smoke.gd) comprueba los tres presupuestos de triángulos, la fase de las olas, la importación del volumen, el límite de resolución, el viento y su sombra, la base durante el chubasco, la pausa, el cambio de cámara, el sonido y los reinicios desde el menú. La prueba gráfica se hizo en Godot 4.6.3 con Forward+ y Vulkan por software. Queda medir el tiempo por cuadro en el hardware objetivo.
+### Impacto en el agua
+
+En Trueno, el polígono y la pasada libre, [Aircraft](../src/player/aircraft.gd) comprueba diez [puntos del A-4B](../src/world/jet_exterior.gd) a partir de los 14 m de altura. Cada tick compara sus posiciones en el mundo con la onda local. Si hay contacto, conserva la actitud y la velocidad del avión, ignora los mandos y emite una sola baja. Esta aproximación permite rozar con el ala en un viraje y sobrevolar el seno de la ola. Cualquier contacto termina el intento, incluso con poca velocidad. El laboratorio Main conserva el umbral de su perfil.
+
+[WaterImpact](../src/world/water_impact.gd) toma el lugar del avión durante 2,8 s. Desprende las alas, los estabilizadores y la deriva, hunde el fuselaje y proyecta fragmentos. El [spray del impacto](../shaders/impacto.gdshader) usa una sola tanda de partículas y el propio mar dibuja la espuma. Una entrada rasante reparte más agua hacia delante. La picada aumenta la altura de la columna y la distancia de cámara. Tanto la breve ralentización como el movimiento de cámara se aplican sólo a esta toma. «Reducir movimiento» mantiene una vista fija.
+
+Con los controles predeterminados, mantené **W** desde la pasada a cinco metros para probarlo. Enter o Start salta la toma. En campaña, el reloj y la reserva del parte se cierran al tocar el agua. En entrenamiento, el rearme espera al final de la toma y se recuperan la vista y el estado del tablero.
+
+[SeaSmoke](../tests/campaign/sea_smoke.gd) comprueba los tres presupuestos de triángulos, la fase de las olas, la importación del volumen, el límite de resolución, el viento y su sombra, la base durante el chubasco, la pausa, el cambio de cámara, el sonido, el contacto de la punta de ala, la cámara de impacto y los reinicios. La prueba gráfica se hizo en Godot 4.6.3 con Forward+ y Vulkan por software. Queda medir el tiempo por cuadro en el hardware objetivo.
 
 ## Cómo verificar
 
 1. Corré `bash tools/check.sh`. [CampaignSmoke](../tests/campaign/campaign_smoke.gd) inyecta acciones de piloto y botones, navega entre escenas, pausa y reinicia diez veces. Prueba dos informes válidos, silencio, salida del corredor y accidente. [WingmanSmoke](../tests/campaign/wingman_smoke.gd) comprueba la respuesta al tonel, rulo, picada y riesgo de cruce, la continuidad de la posición, la pausa y los materiales importados.
-2. Para ver la trayectoria numérica usá `godot --headless --path . --fixed-fps 30 res://tests/CampaignSmoke.tscn -- --trace` después de importar. En la prueba asistida a medio gas, comunicar la duda tomó 73,6 s con 48,5 % de reserva. Esperar y reconocer el mercante tomó 78,7 s con 44,9 %. La pasada manual con el mismo informe tomó 79,6 s con 44,3 %. Son recorridos automatizados. La duración de cada partida depende de cómo volás.
+2. [FilmSmoke](../tests/campaign/film_smoke.gd) comprueba el canal, las 24 tomas, la pausa, las poses y el paso del plan a los mandos. Para ver la trayectoria numérica usá `godot --headless --path . --fixed-fps 30 res://tests/CampaignSmoke.tscn -- --trace` después de importar. Comunicar la duda tomó 135,6 s con 43 % de reserva. Completar las tres prácticas y reconocer el mercante tomó 142,9 s con 39,7 %. La pasada manual identificó el buque en un vuelo de 146,4 s con 38,5 %. La misión aplica un factor de consumo de 0,60 a una copia del perfil para cubrir el recorrido ampliado. Los tiempos excluyen las secuencias. Son recorridos automatizados.
 3. Para revisar composición, creá una carpeta y ejecutá `godot --path . --resolution 1280x720 --fixed-fps 60 res://tests/CampaignScreens.tscn -- /ruta/a/capturas` con dispositivo gráfico. Agregá `--airframe` después de la carpeta para revisar las alas, el vidrio y la tobera al 0, 50 y 100 %. Las [capturas](gdd.html#godot) salen de Godot con estados preparados para comparar encuadres.
 4. Antes de distribuir, probá sesiones con teclado y mando físico en la máquina objetivo. Medí tiempo por cuadro, tirones al comenzar cada tramo y mezcla por auriculares. Quedan pendientes la exportación de distribución, el presupuesto de producción del resto de la campaña y la revisión del material temporal.

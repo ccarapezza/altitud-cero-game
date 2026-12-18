@@ -31,8 +31,9 @@
   <div class="metabar">
     <a class="chip" href="#godot">Ver el juego</a>
     <a class="chip" href="#motor">Motor y POC</a>
-    <a class="chip" href="#m1">Primera salida</a>
+    <a class="chip" href="#m1">Del hangar al vuelo · 49 s</a>
     <a class="chip" href="#nubes">Vuelo entre nubes</a>
+    <a class="chip" href="#impacto">Impacto en el mar · 10 s</a>
     <a class="chip" href="#vuelo-v2">Maniobras en Godot · 23 s</a>
     <a class="chip" href="#arte">Video de la maqueta</a>
     <a class="chip" href="direccion.html#vuelo">Probar vuelo y radio ↗</a>
@@ -60,7 +61,7 @@
 <section id="godot">
   <div class="kicker">Juego en Godot · Capturas de la primera salida</div>
   <h2>Al mando del A-4B</h2>
-  <p class="lead">Abrí <code>project.godot</code>, pulsá F5 y elegí <strong>Iniciar misión → Iniciar vuelo</strong>. Volás con un compañero desde el primer segundo. En «Polígono de vuelo» podés practicar combate o empezar una <a href="#mar">pasada a cinco metros del mar</a>.</p>
+  <p class="lead">Abrí <code>project.godot</code>, pulsá F5 y elegí <strong>Iniciar misión → Ver el plan y volar</strong>. En el <a href="#m1">hangar de Río Gallegos</a> conocés a tu numeral y la orden de vuelo. También podés elegir «Ir directo al vuelo». En «Polígono de vuelo» podés practicar combate o empezar una <a href="#mar">pasada a cinco metros del mar</a>.</p>
   <figure class="study">
     <a href="estudio/godot-portada.png"><img src="estudio/godot-portada.png" width="1280" height="720" loading="lazy" alt="Portada de Altitud Cero con el A-4B en vuelo, camuflaje oliva y ocre, escarapelas y bandera en la deriva"></a>
     <figcaption>La portada comparte el modelo del avión, el cielo y el mar con la salida. La cámara acompaña al avión mientras elegís.</figcaption>
@@ -80,11 +81,11 @@
     </div>
     <figcaption id="comparar-nubes">Formación a 1.000 m en Godot. Arrastrá la línea o usá las flechas para comparar el <a href="estudio/cielo-anterior.jpg">cielo anterior</a> a la izquierda con los <a href="estudio/nubes.jpg">bancos bajos</a> a la derecha.</figcaption>
   </figure>
-  <p>En <strong>Polígono de vuelo → Entrar al polígono</strong> ya estás a 1.000 m. Desde ahí podés elegir un claro para picar. En Trueno, los bancos se desplazan con el viento y bajan con el chubasco. Si esperás el segundo llamado de Torre, vuelve a abrirse la vista hacia el mercante. Las nubes afectan la visibilidad del piloto. El radar y el modelo de vuelo conservan sus reglas.</p>
+  <p>En <strong>Polígono de vuelo → Entrar al polígono</strong> ya estás a 1.000 m. Desde ahí podés elegir un claro para picar. En Trueno, los bancos se desplazan con el viento y bajan con el chubasco. Si elegís «Esperar», el numeral te indica qué buscar en la cubierta cuando vuelva a abrirse la vista. Las nubes afectan la visibilidad del piloto. El radar y el modelo de vuelo conservan sus reglas.</p>
   <h3 id="mar">A cinco metros del Atlántico Sur</h3>
   <figure class="study">
     <video controls playsinline preload="none" poster="estudio/rasante-godot.jpg" src="estudio/rasante-godot.mp4" aria-label="El A-4B levanta dos abanicos de agua. Desde la cabina se ven gotas en el parabrisas. Al trepar queda atrás la estela."></video>
-    <figcaption><a href="estudio/rasante-godot.mp4">Ver MP4 · 16 s con sonido</a> · Seguimiento desde el segundo 6, cabina desde el 8 y salida del rasante desde el 13. Las tomas laterales usan una cámara de prueba.</figcaption>
+    <figcaption><a href="estudio/rasante-godot.mp4">Primera prueba de la estela · 16 s con sonido</a> · Cabina desde el segundo 8 y salida del rasante desde el 13. El <a href="#impacto">nuevo oleaje</a> se ve en la prueba de impacto.</figcaption>
   </figure>
   <p>Elegí <strong>Polígono de vuelo → Pasada rasante · 5 m</strong>. Con mandos asistidos, dejá la palanca centrada y mirá cómo se abre el agua al pasar sobre cada cresta. Cambiá de cámara con C, ocultá o recuperá el tablero con H y repetí la pasada con Enter. Esc vuelve al menú.</p>
   <figure class="study" id="oleaje">
@@ -96,8 +97,15 @@
     </div>
     <figcaption id="comparar-mar">Arrastrá la línea o usá las flechas. A la izquierda se ve el <a href="estudio/mar-anterior.jpg">mar anterior</a>. A la derecha, el <a href="estudio/mar-actual.jpg">oleaje actual</a>. La altura, el encuadre y la luz son los mismos.</figcaption>
   </figure>
-  <p>El altímetro marca la altura sobre el nivel medio. El oído y la estela dan otra pista. A velocidad de crucero, el agua empieza a oírse por debajo de unos 40 m. Más abajo, cada lado del avión levanta una cantidad distinta de spray según la ola que tenga debajo. Con «Reducir movimiento» se conservan el oleaje y el sonido, y se apagan el spray y las gotas.</p>
-  <p>El mar de fondo se cruza con olas más cortas. Durante el chubasco el viento levanta más espuma y las crestas se acercan al avión. La <a href="campana.md#oleaje-y-pasada-rasante">malla del mar</a> concentra el detalle en los primeros metros y lo reduce al ganar altura. La altura de impacto conserva la referencia del modelo de vuelo.</p>
+  <p>El altímetro marca la altura sobre el nivel medio. El sonido y la estela dan otra pista. A velocidad de crucero, el agua empieza a oírse a unos 52 m y el spray aparece en los últimos 26 m sobre cada ola. Al inclinar el avión, el ala baja levanta más agua. Con «Reducir movimiento» se conservan el oleaje y el sonido y se apagan la estela y las gotas en cabina.</p>
+  <p>El mar de fondo se cruza con olas más cortas. Durante el chubasco el viento levanta más espuma y las crestas se acercan al avión. La <a href="campana.md#oleaje-y-pasada-rasante">malla del mar</a> concentra el detalle en los primeros metros y lo reduce al ganar altura.</p>
+  <h3 id="impacto">Cuando el ala toca una cresta</h3>
+  <figure class="study">
+    <video controls playsinline preload="none" poster="estudio/impacto-godot.jpg" src="estudio/impacto-godot.mp4" aria-label="El A-4B baja desde 22 metros, levanta agua y choca. La cámara se aleja mientras las alas se separan y los restos caen al mar."></video>
+    <figcaption><a href="estudio/impacto-godot.mp4">Descenso y choque · 10 s con sonido</a> · La cámara de prueba sigue la bajada. Desde el segundo 5 se usan las cámaras del juego. <a href="estudio/impacto-godot.mp4#t=7">Ver el impacto</a></figcaption>
+  </figure>
+  <p>En la pasada rasante, mantené <strong>W</strong> con los mandos predeterminados. También podés tocar el agua con la punta del ala en un viraje aunque el altímetro todavía marque varios metros. En ese instante se corta la turbina, se oye ceder la estructura y la cámara se aparta para seguir los restos. Un roce veloz deja un abanico alargado. Una picada levanta una columna más alta.</p>
+  <p>La toma dura 2,8 s. Con «Reducir movimiento» se usa un plano general fijo. Enter o Start permite saltarla. En Trueno sigue el parte de la misión. En el polígono y en la pasada libre empieza otro intento. La rotura y el agua llevan el peso del golpe. Las <a href="estudio/procedencia.md#impacto-en-el-agua">referencias de otros aviones</a> orientan la escena.</p>
   <h3 id="seccion">Dos Skyhawk en vuelo</h3>
   <figure class="study">
     <video controls playsinline preload="none" poster="estudio/a4b.jpg" src="estudio/detalle-godot.mp4" aria-label="La cámara sigue los reflejos en la cúpula, pasa sobre las escarapelas y se acerca a la tobera cuando el piloto acelera"></video>
@@ -145,7 +153,7 @@
   </table>
   <h3>Qué está probado</h3>
   <p>Auditoría del árbol de trabajo basado en <code>e4ade32</code>, <strong>incluidos los cambios locales de misión</strong>. La etiqueta <code>prototipo-v0</code> es anterior. Para repetir la prueba hace falta incluir el director actualizado, sus datos, widgets y pruebas locales. Revisar y versionar ese conjunto antes de crear un punto de restauración de producción.</p>
-  <p>Los once bloques de <code>tools/check.sh</code> cubren el laboratorio y las escenas jugables por separado. Se conservan las nueve trazas del POC. La prueba del A-4B mide el viraje, la cámara, las correcciones de palanca y la recuperación de pérdida. La de campaña cubre cinco resultados de Trueno y completa el reconocimiento con y sin asistencia. La del escolta verifica separación, cobertura, reunión y materiales importados. La del mar recorre la pasada libre y comprueba el oleaje, el spray y el audio. Queda pendiente probarlo con personas, medir GPU y verificar una exportación.</p>
+  <p>Los once bloques de <code>tools/check.sh</code> cubren el laboratorio y las escenas jugables por separado. Se conservan las nueve trazas del POC. La prueba del A-4B mide el viraje, la cámara, las correcciones de palanca y la recuperación de pérdida. En campaña se comprueban el diálogo, las cámaras, las pausas y los retratos. La prueba de vuelo cubre cinco resultados de Trueno y completa el reconocimiento con y sin asistencia. La del escolta verifica separación, cobertura, reunión y materiales importados. La del mar recorre la pasada libre y comprueba el oleaje, el spray y el audio. Queda pendiente probarlo con personas, medir GPU y verificar una exportación.</p>
   <p>Hay dos excepciones conocidas a las reglas de capas. Un sistema todavía consulta la entrada directamente y el director mueve la cámara. Resolverlas al tocar esos límites. La <a href="arquitectura.html#plan">arquitectura v0.2</a> ya proponía migrar por fases. Esta revisión adelanta el flujo mínimo de la fase E y la prueba de estilo. Con sus resultados se decidirá qué partes de C y D hacen falta para producir más contenido.</p>
 </section>
 
@@ -157,8 +165,8 @@
     <tbody>
       <tr id="perspectiva"><td class="hl">Vuelo y cámara</td><td><code>Aircraft</code>, <code>PilotIntent</code>, teclado y mando. Cámara de seguimiento, cabina y ¾. Física e interpolación separadas.</td><td>La campaña conserva la cámara elegida al reintentar. Queda comparar la sensación de vuelo con mando físico.</td></tr>
       <tr id="triangulo"><td class="hl">Agua, combustible y radar</td><td>El triángulo del GDD existe como abstracción arcade. Hay consumo variable, planeo, indicadores y recompensa de rasante. <i>Wave Skimmer Overdrive</i> ya tiene una traza de prueba.</td><td>El equilibrio del modo pasivo sigue abierto. El Acto I no reproduce toda la presión de campaña. Reabastecimiento y encuentros aéreos siguen en diseño.</td></tr>
-      <tr><td class="hl">Misión y combate</td><td><code>Campaign.tscn</code> incluye parte, vuelo de observación, informe, regreso y cierre. <code>Training.tscn</code> abre el combate arcade de tres actos.</td><td>Validar el ritmo y la lectura con personas. Los sistemas del polígono siguen siendo de prueba.</td></tr>
-      <tr id="hud"><td class="hl">Imagen y sonido</td><td>A-4B, mercante y costa en 3D. <a href="direccion.html#instrumentos">Tablero analógico</a> alimentado por <code>HudState</code>, <a href="direccion.html#radio">radio con retratos</a>, música y ambiente.</td><td>Revisar cabina, pintura y equipo por variante. Evaluar voces definitivas, mezcla y rendimiento.</td></tr>
+      <tr><td class="hl">Misión y combate</td><td><code>Campaign.tscn</code> incluye parte, plan en el hangar, prácticas en vuelo, cruce, observación, informe, regreso y cierre. <code>Training.tscn</code> abre el combate arcade de tres actos.</td><td>Validar el ritmo y la lectura con personas. Los sistemas del polígono siguen siendo de prueba.</td></tr>
+      <tr id="hud"><td class="hl">Imagen y sonido</td><td>A-4B, mercante y costa en 3D. <a href="direccion.html#instrumentos">Tablero analógico</a> alimentado por <code>HudState</code>, <a href="guiones.html#m1">24 tomas, tres retratos de radio y una reunión en 3D</a>, música y ambiente.</td><td>Revisar cabina, pintura y equipo por variante. Evaluar voces definitivas, mezcla y rendimiento.</td></tr>
       <tr><td class="hl">Progreso y entrega</td><td>Preferencias locales de control, movimiento, HUD, voces, subtítulos y volumen. El resultado se consulta al volver.</td><td>Faltan persistencia de progreso, localización y exportación de distribución.</td></tr>
     </tbody>
   </table>
@@ -166,23 +174,51 @@
 </section>
 
 <section id="m1">
-  <div class="kicker">Primera salida jugable · diseño de referencia</div>
+  <div class="kicker">Primera salida · Tutorial en Godot</div>
   <h2>Trueno · 1 de mayo</h2>
-  <p class="lead">¿Se puede contar una historia de incertidumbre mientras el jugador aprende a volar? Probar el episodio del <i>Formosa</i> con un A-4B, un tramo de mar, una costa lejana, un mercante y dos voces. «Trueno» es el título de trabajo. La conversación, el clima y las decisiones del jugador son dramatizaciones. <a href="misiones.html#m1">Fuentes y límites históricos</a>.</p>
+  <p class="lead">«Dos, quedate a mi izquierda. Yo miro el barco. Vos, afuera.» Vas al frente de una sección de dos Skyhawk. Un chubasco esconde un buque. Gallegos espera tu informe y tu compañero sostiene la cobertura. ¿Qué alcanzaste a ver?</p>
+  <figure class="study">
+    <video controls playsinline preload="none" poster="estudio/plan-godot.jpg" src="estudio/plan-godot.mp4" aria-label="Reunión en Río Gallegos, carta, salida de la sección y primer ejercicio con los dos pilotos y Torre, con subtítulos"></video>
+    <figcaption><a href="estudio/plan-godot.mp4">Ver MP4 · 49 s con sonido</a> · Durante la grabación se alternó con Tab entre <a href="estudio/plan-godot.mp4#t=5">retratos</a> y <a href="estudio/plan-godot.mp4#t=17.5">modelos 3D</a>. <a href="estudio/plan-godot.mp4#t=35">La primera llamada por radio</a> · <a href="guiones.html#m1">Guion y 24 tomas de voz</a></figcaption>
+  </figure>
+  <h3>La previa en Río Gallegos</h3>
+  <p>El plan empieza en 3D. <strong>Tab o X en el mando</strong> cambia a una puesta con retratos recortados y planos de los aviones y la carta. El retrato de quien habla mueve la boca y parpadea. Podés cambiar de vista durante una frase o con la escena en pausa. <a href="personal.html">Comparar las dos versiones y escuchar las voces</a>.</p>
+  <p>Los dos A-4B esperan con las cabinas vacías. El jefe de Operaciones apoya ambas manos en la mesa y mira la carta al explicar el descenso. Trueno reparte las tareas mientras Dos apoya la mano en el casco. La última orden es volver incluso si el informe queda «Sin confirmar». Al terminar la charla, la cámara mira hacia la plataforma.</p>
+  <p>Los pilotos llevan mamelucos de tela con correajes y Operaciones usa una campera de cuero. Podés <a href="personal.html#uniformes">comparar los uniformes en seis planos</a> o ejecutar <code>tests/Personal.tscn</code> con F6 y alternar las prendas con V.</p>
+  <p>El plan dura unos 35 s en cinco planos. Las voces en tierra se oyen en limpio. El ruido de transmisión y el filtro VHS aparecen al tomar los mandos. Espacio o Y pausa la previa, Enter o A permite omitirla y Esc o B vuelve al parte.</p>
+  <div class="grid g2">
+    <figure class="study"><a href="estudio/seccion-godot.jpg"><img src="estudio/seccion-godot.jpg" width="1280" height="720" loading="lazy" alt="Los dos pilotos de pie junto a la mesa, con sus mamelucos y correajes"></a><figcaption>El guía se ocupa del buque. Dos vigila el espacio alrededor de la sección.</figcaption></figure>
+    <figure class="study"><a href="estudio/operaciones-godot.jpg"><img src="estudio/operaciones-godot.jpg" width="1280" height="720" loading="lazy" alt="El jefe de Operaciones da la última orden frente al C-215"></a><figcaption>Operaciones confirma qué hacer si la visibilidad empeora.</figcaption></figure>
+  </div>
+  <figure class="study">
+    <a href="estudio/carta-godot.jpg"><img src="estudio/carta-godot.jpg" width="1280" height="720" loading="lazy" alt="El jefe de Operaciones explica sobre la carta el descenso después del reabastecimiento, la zona de observación y el regreso"></a>
+    <figcaption>La carta es un croquis de instrucción sin escala. Tomás los mandos después del reabastecimiento, a 300 m de altura.</figcaption>
+  </figure>
+  <h3>La radio en el aire</h3>
+  <p>En vuelo reaparecen los retratos originales de Gallegos y Trueno. A Dos lo distingue una franja azul en el casco. Las líneas de barrido, la separación de color y el ruido de cinta afectan sólo la imagen del interlocutor. El tablero y la letra conservan su nitidez. «Reducir movimiento» deja una pose y una señal estáticas. Podés ocultar los retratos o quedarte con los subtítulos.</p>
+  <p><a href="estudio/godot-torre.png">Gallegos</a> · <a href="estudio/godot-trueno.png">Trueno</a> · <a href="estudio/numeral-godot.jpg">Dos</a> · <a href="estudio/procedencia.md#trueno-en-godot--plan-y-diálogos">Referencias y créditos</a></p>
+  <h3>Aprender con el numeral</h3>
+  <p>En cada tramo, la guía de la derecha propone una sola maniobra. La barra avanza mientras la sostenés. Podés seguir aunque la práctica quede pendiente. Las distancias se miden desde el inicio del tramo jugable y el ritmo depende de tu vuelo.</p>
   <div id="loop" class="road">
-    <div class="phase"><div class="pt">Menú → parte · lectura libre</div><p>Iniciar misión. Una frase de contexto y una orden que se recuerda al cerrar el parte. El reloj arranca al tomar el mando. <a href="guiones.html#m1">Guion y variantes</a>.</p></div>
-    <div class="phase"><div class="pt">I · Ingreso · 0–20 s</div><p>El avión ya vuela nivelado. Una apertura en las nubes y la costa dan orientación. Una consigna invita a sostener rumbo. Si no hay respuesta, mostrar sólo el control relevante para el dispositivo activo.</p></div>
-    <div class="phase"><div class="pt">II · Descenso · 20–40 s</div><p>Cambia la textura del agua. La vista de seguimiento revela la distancia al mar. El jugador nivela y recupera el horizonte. Si pierde el control, ofrecer reintento con ayuda de nivelado. La cámara manual tiene prioridad.</p></div>
-    <div class="phase"><div class="pt">III · Rasante y decisión · 40–65 s</div><p>Una silueta se pierde en un chubasco. Torre pide un informe. El jugador puede comunicar «Sin confirmar» y conservar reserva o esperar a que aclare. Cuando Torre vuelve a preguntar se distingue el mercante y se habilita la segunda respuesta. La espera consume combustible y exige sostener el vuelo. Al pasar de largo se registra «Sin respuesta» y la guía cambia a regreso.</p></div>
-    <div class="phase"><div class="pt">Regreso y cierre · 65–90 s</div><p>El tramo final termina al cruzar una referencia de regreso con el avión bajo control. Elipsis hasta la base. Ver tiempo, reserva, informe y resultado, después consultar el archivo o repetir. El regreso es el cierre del tercer acto. Los tiempos orientan el trazado, sin forzar la trayectoria.</p></div>
+    <div class="phase"><div class="pt">I · Alabeo · 1,28 a 3,75 km</div><p>Dos canta su posición. Ubicalo por la izquierda. Con un toque de A o D incliná el avión unos 10° y recuperá el horizonte. Mantené las alas niveladas dos segundos. Con asistencia, soltá el mando. En manual, corregí con un toque opuesto.</p></div>
+    <div class="phase"><div class="pt">II · Motor · 3,75 a 6,6 km</div><p>«Dale un poquito más de motor.» Regulá el gas con E y Q, o con los gatillos del mando. Sostené entre 57 y 70 % durante tres segundos. Mirá cómo responde el velocímetro mientras el numeral ajusta su posición.</p></div>
+    <div class="phase"><div class="pt">III · Rasante · 6,6 a 14,6 km</div><p>El guía ordena bajar juntos. Con asistencia y controles predeterminados, empujá con W y soltá al ver el aviso. Buscá una trayectoria estable entre 42 y 135 m, unos 140 a 440 pies, durante cinco segundos. Dos se abre y te cubre desde arriba.</p></div>
+    <div class="phase"><div class="pt">Cruce abreviado · 7,4 s de pantalla</div><p>Si venís bajo y estable, dos planos sobre el mar dejan oír el viento. Un rótulo explica el salto en el relato. El avión conserva posición, combustible y tiempo de misión. Volvés a tu vista anterior. Si venís maniobrando y pasás la ventana, seguís a los mandos hasta el contacto.</p></div>
+    <div class="phase"><div class="pt">IV · Contacto e informe · 14,6 a 22,5 km</div><p>El numeral señala la silueta. A 4,4 km del buque, Gallegos pide el informe. Con 1 o A comunicás «Sin confirmar». Con 2 o B esperás a que abra el chubasco. Podés acercar la vista con Espacio o X. Seguí volando mientras buscás las grúas.</p></div>
+    <div class="phase"><div class="pt">V · Reunión y regreso</div><p>Subí al menos a 180 m, corregí el rumbo y seguí la guía hasta el punto de reunión. Dos te avisa cuando vuelve a tu ala. El parte muestra informe, tiempo de vuelo, combustible y prácticas. El reintento arranca en el aire.</p></div>
   </div>
-  <h3>Reglas del primer ensayo</h3>
-  <p><strong>Completa</strong> si hay informe y regreso, incluso cuando la respuesta es «Sin confirmar». <strong>Incompleta</strong> si se vuelve sin responder. <strong>Interrumpida</strong> ante accidente o abandono. Agotar combustible conserva el planeo del POC. Si el avión queda fuera del recorrido, mostrar cómo volver y permitir reinicio. Un resultado por intento, con prioridad del accidente sobre la llegada en el mismo instante.</p>
-  <p><strong>Repetición.</strong> Reinicio completo y parte salteable durante la prueba. Si se repiten fallos antes de la decisión, ensayar un punto de control al comienzo del descenso. Guardar ajustes aparte del progreso. Reiniciar limpia mensajes, reloj y resultado, respeta la cámara y evita duplicar voces.</p>
-  <div class="callout"><h4>Presupuesto de combustible</h4>
-    <p>Con el ajuste del laboratorio, la traza <code>nivelado</code> a 320 m y medio acelerador termina a los 25 s con 82,5 % de combustible. A ese consumo constante el tanque duraría unos 143 s. A plena potencia fuera de la banda baja duraría unos 100 s. Son cálculos del juego. El rasante agrega consumo. Medir la reserva al regreso antes de alargar el mapa. Ajustar primero distancias de misión, conservando el perfil de vuelo de referencia.</p>
+  <div class="grid g2">
+    <figure class="study"><a href="estudio/cruce-godot.jpg"><img src="estudio/cruce-godot.jpg" width="1280" height="720" loading="lazy" alt="Los dos aviones en un plano exterior sobre el Atlántico"></a><figcaption>La sección continúa rasante en silencio de radio.</figcaption></figure>
+    <figure class="study"><a href="estudio/observacion-godot.jpg"><img src="estudio/observacion-godot.jpg" width="1280" height="720" loading="lazy" alt="En la vista de observación se distinguen las grúas del mercante y quedan visibles los instrumentos"></a><figcaption>Al soltar Espacio o X volvés a la cámara de vuelo.</figcaption></figure>
   </div>
-  <p><strong>Límite de esta salida.</strong> Evalúa vuelo, lectura, decisión, tono y retorno. El combate sigue disponible en el polígono. Antes de aprobar la campaña, hacer una segunda prueba corta dentro del mismo estilo con el encuentro arcade existente y revisar si representa al juego completo. Quedan fuera de M1 el árbol de mejoras, el terreno jugable, el reabastecimiento interactivo, el combate del escolta y la cabina 3D detallada.</p>
+  <h3>Qué significa completar Trueno</h3>
+  <p>Si elegiste esperar, acercate a menos de 2,9 km, mantenete a 135 m o menos y sostené el rumbo hacia el contacto durante 1,8 s. Al completarse la barra, 2 o B comunica «Mercante». «Sin confirmar» sigue siendo una respuesta válida. La vista ampliada es opcional. Pasar de largo sin responder deja el informe pendiente.</p>
+  <p>Para completar la salida hay que volver con un informe. Si te alejás demasiado del corredor o tocás el agua, el intento se interrumpe. La ayuda y los ajustes están disponibles desde la pausa. <a href="campana.md#secuencias-y-radio">Cómo armar otra misión con estos sistemas</a>.</p>
+  <div class="callout"><h4>Unos tres minutos con el plan y el cruce</h4>
+    <p>En pruebas automáticas, los vuelos con informe duraron entre 2 min 16 s y 2 min 26 s a los mandos. El que completó las tres prácticas y reconoció el mercante volvió con un 39,7 % de reserva. La salida usa un consumo ajustado al recorrido. El aterrizaje y el reabastecimiento quedan fuera del tramo jugable.</p>
+  </div>
+  <h3>El episodio del Formosa</h3>
+  <p>La <a href="https://www.asociacionatta.com.ar/Libros/La-Fuerza-Aerea-en-Malvinas-Tomo-I.pdf#page=275">historia de la Fuerza Aérea</a> describe una salida armada y el rasante después del reabastecimiento. El archivo cuenta el ataque por error al mercante argentino. La práctica de observación sin armamento, el hangar, el diálogo y el silencio durante la elipsis son decisiones de diseño. <a href="misiones.html#m1">Fuentes y nómina de la escuadrilla</a>.</p>
 </section>
 
 <section id="arte">
@@ -191,7 +227,7 @@
   <p>La torre de Río Gallegos llama a Trueno. El piloto mira los relojes y responde detrás de la máscara. Cinco instrumentos acompañan el descenso. Al cerrar el canal, la música y el motor vuelven a ocupar el espacio de la voz.</p>
   <figure class="study">
     <video controls playsinline preload="none" poster="estudio/trueno.jpg" src="estudio/trueno.mp4" aria-label="Trueno. Descenso, conversación subtitulada y decisión de esperar"></video>
-    <figcaption><a href="estudio/trueno.mp4">Ver MP4 · 23 s</a> · <a href="direccion.html#vuelo">Probar otra respuesta en la maqueta →</a> · <a href="guiones.html#m1">Leer el diálogo</a></figcaption>
+    <figcaption><a href="estudio/trueno.mp4">Ver MP4 · 23 s</a> · <a href="direccion.html#vuelo">Probar otra respuesta en la maqueta →</a> · <a href="guiones.html#maqueta">Leer el diálogo de la maqueta</a></figcaption>
   </figure>
   <p>El video condensa la variante «Esperar». En la <a href="direccion.html">maqueta del navegador</a> elegís el informe mientras el vuelo sigue una trayectoria dirigida. La <a href="#godot">misión de Godot</a> tiene tiempos propios. El panel reúne referencias del A-4B y concesiones de legibilidad para cámara exterior.</p>
   <p class="muted">La guía incluye <a href="direccion.html#instrumentos">instrumentos que podés recorrer en detalle</a>, <a href="direccion.html#archivo-visual">fotos de referencia</a>, <a href="direccion.html#radio">animación de los retratos</a> y <a href="direccion.html#sonido">mezcla</a>. Los rostros son ficticios, generados con IA. Las voces sintéticas son de prueba.</p>

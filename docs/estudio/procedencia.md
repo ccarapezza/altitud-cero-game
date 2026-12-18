@@ -20,7 +20,7 @@ Ciclo estéreo de aire turbulento sintetizado para el juego con asistencia de IA
 
 ## Trueno · estudio animado
 
-`trueno.mp4` contiene 23 segundos de la variante «Esperar» y «Mercante», renderizados desde la maqueta a 1280 × 720, 25 cuadros por segundo. `trueno.jpg` corresponde al segundo 4,4. Los subtítulos están incorporados en la imagen. La [transcripción](../guiones.html#m1) incluye también el desenlace alternativo.
+`trueno.mp4` contiene 23 segundos de la variante «Esperar» y «Mercante», renderizados desde la maqueta a 1280 × 720, 25 cuadros por segundo. `trueno.jpg` corresponde al segundo 4,4. Los subtítulos están incorporados en la imagen. La [transcripción de la maqueta](../guiones.html#maqueta) incluye también el desenlace alternativo.
 
 En `vuelo.js` se proyecta una malla sencilla sobre un mar procedural. La trayectoria está dirigida. `tablero.js` dibuja los instrumentos a partir del mismo estado. La composición de los relojes toma referencias de [The Skyhawk Association](https://www.skyhawk.org/page/skyhawk-cockpit). Validar las variantes argentinas por separado.
 
@@ -46,15 +46,69 @@ Las ocho tomas se sintetizaron localmente con Piper y [es_AR-daniela-high de lar
 
 En `radio/envolventes.js` cada clave guarda la duración de la toma y la amplitud antes del ruido, cuantizada de 0 a 9 en unas 30 muestras por segundo. Las hojas de cuatro poses de cada personaje se leen de izquierda a derecha, de arriba abajo. En la del piloto las poses son reposo, concentración, mirada a los instrumentos y parpadeo. En Torre son boca cerrada, entreabierta, abierta y parpadeo.
 
+## Trueno en Godot · plan y diálogos
+
+[Del hangar al vuelo](plan-godot.mp4) reúne capturas del juego en Godot 4.6.3, Forward+ a 24 cuadros por segundo. Se grabaron los cinco planos seguidos de la misión, pulsando Tab en las pausas entre líneas para mostrar ambos modos de presentación. En el juego cada cambio es manual. En el fundido a negro se agregó la captura anterior de los primeros 14 segundos de vuelo, con un toque de alabeo simulado. El audio y los subtítulos proceden del motor. La entrega usa H.264 y AAC a 1280 × 720. [La carta](carta-godot.jpg), [los pilotos](seccion-godot.jpg), [Operaciones](operaciones-godot.jpg) y [Dos al aire](numeral-godot.jpg) se muestran también en el GDD.
+
+Los personajes del [hangar](../../tools/hangar.py) son ficticios. La [foto del Grupo 5 junto al C-239](https://fundacionmalvinas.org/los-valientes-halcones-del-12-de-mayo-de-1982/) y las referencias de la [guía de arte](../direccion.html#archivo-visual) orientaron las prendas, la silueta y el equipo. La [tripulación de la mesa](#prueba-de-personajes) parte de MakeHuman. Los [mecánicos y los cascos](../../tools/personal.py) conservan la geometría anterior. ImageGen generó los atlas de [facciones de los mecánicos](../../assets/textures/personal.png) y [vestuario](../../assets/textures/equipo.png) con descripciones originales. Las insignias son interpretaciones artísticas. El escenario y la [carta](../../src/world/planning_chart.gd) son recreaciones para el juego.
+
+Los [retratos de la charla](retratos-hangar.md) usan el atlas de rostros ficticios como referencia. ImageGen produjo tres hojas transparentes con cuatro expresiones cada una. Los retratos y los modelos representan los mismos papeles, con diferencias en las facciones y el pelo.
+
+La radio de vuelo reutiliza las hojas originales de Trueno y Gallegos. Para el numeral, ImageGen generó otra hoja con cuatro poses usando como referencia la del piloto ficticio. El [shader de señal VHS](../../shaders/senal.gdshader) se aplica en ejecución a los retratos. El efecto es una elección gráfica, sin implicar que hubiera transmisión de video entre los aviones.
+
+La [historia de la Fuerza Aérea, capítulo 8, OF 1110](https://www.asociacionatta.com.ar/Libros/La-Fuerza-Aerea-en-Malvinas-Tomo-I.pdf#page=275) describe el rasante tras el reabastecimiento. El silencio de radio del montaje es narrativo. No se le asignó una duración histórica.
+
+Las [24 tomas jugables](../guiones.html#m1) parten de una sola voz de prueba de Piper, [es_AR-daniela-high](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_AR/daniela/high/MODEL_CARD), con los créditos indicados para la maqueta. [Locución](../../tools/locucion.py) cambia el tono por personaje y calcula la amplitud para animar el diálogo. Las ocho líneas de tierra se sintetizaron con ganancia lineal. Las 16 de vuelo conservan el filtro de banda, el ruido y el clic de transmisión. Los diálogos son originales. Los testimonios escritos del archivo se mantienen separados. Quedan pendientes el reparto definitivo y la revisión de créditos y licencias antes de distribuir.
+
+## Prueba de personajes
+
+La [comparación de la charla](../personal.html) usa seis pares de capturas de la campaña. La [comparación de vestuario](../personal.html#uniformes) usa seis pares de [Personal.tscn](../../tests/Personal.tscn) en Godot 4.6.3, Forward+, a 1440 × 810. La opción A usa las prendas de la [primera prueba de MakeHuman](../../tests/personal/). La B carga los [uniformes de la misión](../../assets/models/tripulacion/). Se pausó la escena para conservar la cámara, la luz y la pose de los tres personajes. Las vistas de perfil y del agarre usan cámaras de inspección.
+
+El [generador de vestuario](../../tools/vestuario.py) ajusta las mangas y la cintura en reposo. Proyecta los bolsillos, las cintas y los distintivos sobre los triángulos de la ropa y les transfiere las influencias de los huesos. Los puños siguen el antebrazo y la mano. La ropa se deforma con el esqueleto de 53 huesos. El juego no necesita una simulación de tela.
+
+En `Uniforme`, el primer juego de coordenadas UV conserva los mapas de normales y oclusión de MakeHuman. El segundo toma el color del atlas de vestuario. El [shader](../../shaders/indumentaria.gdshader) distingue la gabardina del cuadrante inferior izquierdo y el cuero del inferior derecho. Al cambiar el atlas, hay que conservar esa división o modificarla también en el shader y en [la prueba del plan](../../tests/campaign/film_smoke.gd). `Equipo` y `Herrajes` separan los accesorios textiles de los metálicos.
+
+### Archivos de origen
+
+- La malla humana hm08, las variaciones de forma, el esqueleto `game_engine`, los pesos y las expresiones proceden de [MPFB, revisión 2323214](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data). La [licencia de MPFB, apartados C y D](https://github.com/makehumancommunity/mpfb2/blob/232321450cb8f1090efb30dd70465c6749dc94d6/LICENSE.md) dedica los recursos gráficos a CC0. El generador del proyecto lee los datos. Los modelos se pueden usar sin instalar el complemento de Blender.
+- [MakeHuman System Assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html), CC0, MakeHuman Team. Se usaron la ropa `male_casualsuit01` y `male_casualsuit05`, sus mapas de normales y oclusión, las botas `shoes03`, los cabellos `short01`, `short02`, `short04`, las cejas `eyebrow005`, los ojos `low-poly` con material `brown` y las pieles `young_caucasian_male`, `young_caucasian_male2` y `middleage_caucasian_male`. Los archivos reconocen a Data Collection AB, Joel Palmius y Jonas Hauquier.
+- El bigote de Operaciones es una adaptación de `rehmanpolanski_moustache_viking`, de Rehman Polanski, del [paquete Bodyparts 05](https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html), CC0.
+- Los correajes, los distintivos, los colores y las poses son interpretaciones para probar el vestuario. Falta contrastarlas con las prendas de vuelo de la época. La [guía de licencias de MakeHuman](https://static.makehumancommunity.org/mpfb/faq/can_i_sell_models.html) explica el uso comercial y la revisión individual de recursos de terceros que se agreguen en el futuro.
+
+### Regenerar los modelos
+
+El [generador](../../tools/personal_mh.py) usa Python 3.11 o posterior, NumPy e ImageMagick con `convert`. No necesita conexión. En una misma carpeta se guardan [mpfb.zip](https://codeload.github.com/makehumancommunity/mpfb2/zip/232321450cb8f1090efb30dd70465c6749dc94d6), [system.zip](https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip) y [bigotes.zip](https://files.makehumancommunity.org/asset_packs/bodyparts05/bodyparts05_cc0.zip). El script verifica los tres SHA-256 e incorpora una copia del atlas a cada GLB.
+
+Con los paquetes en `/tmp/paquetes`, ejecutá `python3 tools/personal_mh.py /tmp/paquetes /tmp/reparto` para generar otra copia. Para actualizar la campaña, usá `assets/models/tripulacion` como directorio de salida. Los tres modelos ya vienen incluidos. En Godot, [HangarActor](../../src/world/hangar_actor.gd) resuelve la pose de la mesa, los dedos, la boca y los párpados.
+
+### Herramientas evaluadas
+
+La escena funciona sin instalar habilidades. El catálogo de skills.sh mostraba estas dos guías de Blender el 18 de diciembre de 2026.
+
+| Guía | Uso posible | Instalaciones aproximadas | Comando opcional |
+| --- | --- | --- | --- |
+| [Character Artist de arjun988](https://skills.sh/arjun988/blender-skills/character-artist) | Proporciones, topología facial y vestuario | 2.000 | `npx skills add arjun988/blender-skills@character-artist` |
+| [Blender Character Rigging de el4cteo](https://skills.sh/el4cteo/blender-skills/blender-character-rigging) | Articulaciones y pesos | 3.300 | `npx skills add el4cteo/blender-skills@blender-character-rigging` |
+
+Como segunda opción de modelado, [Blender Studio](https://studio.blender.org/training/realistic-human-research/use-of-base-meshes/) ofrece una base masculina bajo CC BY que requiere atribución y una preparación propia para esta escena.
+
 ## Nubes bajas
 
 La [Organización Meteorológica Mundial](https://cloudatlas.wmo.int/en/some-useful-concepts-levels.html) sitúa el nivel bajo entre la superficie y unos 2.000 m. Un [parte del Ejército Argentino sobre las islas Malvinas del 7 de abril de 1982](https://www.argentina.gob.ar/sites/default/files/ar_ea_cem_int_33_05.pdf#page=87) registró estratos a 100–200 m. Es una observación puntual. En Trueno se eligieron la altura y la cobertura para permitir el ingreso bajo las nubes y marcar el paso del chubasco.
 
-El [generador de nubes](../../tools/nubes.py) construye el volumen a partir de ruido periódico con semilla fija. El [comparador](../gdd.html#nubes) usa dos capturas a 1.000 m en la escena de campaña con los aviones en formación y el tablero oculto. La primera registra el [cielo pintado](cielo-anterior.jpg) y la segunda incorpora los [bancos y sus sombras](nubes.jpg). El [video de maniobras](vuelo-godot.mp4#t=4) muestra el cruce en la versión actual. Las tomas de detalle, formación lateral y pasada rasante se grabaron antes de agregar la capa.
+El [generador de nubes](../../tools/nubes.py) construye el volumen a partir de ruido periódico con semilla fija. El [comparador](../gdd.html#nubes) usa dos capturas a 1.000 m en la escena de campaña con los aviones en formación y el tablero oculto. La primera registra el [cielo pintado](cielo-anterior.jpg) y la segunda incorpora los [bancos y sus sombras](nubes.jpg). El [video de maniobras](vuelo-godot.mp4#t=4) muestra el cruce antes del último filtrado de los bordes. Las tomas de detalle, formación lateral y pasada rasante se grabaron antes de agregar la capa.
+
+## Impacto en el agua
+
+El [informe de la NTSB sobre el vuelo Atlas Air 3591, apartados 1.6.1 y 1.6.2](https://www.ntsb.gov/investigations/AccidentReports/Reports/AAR2002.pdf#page=33) documenta fragmentación del avión y fracturas por sobrecarga sin indicios de incendio en la estructura examinada. Era un Boeing 767 que impactó en aguas bajas y barro. Para el aspecto de la salpicadura se tomó como referencia la [crónica del Eurofighter que cayó al mar frente a Terracina](https://arynews.tv/video-pilot-crashes-italian-air-show), que describe una gran columna de agua y restos.
+
+La escena del A-4B es una interpretación para el juego. La separación de piezas, las trayectorias con resistencia y gravedad, el tamaño de la columna y la breve ralentización se eligieron para que se entienda el golpe. El [sonido](../../assets/audio/impacto.ogg) se sintetizó con [mar.py](../../tools/mar.py). No se usaron imágenes ni audio de accidentes.
+
+El [video de impacto](impacto-godot.mp4) se grabó en Rasante con Godot 4.6.3, Forward+ y 30 cuadros por segundo. La captura arranca a 22 m, desciende con mandos asistidos y se nivela cerca de los 5 m. Una cámara de prueba acompaña los primeros cinco segundos. Siguen la cámara jugable de seguimiento y la cámara de impacto. El mismo motor anima las piezas del A-4B y la espuma.
 
 ## Integración en Godot · 17 de diciembre de 2026
 
-La [pasada rasante](rasante-godot.mp4) se grabó en [Rasante.tscn](../../scenes/Rasante.tscn) con Godot 4.6.3, Forward+ a 30 cuadros por segundo. La toma empieza a 5 m sobre el nivel medio del mar, a unos 350 nudos, con mandos asistidos. Entre los segundos 6 y 11 se ven las cámaras jugables de seguimiento y cabina. Las tomas exteriores usan una cámara de prueba. Se aumentó el gas desde el segundo 12,1 y se tiró de la palanca entre 12,7 y 13,425 s. El motor calculó la trayectoria, el oleaje y las partículas. El [comparador](../gdd.html#oleaje) usa dos capturas laterales de Trueno en las mismas condiciones, con el [plano anterior](mar-anterior.jpg) y la [superficie actual](mar-actual.jpg).
+La [pasada rasante](rasante-godot.mp4) se grabó en [Rasante.tscn](../../scenes/Rasante.tscn) con Godot 4.6.3, Forward+ a 30 cuadros por segundo. La toma empieza a 5 m sobre el nivel medio del mar, a unos 350 nudos, con mandos asistidos. Entre los segundos 6 y 11 se ven las cámaras jugables de seguimiento y cabina. Las tomas exteriores usan una cámara de prueba. Se aumentó el gas desde el segundo 12,1 y se tiró de la palanca entre 12,7 y 13,425 s. El motor calculó la trayectoria, el oleaje y las partículas. El [comparador](../gdd.html#oleaje) usa dos capturas laterales de Trueno a igual altura y encuadre, con el [plano anterior](mar-anterior.jpg) y la [superficie actual](mar-actual.jpg).
 
 El [Servicio de Hidrografía Naval](https://www.hidro.gob.ar/smara/MOlas.asp?op=8) publica por separado altura, período y mar de fondo. Esas variables guiaron la composición de las olas del juego. Las direcciones, las amplitudes y los umbrales de spray son decisiones de diseño. La escena no reconstruye el estado del mar de un día de 1982.
 
@@ -74,7 +128,7 @@ El C-215 y el C-212 figuran entre los cuatro aviones de la [nómina de Trueno de
 
 Las capturas `godot-portada.png`, `godot-trueno.png`, `godot-torre.png`, `godot-parca.png` y `godot-poligono.png` proceden de [CampaignScreens](../../tests/campaign/screens.gd) con Godot 4.6.3, Forward+ y Vulkan por software a 1280 × 720. Son estados preparados de la escena del motor. Las imágenes `portada.png` y `rasante.png` corresponden al estudio conceptual previo.
 
-Para esta versión de trabajo se copiaron a `assets/` la pintura del cielo, las dos hojas de expresiones, los dos ambientes y las ocho voces descritas arriba. El juego lee sus propias copias. Las fotografías de referencia permanecen en la investigación. Las mallas, la textura del oleaje, el clic del menú y las carátulas se generan con los [scripts del proyecto](../campana.md). Las tres fuentes Noto incluyen su [aviso de licencia](../../assets/fonts/LICENSE-Noto.txt).
+El juego lee de `assets/` la pintura del cielo, los ambientes, las 24 tomas de voz, los tres retratos de radio, los tres retratos de tierra y los modelos de la reunión. Las fotografías de referencia permanecen en la investigación. Las mallas, la textura del oleaje, el clic del menú y las carátulas se generan con los [scripts del proyecto](../campana.md). Las tres fuentes Noto incluyen su [aviso de licencia](../../assets/fonts/LICENSE-Noto.txt).
 
 La ficha del Formosa recoge el testimonio de [Juan Cristóbal Gregorio](https://fundacionmalvinas.org/1-de-mayo/). El intercambio de Parca figura en [Alfredo A. Cano, Recuerdos transporteros, pág. 136](https://www.asociacionatta.com.ar/Libros/Malvinas-1982-Cano.pdf#page=136). El texto del 8 de junio cita las palabras atribuidas a Carballo en un relato recogido por [Rosana Guber, p. 241](https://www.argentina.gob.ar/sites/default/files/ar_faa_mlv_c79_020.pdf#page=45). Se muestran en el archivo escrito, separado del diálogo dramatizado.
 
