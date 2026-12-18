@@ -26,7 +26,12 @@ godot() { "$BIN" --headless --path . "$@" 2>&1 | grep -vE '^Godot Engine|^$'; re
 # ── 1. Compila ───────────────────────────────────────────────────────────────
 section "1. Compila"
 if [ "${1:-}" != "--no-rescan" ]; then
-	"$BIN" --headless --editor --quit --path . >/dev/null 2>&1   # registra los class_name nuevos
+	# El editor puede cerrar antes de importar las mallas y voces si se usa --quit.
+	if ! import_log="$("$BIN" --headless --import --path . 2>&1)"; then
+		bad "no se pudieron importar los recursos"
+		echo "$import_log" | tail -40
+		exit 1
+	fi
 fi
 errors="$("$BIN" --headless --path . --quit-after 3 2>&1 | grep -iE 'error|parse|invalid|inferred')"
 if [ -n "$errors" ]; then bad "errores de compilación:"; echo "$errors" | sed 's/^/          /'; else good "sin errores"; fi

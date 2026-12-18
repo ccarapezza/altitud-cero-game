@@ -82,12 +82,20 @@ func _test_tuning() -> void:
 	_check(on_disk != null and is_equal_approx(on_disk.aa_range, 140.0), "lo guardado está en el archivo")
 	_check(Tuning.modified_count(&"test") == 0, "lo guardado pasa a ser el original")
 
-	# Alguien edita el .tres por fuera (el inspector, git): gana el disco.
-	await get_tree().create_timer(1.1, true, false, true).timeout   # la fecha del archivo tiene 1 s de resolución
+	# La fecha que observa Tuning tiene resolución de un segundo. Esperar un
+	# cambio real en disco, independientemente de cuánto avance el reloj del juego.
+	var saved_time := FileAccess.get_modified_time(COPY)
 	var outside := CombatTuning.new()
 	outside.aa_range = 55.0
-	ResourceSaver.save(outside, COPY)
-	await get_tree().create_timer(1.0, true, false, true).timeout
+	var deadline := Time.get_ticks_msec() + 3000
+	while FileAccess.get_modified_time(COPY) == saved_time and Time.get_ticks_msec() < deadline:
+		await get_tree().create_timer(.15, true, false, true).timeout
+		if ResourceSaver.save(outside, COPY) != OK:
+			break
+	_check(FileAccess.get_modified_time(COPY) != saved_time, "la edición externa modifica la fecha del archivo")
+	deadline = Time.get_ticks_msec() + 2000
+	while not is_equal_approx(res.aa_range, 55.0) and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
 	_check(is_equal_approx(res.aa_range, 55.0), "recarga solo cuando el archivo cambia en disco")
 	_check(Tuning.modified_count(&"test") == 0, "tras recargar, sin cambios pendientes")
 	Tuning.remove(&"test")
