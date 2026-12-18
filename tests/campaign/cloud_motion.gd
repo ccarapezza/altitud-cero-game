@@ -36,6 +36,8 @@ func _pass(label: String, start: Vector3, pitch: float, climb := 0., turn := 0.)
 	var older := PackedByteArray()
 	var last := PackedByteArray()
 	var reversals := 0
+	var edges := 0
+	var edge_reversals := 0
 	var moving := 0
 	var samples := 0
 	for i in range(-3,FRAMES):
@@ -59,17 +61,24 @@ func _pass(label: String, start: Vector3, pitch: float, climb := 0., turn := 0.)
 					var p := (160*y+x)*4+3
 					var first := last[p]-older[p]
 					var second := now[p]-last[p]
+					var edge := last[p] > 12 and last[p] < 243
+					if edge:
+						edges += 1
 					samples += 1
 					if absi(second) > 2:
 						moving += 1
 						if first*second < 0 and absi(first) > 2:
 							reversals += 1
+							if edge:
+								edge_reversals += 1
 		older = last
 		last = now
 	# El viraje recorre más bordes por cuadro. Una imagen vacía o congelada
 	# tampoco puede pasar la prueba.
 	var percent := 100.*reversals/samples
 	var limit := .45 if turn != 0. else .10
-	print("%s · %.3f %% de cambios bruscos de sentido" % [label,percent])
-	if percent > limit or moving < samples*.01:
+	var edge_percent := 100.*edge_reversals/maxi(1,edges)
+	print("%s · cambios bruscos de sentido %.3f %% · en bordes %.3f %%" % [label,percent,edge_percent])
+	var edge_limit := .08 if turn != 0. else .01
+	if percent > limit or moving < samples*.01 or edges < samples*.02 or edge_percent > edge_limit:
 		failures += 1

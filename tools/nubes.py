@@ -27,9 +27,10 @@ def density():
     layer = np.clip(.5 + .28*(cover + rolls + edges - profile), 0., 1.)
     # Dejar aire en las caras superior e inferior al repetir en los otros ejes.
     cap = np.clip(np.minimum(h-.025, .975-h)*9., 0., 1.)
-    # Ruido de borde en el cuarto canal, reutilizado a escala más pequeña.
-    fine = noise((2., 1.1, 1.7)) + .5*noise((.85, .58, .58))
-    return layer*cap, np.clip(.54+.19*fine, 0., 1.)
+    # El canal A cubre las huellas anchas de los rayos oblicuos. Suavizar
+    # antes de recortar el techo y la base conserva aire en ambos extremos.
+    smooth = gaussian_filter(layer, (1., 1.38, 1.38), mode="wrap")
+    return layer*cap, smooth*cap
 
 
 def illumination(field):
@@ -51,8 +52,8 @@ def illumination(field):
 
 
 def main():
-    field, fine = density()
-    rgba = np.stack((field, *illumination(field), fine), axis=-1)
+    field, smooth = density()
+    rgba = np.stack((field, *illumination(field), smooth), axis=-1)
     # Godot importa ocho columnas por tres filas como una sola textura 3D.
     atlas = rgba.reshape(3, 8, N, N, 4).transpose(0, 2, 1, 3, 4).reshape(3*N, 8*N, 4)
     Image.fromarray(np.rint(atlas*255).astype("uint8")).save(OUTPUT)

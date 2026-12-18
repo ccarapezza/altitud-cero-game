@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode blend_disabled, unshaded;
 
-// RGBA guarda densidad, luz cenital, transmisión del sol y detalle de borde.
+// RGBA guarda densidad, luz cenital, transmisión del sol y densidad filtrada.
 uniform sampler3D field : filter_linear, repeat_enable;
 uniform vec3 eye_m;
 uniform mat3 axes;
@@ -34,8 +34,7 @@ vec4 layer(vec3 ray, vec2 pixel) {
 	// bruma los reúne sin cambiar el patrón entre un cuadro y el siguiente.
 	vec2 cell = mod(floor(pixel),2.);
 	float phase = .5 + (cell.x - .5)*.25 + (abs(cell.x-cell.y) - .5)*.5;
-	phase += .12*(fract(52.982 * fract(dot(pixel,vec2(.06711,.005838))))-.5);
-	float edge = .408-.14*weather;
+	float edge = .37-.14*weather;
 	float transmission = 1.;
 	vec3 total = vec3(0.);
 	// Cerca del horizonte, un metro de trepada desplaza cientos de metros
@@ -56,23 +55,19 @@ vec4 layer(vec3 ray, vec2 pixel) {
 		if (b <= a) { continue; }
 		float distance_m = mix(a,b,phase);
 		vec3 sample_pos = local + direction_uv*distance_m;
-		vec3 bank = textureLod(field,sample_pos,0.).rgb;
-		if (bank.r < edge-.10) { continue; }
+		vec4 bank = textureLod(field,sample_pos,0.);
+		// Una sola lectura. Filtrar la densidad ANTES de calcular la
+		// opacidad evita que un filamento aparezca y desaparezca entre rayos.
+		float footprint = smoothstep(18.,145.,b-a);
+		float shape = mix(bank.r,bank.a,.24+.76*footprint);
+		if (shape < edge) { continue; }
 		float near = 1.-smoothstep(520.,1950.,distance_m);
-		// El detalle fino se disipa al entrar y donde la separación entre
-		// muestras es demasiado grande para resolverlo durante el vuelo.
-		float envelope = near*smoothstep(20.,195.,distance_m)*(1.-smoothstep(60.,170.,b-a));
-		float detail = 0.;
-		if (envelope > 0.) {
-			detail = (textureLod(field,sample_pos*vec3(2.6,2.6,1.85),0.).a-.54)*envelope;
-		}
-		float density = smoothstep(edge,.662-.09*weather,bank.r+.20*detail);
+		float density = smoothstep(edge,.72-.09*weather,shape);
 		density *= 1.-smoothstep(2100.,range_m,distance_m);
 		float opacity = 1. - exp(-density*(b-a)*(.010+.007*near));
 		float weight = transmission * opacity;
 		// Iluminación y distancia media ponderadas por la contribución visible.
-		vec2 light = clamp(bank.gb-.21*detail,vec2(0.),vec2(1.));
-		total += weight*vec3(light, sqrt(distance_m/range_m));
+		total += weight*vec3(bank.gb, sqrt(distance_m/range_m));
 		transmission -= weight;
 		if (transmission < .015) { break; }
 	}
