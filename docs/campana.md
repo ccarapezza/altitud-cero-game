@@ -106,6 +106,10 @@ El [generador](../tools/nubes.py) guarda la densidad, la luz del cielo, la trans
 
 El [shader de nubes](../shaders/estratos.gdshader) recorre sólo el tramo del rayo dentro de la capa, hasta 4.800 m. Usa como máximo 28 muestras de densidad y termina antes en los bancos opacos. Dibuja en un único plano a un tercio de cada dimensión de la ventana, con tope de 512 × 288. La [bruma](../shaders/bruma.gdshader) combina cuatro lecturas vecinas y compara la distancia media de la nube con la profundidad de la escena. Esto aproxima la visibilidad de objetos dentro de un banco. Los reflejos de la cúpula y del mar conservan el cielo lejano.
 
+Cerca del horizonte, las muestras mantienen distancias fijas a la cámara para que un cambio pequeño de altura no haga vibrar el borde del banco. Al mirar hacia arriba o hacia abajo se concentran gradualmente dentro de la capa. El detalle fino se atenúa al entrar en la nube y en las zonas donde las muestras quedan muy separadas.
+
+Para comprobar la estabilidad con un dispositivo gráfico, ejecutá `godot --path . --resolution 960x540 res://tests/CloudMotion.tscn`. [CloudMotion](../tests/campaign/cloud_motion.gd) recorre cinco trayectorias de 100 cuadros a 180 m/s. Cuenta qué porcentaje de las muestras de opacidad sube y baja, o baja y sube, en tres cuadros consecutivos con saltos mayores a dos unidades sobre 255. Una capa inmóvil también falla. Esta prueba necesita renderizar el volumen y se corre por separado de las pruebas sin pantalla.
+
 ## Oleaje y pasada rasante
 
 Para [ver el efecto en movimiento](estudio/rasante-godot.mp4) elegí **Polígono de vuelo → Pasada rasante · 5 m**. También se puede ejecutar [Rasante.tscn](../scenes/Rasante.tscn) con F6. La [comparación con el plano original](gdd.html#oleaje) usa la misma trayectoria, luz y cámara lateral.
