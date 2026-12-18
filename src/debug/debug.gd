@@ -265,7 +265,8 @@ func _status_text() -> String:
 		parts.append("SIN DAÑO")
 	if telemetry.is_recording():
 		parts.append("● REC")
-	if parts.is_empty() and float(Time.get_ticks_msec() - _started_ms) / 1000.0 < HINT_SECONDS:
+	if parts.is_empty() and float(Time.get_ticks_msec() - _started_ms) / 1000.0 < HINT_SECONDS \
+			and subject() != null and not subject().jet and mission() != null:
 		return "DEV · F1 panel · F2 telemetría · F4 pausa"
 	return "   ·   ".join(parts)
 

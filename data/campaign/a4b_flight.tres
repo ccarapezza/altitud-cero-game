@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="JetTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/sim/flight/jet_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+speed_start = 45.0
+alt_start = 250.0
+pitch_expo = 0.48
+roll_expo = 0.32
+roll_rate = 3.2
+pitch_rate = 1.4
+auto_level = false
+turn_assist = 0.0
+bank_comp = 0.0
+gravity = 2.4516625
+thrust_max = 2.1
+throttle_change = 0.65
+lift_k = 0.021
+cl_slope = 4.5
+drag_k = 0.00051
+induced_k = 0.00054
+stall_drag = 0.0012
+max_load = 16.0
+g_grey_start = 13.0
+g_black = 18.0
+g_neg_redout = 10.5
+gloc_stress_limit = 26.0
+aoa_crit_deg = 16.0
+aoa_warn_deg = 13.0
+aoa_limit_margin = 2.0
+stall_aoa_max_deg = 8.0
+dive_boost = 0.0
+agua_sink = 0.0
+agua_ctrl_floor = 1.0
+skim_thrust_mult = 1.1
+cam_up_blend = 0.34
+chase_dist = 4.15
+chase_h = 0.96
+chase_look = 0.9
+fov_base = 52.0
+fov_boost = 16.0
+meters_per_unit = 4.0

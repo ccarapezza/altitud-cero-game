@@ -1,7 +1,7 @@
 class_name Aircraft
 extends Node3D
 ## Un avión. NO sabe quién lo maneja: cada tick le pide la intención a su `controller` (jugador, IA, guion)
-## y la ejecuta. Dos modelos de vuelo (toggle tuning.physical_lift):
+## y la ejecuta. JetTuning usa JetDynamics. El laboratorio conserva dos modelos:
 ##  - FÍSICO (B): actitud directa con el stick + VECTOR VELOCIDAD con inercia.
 ##    La física (empuje, sustentación, resistencia, gravedad) decide hacia dónde te
 ##    movés de verdad. El AoA = ángulo entre el morro y la trayectoria → sustentación
@@ -10,6 +10,7 @@ extends Node3D
 
 @export var tuning: FlightTuning
 
+var jet: JetDynamics
 var controller: Controller             ## quién maneja: jugador, IA o guion. null = manos libres
 var intent := PilotIntent.new()        ## lo que el piloto quiere en este tick (lo escribe el controller)
 
@@ -57,8 +58,12 @@ func _ready() -> void:
 	velocity = orient.x.normalized() * tuning.speed_start
 	position.y = tuning.alt_start
 	hp = max_hp
-	_compute_glide_params()
-	tuning.changed.connect(_compute_glide_params)   # el panel de tuning avisa → rederivar el planeo
+	if tuning is JetTuning:
+		jet = JetDynamics.new(tuning)
+		jet.reset(self)
+	else:
+		_compute_glide_params()
+		tuning.changed.connect(_compute_glide_params)
 	EventBus.player_hit.connect(_on_player_hit)
 	_build_model()
 	_build_alarm()
@@ -93,7 +98,15 @@ func step(delta: float) -> void:
 		EventBus.emcon_toggled.emit(emcon)
 	if _hit_flash > 0.0:
 		_hit_flash = maxf(0.0, _hit_flash - delta)
-	if tuning.physical_lift:
+	if jet:
+		_update_pilot_g(delta)
+		var low := clampf(1.0 - altitude_m() / maxf(.01, tuning.agua_band_alt), 0.0, 1.0)
+		_update_power(delta, 0.0 if is_gloc() else 1.0, low)
+		jet.step(self, delta)
+		if position.y <= tuning.crash_y:
+			_crash(&"estrellado")
+		_update_alarm(absf(aoa) > deg_to_rad(tuning.aoa_warn_deg))
+	elif tuning.physical_lift:
 		_fly_physical(delta)
 	else:
 		_fly_railed(delta)
@@ -156,31 +169,8 @@ func _fly_physical(delta: float) -> void:
 		_pitch_sm = pitch_in
 		_roll_sm = roll_in
 
-	var thr := intent.throttle * ctrl
-	throttle = clampf(throttle + thr * tuning.throttle_change * delta, 0.0, 1.0)
+	_update_power(delta, ctrl, agua_t)
 	_bank = lerpf(_bank, roll_in, 6.0 * delta)
-
-	# PATA FUEL del triángulo: el combustible se quema (∝ acelerador, ×1.5 al ras). Vacío → flameout.
-	var burn := tuning.fuel_burn * (tuning.fuel_idle + (1.0 - tuning.fuel_idle) * throttle)
-	burn *= lerpf(1.0, tuning.fuel_low_mult, agua_t)
-	fuel = clampf(fuel - burn * delta, 0.0, 1.0)
-
-	# WAVE SKIMMER OVERDRIVE — la RECOMPENSA del riesgo (cierra el triángulo).
-	# Dentro de la banda Agua (rasante) la carga SUBE; afuera BAJA, pero despacio → al asomarte para
-	# atacar te queda una ventana con el bonus activo. Engancha al llenarse y suelta al vaciarse.
-	var in_band := agua_t > 0.0
-	if in_band:
-		_skim = clampf(_skim + delta / maxf(tuning.skim_arm_time, 0.01), 0.0, 1.0)
-	else:
-		_skim = clampf(_skim - delta / maxf(tuning.skim_hold_time, 0.01), 0.0, 1.0)
-	var od := _overdrive
-	if _skim >= 1.0:
-		od = true          # cargado → engancha
-	elif _skim <= 0.0:
-		od = false         # se agotó la ventana → suelta
-	if od != _overdrive:
-		_overdrive = od
-		EventBus.overdrive_changed.emit(_overdrive)
 
 	var pitch_cmd := pitch_in   # INTENCIÓN del piloto (antes de límites/topes) — la usa el tirabuzón
 	# AoA actual (morro vs trayectoria, en el plano de cabeceo) — antes de mover.
@@ -383,6 +373,33 @@ func _fly_physical(delta: float) -> void:
 	_update_alarm(absf(aoa) > deg_to_rad(tuning.aoa_warn_deg))
 
 
+func _update_power(delta: float, ctrl: float, agua_t: float) -> void:
+	var thr := intent.throttle * ctrl
+	throttle = clampf(throttle + thr * tuning.throttle_change * delta, 0.0, 1.0)
+
+	# PATA FUEL del triángulo: el combustible se quema (∝ acelerador, ×1.5 al ras). Vacío → flameout.
+	var burn := tuning.fuel_burn * (tuning.fuel_idle + (1.0 - tuning.fuel_idle) * throttle)
+	burn *= lerpf(1.0, tuning.fuel_low_mult, agua_t)
+	fuel = clampf(fuel - burn * delta, 0.0, 1.0)
+
+	# WAVE SKIMMER OVERDRIVE — la RECOMPENSA del riesgo (cierra el triángulo).
+	# Dentro de la banda Agua (rasante) la carga SUBE; afuera BAJA, pero despacio → al asomarte para
+	# atacar te queda una ventana con el bonus activo. Engancha al llenarse y suelta al vaciarse.
+	var in_band := agua_t > 0.0
+	if in_band:
+		_skim = clampf(_skim + delta / maxf(tuning.skim_arm_time, 0.01), 0.0, 1.0)
+	else:
+		_skim = clampf(_skim - delta / maxf(tuning.skim_hold_time, 0.01), 0.0, 1.0)
+	var od := _overdrive
+	if _skim >= 1.0:
+		od = true          # cargado → engancha
+	elif _skim <= 0.0:
+		od = false         # se agotó la ventana → suelta
+	if od != _overdrive:
+		_overdrive = od
+		EventBus.overdrive_changed.emit(_overdrive)
+
+
 ## AoA firmado en el plano de cabeceo: + = morro por encima de la trayectoria.
 func _compute_aoa() -> float:
 	if velocity.length() < 1.0:
@@ -419,11 +436,11 @@ func _update_pilot_g(delta: float) -> void:
 
 
 ## Curva CL(AoA): lineal hasta el crítico; pasado el crítico la sustentación se desploma.
-func _lift_coef(a: float) -> float:
+func _lift_coef(a: float, zero := 0.0) -> float:
 	var crit := deg_to_rad(tuning.aoa_crit_deg)
 	if absf(a) <= crit:
-		return tuning.cl_slope * a
-	var cl_max := tuning.cl_slope * crit
+		return tuning.cl_slope * (a - zero)
+	var cl_max := tuning.cl_slope * (crit - signf(a) * zero)
 	# Caída abrupta apenas pasado el crítico (cliff de pérdida), no una rampa larga.
 	var stall_end := crit + deg_to_rad(8.0)
 	var t := clampf((absf(a) - crit) / (stall_end - crit), 0.0, 1.0)
@@ -500,10 +517,10 @@ func bank_amount() -> float:
 	return _bank
 
 
-## Ángulo de banco real (grados), independiente del cabeceo. + = bancado a la derecha.
+## Ángulo del horizonte en cabina (grados), negativo al inclinar a la derecha.
 func bank_deg() -> float:
 	var f := orient.x.normalized()
-	var lr := Vector3.UP.cross(f)         # "derecha" horizontal (si el avión estuviera nivelado)
+	var lr := Vector3.UP.cross(f)         # izquierda horizontal
 	if lr.length() < 0.001:
 		return 0.0
 	lr = lr.normalized()
@@ -634,11 +651,14 @@ func reset_state(pos: Vector3, attitude: Basis, p_speed: float, p_throttle: floa
 	_roll_sm = 0.0
 	_spin = 0.0
 	_skim = 0.0
+	if jet:
+		jet.reset(self)
 	if _overdrive:
 		_overdrive = false
 		EventBus.overdrive_changed.emit(false)
 	_teleported = true
 	_sync_node()
+	_update_engine()
 
 
 ## `reason`: &"estrellado" (tocaste el agua) o &"derribado" (te quedaste sin HP). Lo oye la misión.
@@ -654,6 +674,8 @@ func _crash(reason: StringName) -> void:
 	fuel = tuning.fuel_start   # respawn
 	hp = max_hp                # respawn con HP completo
 	_spin = 0.0                # cortar cualquier tirabuzón heredado
+	if jet:
+		jet.reset(self)
 	reload_bombs()             # rearme: bombas de vuelta en los pilones
 	_teleported = true
 	_sync_node()               # salto de posición: que el motor no interpole a través del respawn

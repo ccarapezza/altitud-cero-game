@@ -322,6 +322,15 @@ func _compute_cue() -> StringName:
 			return &"picar" if dist <= tuning.dive_cue_dist else &"rumbo"
 		&"picada":
 			var sink_ms: float = -player.velocity.y * player.tuning.meters_per_unit
+			if player.jet:
+				var margin := player.jet.pullout_margin_m(player, tuning.pullout_warn_s)
+				if not player.intent.assisted:
+					margin += maxf(0.0, sink_ms) * tuning.pullout_warn_s
+				if alt <= tuning.low_start_alt_m + margin or (player.intent.assisted and _cue == &"nivelar" and sink_ms > 3.0):
+					return &"nivelar"
+				if sink_ms > 3.0:
+					return &"descendiendo"
+				return &"picar"
 			var seconds_to_water: float = alt / maxf(sink_ms, 1.0)
 			return &"nivelar" if seconds_to_water <= tuning.pullout_warn_s else &"bajar"
 

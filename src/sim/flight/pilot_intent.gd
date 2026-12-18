@@ -7,6 +7,7 @@ var pitch := 0.0      ## -1..1 · + = tirar (morro arriba)
 var roll := 0.0       ## -1..1 · + = alabeo a la derecha
 var throttle := 0.0   ## -1..1 · + = más acelerador (es una velocidad de cambio, no una posición)
 var emcon := false    ## estado deseado de EMCON (silencio de emisiones)
+var assisted := false ## ayuda de alabeo y trayectoria, sin cambiar el perfil físico
 
 
 ## Suelta los mandos (EMCON se conserva: es un estado, no un gesto).

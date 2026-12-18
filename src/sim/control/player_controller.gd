@@ -5,11 +5,16 @@ extends Controller
 ## una IA o un guion escriben la intención directamente.
 
 var tuning: FlightTuning
+var inverted := false
+var assisted := false
 
 
 func write_intent(intent: PilotIntent, _delta: float) -> void:
+	intent.assisted = assisted
 	# Los nombres de las acciones son históricos: "pitch_down" es la palanca ATRÁS (tirar).
 	intent.pitch = shape(-Input.get_axis(&"pitch_down", &"pitch_up"), tuning.pitch_expo)
+	if inverted:
+		intent.pitch *= -1.0
 	intent.roll = shape(Input.get_axis(&"roll_left", &"roll_right"), tuning.roll_expo)
 	intent.throttle = Input.get_axis(&"throttle_down", &"throttle_up")
 	if Input.is_action_just_pressed(&"toggle_emcon"):

@@ -1,8 +1,8 @@
 class_name FlightCamera
 extends Camera3D
 ## Cámara de vuelo con tres modos que cicla [C]:
-##  - CHASE (After Burner): detrás del avión, sigue el cabeceo, FOV por velocidad,
-##    up por transporte paralelo (sin flips al hacer loops), deja ver los rulos.
+##  - CHASE: detrás del avión. En campaña y polígono sigue la trayectoria
+##    con amortiguación. En el laboratorio sigue el morro.
 ##  - COCKPIT (1ª persona): pegada a la cabina, rota con el avión (roll/pitch) → inmersiva.
 ##  - TÁCTICA 3·4: altura fija relativa, no rota con el rumbo, mira al avión.
 
@@ -15,8 +15,15 @@ const COCKPIT_FOV := 70.0               ## FOV más amplio = sensación de cabin
 
 var aircraft: Aircraft
 var tuning: FlightTuning
+var close_chase := false
+var reduce_motion := false
 var _mode := Mode.CHASE
 var _cam_up := Vector3.UP               ## up persistente (transporte paralelo)
+var _trail := Vector3.ZERO
+var _roll_follow := 0.0
+var _last_reset := -1
+var _spray: MultiMeshInstance3D
+var _air: ShaderMaterial
 
 
 func _ready() -> void:
@@ -28,16 +35,44 @@ func _ready() -> void:
 	current = true
 	if aircraft != null:
 		aircraft.set_model_visible(_mode != Mode.COCKPIT)
+		if close_chase and aircraft.jet:
+			_build_spray()
+
+
+func _build_spray() -> void:
+	_air = ShaderMaterial.new()
+	_air.shader = preload("res://shaders/rocio.gdshader")
+	var mist := MultiMesh.new()
+	mist.transform_format = MultiMesh.TRANSFORM_3D
+	mist.use_custom_data = true
+	mist.mesh = QuadMesh.new()
+	mist.instance_count = 480
+	mist.custom_aabb = AABB(Vector3.ONE * -18.0, Vector3.ONE * 36.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1982
+	for i in mist.instance_count:
+		mist.set_instance_transform(i, Transform3D.IDENTITY)
+		mist.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
+	_spray = MultiMeshInstance3D.new()
+	_spray.multimesh = mist
+	_spray.material_override = _air
+	_spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_spray)
 
 
 func is_cockpit() -> bool:
 	return _mode == Mode.COCKPIT
 
 
+func current_mode() -> Mode:
+	return _mode
+
+
 ## Salta a un modo puntual (lo usa el MissionDirector para los cambios de acto). El jugador igual
 ## puede seguir ciclando con [C].
 func set_mode(m: Mode) -> void:
 	_mode = m
+	_trail = Vector3.ZERO
 	# Desde la cabina el modelo exterior no sirve (verías el interior de las cajas) → ocultarlo.
 	if aircraft != null:
 		aircraft.set_model_visible(_mode != Mode.COCKPIT)
@@ -67,11 +102,19 @@ func _process(delta: float) -> void:
 			_cockpit(view, delta)
 		_:
 			_tactical(view, delta)
+	if _spray:
+		_spray.visible = not reduce_motion and _mode != Mode.TACTICAL
+		if _spray.visible:
+			_air.set_shader_parameter(&"velocity", aircraft.velocity)
+			_air.set_shader_parameter(&"intensity", _speed_effect() * (.43 if is_cockpit() else .66))
 
 
 func _chase(view: Transform3D, delta: float) -> void:
 	var p := view.origin
 	var fwd := view.basis.x.normalized()
+	if close_chase and aircraft.jet:
+		_follow_path(view, delta)
+		return
 	var desired := p - fwd * tuning.chase_dist + Vector3(0, tuning.chase_h, 0)
 	position = position.lerp(desired, tuning.chase_lerp * delta)
 	# Up por transporte paralelo: continuo, sin flips en loops completos.
@@ -87,34 +130,82 @@ func _chase(view: Transform3D, delta: float) -> void:
 	_cam_up = up
 	# Buffeting: vibración de cámara por sobrevelocidad / borde de pérdida.
 	var buf := aircraft.buffet_amount()
-	if buf > 0.01:
+	if buf > 0.01 and not reduce_motion:
 		position += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * buf * 0.35
 	look_at(p + fwd * tuning.chase_look, up)
 	var sf := clampf((aircraft.speed - tuning.speed_min) / (tuning.speed_max - tuning.speed_min), 0.0, 1.0)
 	fov = lerpf(fov, tuning.fov_base + sf * tuning.fov_boost, 3.0 * delta)
 
 
+## Filtrar la dirección, nunca la posición absoluta. El alabeo sólo inclina el
+## horizonte. Así, al nivelar las alas la cámara no orbita en sentido contrario.
+func _follow_path(view: Transform3D, dt: float) -> void:
+	var jet := aircraft.jet
+	var t := jet.profile
+	var alpha := lerpf(jet.previous_alpha, aircraft.aoa, Engine.get_physics_interpolation_fraction())
+	var course := view.basis.x.rotated(view.basis.z.normalized(), -alpha).normalized()
+	var snap := _trail == Vector3.ZERO or jet.reset_count != _last_reset
+	if snap:
+		_last_reset = jet.reset_count
+		_trail = course
+		_cam_up = view.basis.y if absf(course.y) > .95 else Vector3.UP
+		_roll_follow = 0.0
+	else:
+		_trail = _trail.slerp(course, 1.0 - exp(-dt / maxf(.01,t.camera_time))).normalized()
+	var up := _cam_up.slide(_trail)
+	if up.length_squared() < .0001:
+		up = view.basis.y.slide(_trail)
+	up = up.normalized()
+	# Transportar el encuadre por los dos pasos verticales del rulo. La
+	# vertical del mundo cambia de lado en la cima y no debe voltear la cámara.
+	var level := Vector3.UP.slide(_trail)
+	if level.length_squared() > .01 and view.basis.y.y > 0.0:
+		var angle := up.signed_angle_to(level.normalized(), _trail)
+		var weight := smoothstep(.0, .7, view.basis.y.y) * smoothstep(.1, .65, level.length())
+		up = up.rotated(_trail, clampf(angle, -1.0, 1.0) * (1.0 - exp(-dt * 3.0 * weight)))
+	_cam_up = up
+	var bank_sin := view.basis.y.dot(_trail.cross(up))
+	var target := 0.0 if reduce_motion else bank_sin * t.cam_up_blend
+	_roll_follow = lerpf(_roll_follow, target, 1.0 - exp(-dt / maxf(.01, t.camera_roll_time)))
+	position = view.origin - _trail * t.chase_dist + up * t.chase_h
+	look_at(view.origin + _trail * t.chase_look, up.rotated(_trail, _roll_follow))
+	var boost := _speed_effect()
+	fov = lerpf(fov, t.fov_base + t.fov_boost * boost, 1.0 if snap else 1.0 - exp(-dt * 3.0))
+
+
+func _speed_effect() -> float:
+	if reduce_motion or not aircraft.jet:
+		return 0.0
+	var speed := smoothstep(tuning.speed_min, tuning.speed_max, aircraft.speed)
+	var low := 1.0 - smoothstep(12.0, 210.0, aircraft.altitude_m())
+	return speed * (.85 + .15 * low)
+
+
 ## Cabina (1ª persona): el ojo va pegado a la cabina y la cámara rota EXACTAMENTE con el avión
 ## (roll, cabeceo, guiñada, incluso invertido) → inmersión total. Sin lag: está buloneada al avión.
-func _cockpit(view: Transform3D, _delta: float) -> void:
+func _cockpit(view: Transform3D, delta: float) -> void:
 	var fwd := view.basis.x.normalized()
 	var up := view.basis.y.normalized()
 	var eye := view.origin + view.basis * Vector3(COCKPIT_FWD, COCKPIT_UP, 0.0)
 	# Buffeting: temblor de cabina por sobrevelocidad / borde de pérdida (en ejes del avión).
 	var buf := aircraft.buffet_amount()
-	if buf > 0.01:
+	if buf > 0.01 and not reduce_motion:
 		eye += view.basis * (Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * buf * 0.12)
 	global_position = eye
 	look_at(eye + fwd, up)
-	fov = lerpf(fov, COCKPIT_FOV, 10.0 * _delta)
+	fov = lerpf(fov, COCKPIT_FOV + 7.0 * _speed_effect(), 1.0 - exp(-7.0 * delta))
 
 
 func _tactical(view: Transform3D, delta: float) -> void:
 	var p := view.origin
 	var goal := p + Vector3(0, tuning.tac_height, tuning.tac_back)
-	position = position.lerp(goal, tuning.tac_lerp * delta)
+	if close_chase and aircraft.jet:
+		# Un cambio de vista o un reinicio no debe barrer el mapa.
+		position = goal
+	else:
+		position = position.lerp(goal, clampf(tuning.tac_lerp * delta, 0.0, 1.0))
 	look_at(p, Vector3.UP)
-	fov = lerpf(fov, 48.0, 4.0 * delta)
+	fov = lerpf(fov, 48.0, 1.0 - exp(-4.0 * delta))
 
 
 func mode_name() -> String:
