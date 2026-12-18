@@ -4,6 +4,7 @@ extends Node3D
 ## pero las coordenadas del oleaje siguen siendo absolutas.
 
 var water := OceanSurface.new()
+var cloud_layer := CloudLayer.new()
 var spray := SeaSpray.new()
 var clearance_m := 0.
 var surface_rush := 0.
@@ -52,6 +53,8 @@ func _ready() -> void:
 	daylight.directional_shadow_max_distance = 70
 	add_child(daylight)
 	add_child(water)
+	add_child(cloud_layer)
+	water.material.set_shader_parameter(&"cloud_field", CloudLayer.FIELD)
 	add_child(spray)
 	# Capa de profundidad compartida por portada, formación y polígono.
 	var veil := MeshInstance3D.new()
@@ -62,6 +65,8 @@ func _ready() -> void:
 	veil.extra_cull_margin = 10000.0
 	mist.shader = preload("res://shaders/bruma.gdshader")
 	mist.set_shader_parameter(&"banks",preload("res://assets/textures/oleaje.png"))
+	mist.set_shader_parameter(&"clouds",cloud_layer.get_texture())
+	mist.set_shader_parameter(&"cloud_range_m",CloudLayer.RANGE_M)
 	mist.render_priority = -2
 	veil.material_override = mist
 	water.add_child(veil)
@@ -143,6 +148,8 @@ func _follow(pose: Transform3D, delta: float, drift: float) -> void:
 	var p := pose.origin
 	var f := pose.basis.x
 	water.center_on(p)
+	cloud_layer.update_weather(water, _weather, drift)
+	mist.set_shader_parameter(&"meters", water.meters)
 	var sea := water.material
 	sea.set_shader_parameter(&"drift",drift)
 	mist.set_shader_parameter(&"drift",drift)

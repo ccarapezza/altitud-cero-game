@@ -45,6 +45,35 @@ func _energy(water: OceanSurface) -> float:
 		total += height*height
 	return total
 
+func _clouds(south: SouthAtlantic) -> void:
+	var layer := south.cloud_layer
+	var water := south.water
+	var field := CloudLayer.FIELD
+	_check(Vector3i(field.get_width(),field.get_height(),field.get_depth()) == Vector3i(192,192,24),
+			"volumen de nubes importado con los 24 cortes")
+	_check(layer.size.x <= 512 and layer.size.y <= 288 and layer.disable_3d,
+			"la capa de nubes mantiene el límite de resolución sin renderizar otra escena 3D")
+	south._follow(Transform3D.IDENTITY,0.,0.)
+	var clear_base := layer.base_m
+	var origin := layer.offset
+	var shadow: Vector3 = water.material.get_shader_parameter(&"cloud_shadow")
+	_check(clear_base > 300. and clear_base + CloudLayer.THICKNESS_M < 1000.,
+			"Trueno empieza por debajo de las nubes y el polígono por encima")
+	var moved := Transform3D(Basis.IDENTITY,Vector3(130,80,40))
+	south._follow(moved,0.,0.)
+	_check(layer.offset == origin,"las nubes no se desplazan al recentrar el océano")
+	south._follow(moved,1.,0.)
+	var drift: Vector3 = water.material.get_shader_parameter(&"cloud_shadow") - shadow
+	_check((layer.offset - origin).is_equal_approx(-CloudLayer.WIND_MPS) and
+			(Vector2(drift.x,drift.y)*CloudLayer.TILE_M + CloudLayer.WIND_MPS).length() < .002,
+			"viento y sombra avanzan juntos en metros por segundo")
+	south.squall(1.)
+	south._follow(moved,0.,0.)
+	_check(layer.base_m < 200. and layer.base_m > 5., "el chubasco baja la base y deja libre la pasada rasante")
+	south.squall(0.)
+	south._follow(moved,0.,0.)
+	_check(layer.base_m == clear_base, "la base recupera su altura cuando aclara")
+
 func _run() -> void:
 	var tree := get_tree()
 	var game := preload("res://scenes/Campaign.tscn").instantiate() as Campaign
@@ -54,6 +83,7 @@ func _run() -> void:
 	game._apply()
 	await _frames(2)
 	_grid(game.south.water)
+	_clouds(game.south)
 	_check(not game.south.spray.visible, "la portada no emite spray")
 	game.choose(&"launch")
 	await _frames(3)
@@ -69,12 +99,16 @@ func _run() -> void:
 	var clearance := pose.y - water.height_m(Vector2(pose.x,pose.z))
 	_check(absf(game.south.clearance_m-clearance) < .001 and game.south.spray.visible,
 			"la pasada en Trueno mide la distancia a la ola")
+	var clouds := game.south.cloud_layer
+	var before_pause := clouds.offset
 	game._pause()
 	await _frames(6)
 	_check(water.clock == clock and game.run.sound.surf.stream_paused, "la pausa detiene el oleaje y el audio")
+	_check(clouds.offset == before_pause, "la pausa detiene el viento")
 	game.choose(&"retry")
 	await _frames(4)
 	_check(not game.south.spray.visible and water.clock < clock, "reintentar limpia la pasada anterior")
+	_check(clouds.offset.distance_to(CloudLayer.ORIGIN_M) < 2., "reintentar restablece los bancos iniciales")
 	game._dispose()
 	game._home()
 	game.choose(&"practice")

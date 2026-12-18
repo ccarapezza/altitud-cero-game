@@ -5,6 +5,9 @@ render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, fog_
 // antes de componer el cristal y el HUD. Forward+ usa profundidad inversa.
 uniform sampler2D depth_map : hint_depth_texture, filter_nearest, repeat_disable;
 uniform sampler2D banks : repeat_enable, filter_linear_mipmap;
+uniform sampler2D clouds : filter_linear, repeat_disable;
+uniform float cloud_range_m;
+uniform float meters = 4.;
 uniform float weather : hint_range(0., 1.);
 uniform float drift;
 
@@ -50,6 +53,22 @@ void fragment() {
 	float far_air = min(dist, 3300.) * horizon * mix(.000164, .00045, weather);
 	vec3 mist = mix(vec3(.46,.54,.59), vec3(.87,.70,.49), sun);
 	mist = mix(mist, vec3(.285,.35,.407), .8 * weather);
-	ALBEDO = mist;
-	ALPHA = (1. - exp(-thickness - far_air)) * smoothstep(12., 68., dist);
+	float fog = (1. - exp(-thickness - far_air)) * smoothstep(12., 68., dist);
+	// La profundidad del cuadro limita las nubes en cada píxel. El avión
+	// cercano queda delante y las nubes lejanas se funden con la bruma.
+	vec2 step_uv = .5 / vec2(textureSize(clouds,0));
+	vec4 cloud = .25*(textureLod(clouds,SCREEN_UV-step_uv,0.)+textureLod(clouds,SCREEN_UV+step_uv,0.)
+		+ textureLod(clouds,SCREEN_UV+vec2(-step_uv.x,step_uv.y),0.)
+		+ textureLod(clouds,SCREEN_UV+vec2(step_uv.x,-step_uv.y),0.));
+	vec3 lighting = cloud.rgb / max(cloud.a,.004);
+	float cloud_m = lighting.z * lighting.z * cloud_range_m;
+	float visibility = smoothstep(.35*cloud_m,1.08*cloud_m+1.,dist*meters);
+	float alpha = cloud.a * visibility * smoothstep(15.,72.,dist*meters);
+	vec3 bank = mix(vec3(.053,.07,.102),vec3(.37,.41,.46),lighting.x);
+	bank += vec3(1.,.63,.29)*lighting.y*lighting.y*(.51+.52*sun);
+	bank *= 1. + vec3(.39,.14,-.11)*sun;
+	bank *= 1. - .39*weather;
+	bank = mix(bank,mist,.63*smoothstep(800.,5000.,cloud_m));
+	ALPHA = fog + (1.-fog)*alpha;
+	ALBEDO = (mist*fog + bank*((1.-fog)*alpha)) / max(ALPHA,.0001);
 }

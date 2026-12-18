@@ -4,6 +4,8 @@ render_mode unshaded, cull_disabled, fog_disabled;
 
 uniform sampler2D waves : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ripples : repeat_enable, filter_linear_mipmap;
+uniform sampler3D cloud_field : filter_linear, repeat_enable;
+uniform vec3 cloud_shadow; // desplazamiento UV y escala por metro
 uniform vec4 trains[9]; // kx, kz, amplitud en metros, fase al instante actual
 uniform float meters = 4.;
 uniform float seconds;
@@ -107,6 +109,9 @@ void fragment() {
 	foam = max(foam,(1.-smoothstep(.0,1.9,rail))*smoothstep(0.,12.,-wake.y)
 		* (1.-smoothstep(22.,90.,-wake.y)) * (.35 + .66*spray));
 	sea = mix(sea,vec3(.68,.79,.8) * (.8+.29*spray),foam);
+	vec2 cloud_uv = world.xz * (meters*cloud_shadow.z) + cloud_shadow.xy;
+	float light = textureLod(cloud_field,vec3(cloud_uv,.5/24.),0.).b;
+	sea *= mix(vec3(.62,.71,.79),vec3(1.),light);
 
 	vec2 q = world.xz - aircraft_position.xz;
 	vec2 shadow = vec2(dot(q,aircraft_forward),dot(q,vec2(-aircraft_forward.y,aircraft_forward.x)));

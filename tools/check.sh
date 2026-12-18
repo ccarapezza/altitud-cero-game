@@ -11,7 +11,7 @@
 #   8. campaña            (portada, radio, decisiones en vuelo, regreso, accidente y reinicio)
 #   9. respuesta del A-4B (inercia, trayectoria, carga, viraje, alabeo y cámara)
 #  10. numeral            (formación, maniobras, cobertura, evasión y materiales)
-#  11. mar                (niveles de detalle, oleaje, pasada libre, spray y audio)
+#  11. Atlántico Sur      (niveles de detalle, nubes, oleaje, pasada libre, spray y audio)
 #
 # Binario de Godot: variable GODOT, o `godot` en el PATH.   Opción: --no-rescan (saltea el rescan de clases).
 set -u
@@ -132,7 +132,7 @@ sea_log="$(godot --fixed-fps 60 --quit-after 6500 res://tests/SeaSmoke.tscn)"
 sea_status=$?
 echo "$sea_log" | sed 's/^/   /'
 if [ "$sea_status" -ne 0 ] || ! grep -q 'SeaSmoke: 0 fallo(s)' <<< "$sea_log" || grep -q 'ERROR:' <<< "$sea_log"; then
-	bad "falló el oleaje o la pasada rasante"
+	bad "fallaron el entorno del Atlántico Sur o la pasada rasante"
 fi
 
 printf '\n'
