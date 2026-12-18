@@ -92,6 +92,12 @@ var cam_name := "—"
 
 # Campaña. Las lecturas siguen en unidades de simulación hasta llegar al instrumento.
 var sortie_leg := 0
+var lesson: FlightLesson
+var lesson_progress := 0.
+var banked := false
+var sight := 0.
+var observing := false
+var can_look := false
 var can_identify := false
 var observe_ft := 0
 var home_ft := 0

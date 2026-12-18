@@ -38,16 +38,19 @@ func _capture() -> void:
 	run.director.set_physics_process(false)
 	run.director.distance_m = run.director.definition.vessel_at
 	run.director.transmission.emit(&"llamada")
-	await get_tree().process_frame
+	for i in 12:
+		await get_tree().process_frame
 	await _shot("entry")
 	run.player.reset_state(Vector3(run.merchant.position.x-235,19,0),Basis(Vector3.RIGHT,.17),45,.5,.63)
 	run.wingman.deploy()
 	run.director.leg = Sortie.Leg.WAIT
 	run.director.distance_m = 940
 	run.director.transmission.emit(&"repetir")
-	await get_tree().process_frame
+	for i in 12:
+		await get_tree().process_frame
 	await _shot("fly")
 	run.director.leg = Sortie.Leg.IDENTIFY
+	run.director.sight = 1.
 	await _shot("report")
 	run.camera.set_mode(FlightCamera.Mode.COCKPIT)
 	await _shot("cockpit")
@@ -58,7 +61,7 @@ func _capture() -> void:
 	game.choose(&"back")
 	game.choose(&"resume")
 	run.director.respond(true)
-	run.director.elapsed = 70.0
+	run.director.elapsed = 146.0
 	run.director._finish(&"completa")
 	await get_tree().process_frame
 	await _shot("result")

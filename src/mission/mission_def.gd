@@ -13,7 +13,10 @@ extends Resource
 @export var loadout: StringName
 @export var configuration: String
 @export var vessel: PackedScene
-@export var dialogue: Script
+@export var dialogue: DialogueBank
+@export var briefing: FilmSequence
+@export var passage: FilmSequence
+@export var lessons: Array[FlightLesson] = []
 @export_multiline var record: String
 @export_multiline var testimony: String
 @export var source: String
@@ -28,3 +31,11 @@ extends Resource
 @export var return_height := 180.0
 @export var home_leg := Vector2(4740, 1350)
 @export var wait_seconds := 5.0
+@export var timeout_s := 155.
+@export var fuel_multiplier := 1.
+@export var observe_seconds := 0.
+@export var observe_distance_m := 2900.
+@export_range(1.,90.,1.) var observe_angle_deg := 32.
+@export var contact_lead_m := 0.
+@export var passage_at := 0.
+@export_range(.1,10.,.1) var passage_stable_s := 1.

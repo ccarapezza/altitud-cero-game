@@ -159,10 +159,12 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 			_label("PARTE DE VUELO    /    "+mission.date,174,25,AMBER,MONO)
 			_label(mission.title.to_upper(),199,117,PAPER,HEAD)
 			_label((mission.station+"   ·   "+mission.unit).to_upper(),373,25,ICE,MONO)
-			_label(mission.brief,438,32,PAPER,TEXT,794)
-			_label((mission.airframe.designation.get_slice(" ",0)+"    /    "+mission.configuration).to_upper(),689,23,ICE,MONO)
-			_button(&"launch","Iniciar vuelo",759)
-			_button(&"help","Ver controles",830)
+			_label(mission.brief,423,29,PAPER,TEXT,820)
+			_label((mission.airframe.designation.get_slice(" ",0)+"    /    "+mission.configuration).to_upper(),635,23,ICE,MONO)
+			if mission.briefing and mission.briefing.playable():
+				_button(&"plan","Ver el plan y volar",684)
+			_button(&"launch","Ir directo al vuelo",758)
+			_button(&"help","Ver controles",831)
 			_button(&"back","Volver",901,576,54)
 		&"practice":
 			_label("ENTRENAMIENTO    /    VUELO LIBRE",174,25,AMBER,MONO)
@@ -196,12 +198,12 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 			var pitch := "Subir / bajar" if settings.invert else "Bajar / subir"
 			var rows := [
 				[pitch,"W / S","Stick ↑ / ↓"],["Inclinar","A / D","Stick ← / →"],
-				["Más / menos gas","E / Q","RT / LT"],["Responder","1 / 2","A / B"],
+				["Más / menos gas","E / Q","RT / LT"],["Observar al esperar","Espacio","X"],["Responder","1 / 2","A / B"],
 				["Cambiar vista","C","Y"],["Ayuda","H","Back"],["Pausa","Esc","Start"]]
 			for i in rows.size():
-				_label(rows[i][0],319+i*53,28,PAPER,TEXT,350)
-				_label(rows[i][1],319+i*53,26,AMBER,MONO,188,366)
-				_label(rows[i][2],319+i*53,26,ICE,MONO,258,575)
+				_label(rows[i][0],296+i*49,28,PAPER,TEXT,350)
+				_label(rows[i][1],296+i*49,26,AMBER,MONO,188,366)
+				_label(rows[i][2],296+i*49,26,ICE,MONO,258,575)
 			var tip := "Para virar, incliná un instante y tirá de la palanca. "
 			tip += "Para nivelar, soltá ambos mandos." if settings.assist else "En manual, enderezá las alas con un toque opuesto."
 			_label(tip,712,26,ICE,TEXT,808)
@@ -222,6 +224,12 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 					if result.report == &"mercante":
 						story = "Informaste que era un mercante. La sección está de regreso."
 			_label(story,405,32,PAPER,TEXT,764)
+			if not mission.lessons.is_empty() and result.has("training"):
+				var done: Array = result.training
+				var practice := "PRÁCTICA   %d/%d" % [done.size(),mission.lessons.size()]
+				if not done.is_empty():
+					practice += "     "+ "  ·  ".join(done).to_upper()
+				_label(practice,555,23,AMBER,MONO,836)
 			var sec := int(result.seconds)
 			_label("%02d:%02d   /   RESERVA  %d %%" % [sec/60,sec%60,roundi(result.reserve)],608,27,ICE,MONO)
 			_button(&"retry","Reintentar",716)

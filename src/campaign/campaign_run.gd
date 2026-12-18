@@ -23,9 +23,12 @@ func _ready() -> void:
 	environment.showcase.hide()
 	environment.coast.show()
 	player.tuning = frame.flight
+	if definition.fuel_multiplier != 1.:
+		player.tuning = frame.flight.duplicate() as JetTuning
+		player.tuning.fuel_burn *= definition.fuel_multiplier
 	player.water = environment.water
 	player.exterior = frame.exterior
-	controls.tuning = frame.flight
+	controls.tuning = player.tuning
 	player.controller = controls
 	player.add_child(controls)
 	player.add_to_group(&"player")
@@ -33,7 +36,7 @@ func _ready() -> void:
 	player.reset_state(Vector3.UP*definition.start_height*_meter,Basis.IDENTITY,
 			frame.flight.speed_start,frame.flight.throttle_cruise,frame.flight.fuel_start)
 	camera.aircraft = player
-	camera.tuning = frame.flight
+	camera.tuning = player.tuning
 	camera.close_chase = true
 	camera.far = 5200
 	add_child(camera)
@@ -56,7 +59,7 @@ func _ready() -> void:
 	hud.camera = camera
 	hud.sortie = director
 	add_child(hud)
-	radio.definition = definition
+	radio.bank = definition.dialogue
 	hud.add_child(radio)
 	radio.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(sound)
@@ -67,21 +70,21 @@ func apply_settings(settings: Dictionary) -> void:
 	controls.inverted = settings.invert
 	hud.state.inverted = settings.invert
 	hud.state.large_panel = settings.large
-	radio.subtitles = settings.subtitles
-	radio.portraits = settings.faces
-	radio.reduced = settings.reduced
+	radio.configure(settings)
 	camera.reduce_motion = settings.reduced
 	if player.jet_exterior:
 		player.jet_exterior.reduce_motion = settings.reduced
 	if wingman.jet_exterior:
 		wingman.jet_exterior.reduce_motion = settings.reduced
-	radio.voice.volume_db = -1 if settings.voice else -80
 
 func _process(delta: float) -> void:
 	# Al volver de una pausa o con audio muy atrasado, la pregunta tiene prioridad.
-	if director.leg in [Sortie.Leg.CHOICE, Sortie.Leg.IDENTIFY]:
+	if director.leg in [Sortie.Leg.CHOICE, Sortie.Leg.IDENTIFY] and not radio.key.is_empty():
 		radio.clear()
+	if director.leg == Sortie.Leg.RETURN and wingman.state == Wingman.State.FORMATION and wingman.position.distance_to(player.position) < 70.*_meter:
+		director.on_station()
 	var pose := player.view_transform()
+	camera.observation_target = merchant if controls.observing and director.can_look() else null
 	# El chubasco oscurece la cubierta al llegar. La espera da tiempo a que pase.
 	var front_m := pose.origin.x / _meter - definition.report_at
 	var weather := smoothstep(-2700.,-200.,front_m)

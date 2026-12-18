@@ -10,6 +10,7 @@ var settings: Dictionary
 var south := SouthAtlantic.new()
 var menu := CampaignMenu.new()
 var run: CampaignRun
+var film: MissionFilm
 var mission: MissionDef
 var music := AudioStreamPlayer.new()
 var click := AudioStreamPlayer.new()
@@ -51,7 +52,7 @@ func _ready() -> void:
 	_page(&"home")
 
 func select_mission(index: int) -> void:
-	if run or index < 0 or index >= missions.size():
+	if run or film or index < 0 or index >= missions.size():
 		return
 	var candidate := missions[index]
 	if not candidate.airframe.loadouts.has(candidate.loadout):
@@ -78,7 +79,9 @@ func _save() -> void:
 
 func _process(delta: float) -> void:
 	var target := -10.0
-	if menu.visible:
+	if film:
+		target = -27.
+	elif menu.visible:
 		if menu.page == &"archive":
 			target = -65
 		elif run:
@@ -110,6 +113,8 @@ func choose(action: StringName) -> void:
 		_page(&"settings",action)
 		return
 	match action:
+		&"plan":
+			_play_film(mission.briefing)
 		&"launch", &"retry":
 			_start()
 		&"back":
@@ -159,6 +164,44 @@ func _back() -> void:
 	else:
 		_home()
 
+func _play_film(sequence: FilmSequence) -> void:
+	if film:
+		return
+	if not sequence or not sequence.playable():
+		if not run:
+			_start()
+		return
+	if run:
+		run.process_mode = PROCESS_MODE_DISABLED
+		run.sound.pause_streams(true)
+		run.radio.clear()
+		run.hud.hide()
+		run.hide()
+	menu.hide()
+	film = MissionFilm.new()
+	add_child(film)
+	film.finished.connect(_finish_film)
+	film.begin(sequence,mission,south,settings,menu.use_pad)
+
+func _finish_film(cancel := false) -> void:
+	if not film:
+		return
+	film.stop()
+	remove_child(film)
+	film.queue_free()
+	film = null
+	south.show()
+	if run:
+		run.camera.make_current()
+		run.show()
+		south.track(run.player,0.)
+		_resume()
+	elif cancel:
+		south.cover()
+		_page(&"brief")
+	else:
+		_start()
+
 func _start() -> void:
 	_dispose()
 	menu.hide()
@@ -168,6 +211,7 @@ func _start() -> void:
 	run.definition = mission
 	run.environment = south
 	run.finished.connect(_end)
+	run.director.passage_requested.connect(_play_film.bind(mission.passage))
 	add_child(run)
 	run.apply_settings(settings)
 	run.hud.state.use_pad = menu.use_pad
@@ -208,14 +252,33 @@ func _close() -> void:
 	_page(&"result")
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and run and not menu.visible:
-		_pause()
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if film:
+			film.set_paused(true)
+		elif run and not menu.visible:
+			_pause()
 
 func _joy_changed(_device: int, connected: bool) -> void:
-	if not connected and menu.use_pad and run and not menu.visible:
-		_pause()
+	if not connected and menu.use_pad:
+		if film:
+			film.set_paused(true)
+		elif run and not menu.visible:
+			_pause()
 
 func _input(event: InputEvent) -> void:
+	if film:
+		if event.is_pressed() and not event.is_echo():
+			var pad_button := event as InputEventJoypadButton
+			if (event is InputEventKey and event.keycode==KEY_TAB) or (pad_button and pad_button.button_index==JOY_BUTTON_X):
+				film.toggle_portraits()
+			elif (pad_button and pad_button.button_index == JOY_BUTTON_Y) or (event is InputEventKey and event.keycode == KEY_SPACE):
+				film.set_paused(not film.paused)
+			elif event.is_action_pressed(&"ui_cancel") or (pad_button and pad_button.button_index == JOY_BUTTON_B):
+				_finish_film(true)
+			elif event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"restart_mission"):
+				_finish_film()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventJoypadMotion and absf(event.axis_value) > .38 and run and not menu.visible:
 		menu.use_pad = true
 		run.hud.state.use_pad = true
@@ -241,7 +304,10 @@ func _input(event: InputEvent) -> void:
 			return
 		_back()
 	elif run:
-		if (pad and key==JOY_BUTTON_START) or (not pad and cancel):
+		if south.impact:
+			if cancel or event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"restart_mission"):
+				south.finish_impact()
+		elif (pad and key==JOY_BUTTON_START) or (not pad and cancel):
 			_pause()
 		elif event.is_action_pressed(&"toggle_help"):
 			_pause(true)

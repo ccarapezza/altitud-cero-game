@@ -213,6 +213,12 @@ func _sample() -> void:
 	s.in_cockpit = camera.is_cockpit() if camera else false
 	if sortie:
 		s.sortie_leg = sortie.leg
+		s.lesson = sortie.lesson
+		s.lesson_progress = sortie.lesson_progress
+		s.banked = sortie.banked
+		s.sight = sortie.sight
+		s.observing = camera.observation_target != null
+		s.can_look = sortie.can_look()
 		s.can_identify = sortie.can_identify()
 		s.mission_time_s = sortie.elapsed
 		s.target_dist_m = sortie.distance_m

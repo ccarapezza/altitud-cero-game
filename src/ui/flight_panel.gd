@@ -137,6 +137,32 @@ func _guidance(feet: float) -> void:
 			if state.assisted and state.vertical_mps > 55.0:
 				hint = "Soltá para nivelar"
 	var course := "EN RUMBO"
+	var lesson := state.lesson
+	if lesson:
+		match lesson.task:
+			FlightLesson.Task.BANK_AND_LEVEL:
+				title = lesson.title.to_upper()
+				hint = ("Stick lateral" if state.use_pad else "Toque de A o D")+"   /   %d°" % lesson.minimum
+				if state.banked:
+					hint = "Soltá y nivelá las alas" if state.assisted else "Toque opuesto y nivelá"
+			FlightLesson.Task.THROTTLE:
+				title = lesson.title.to_upper()
+				var buttons := "RT / LT" if state.use_pad else "E / Q"
+				hint = "%s   Gas entre %d y %d %%" % [buttons,lesson.minimum,lesson.maximum]
+			FlightLesson.Task.LOW_PASS:
+				if not state.release_pitch and absf(state.vertical_mps) < 4.:
+					if state.alt_m < lesson.minimum:
+						hint = "%s   Subí a %d pies" % [pull,ceili(lesson.minimum/.3048)]
+					elif state.alt_m <= lesson.maximum:
+						title = lesson.title.to_upper()
+						hint = "Sostené la altura  %d s" % ceili(lesson.hold_s)
+					else:
+						hint = "%s   Bajá de %d pies" % [push,floori(lesson.maximum/.3048)]
+		if state.lesson_progress >= 1. and not state.release_pitch:
+			hint = "Bien. Mantené el rumbo"
+	if state.can_look and below and not state.release_pitch:
+		title = "CONTACTO"
+		hint = "Buscá las grúas del buque" if state.observing else "Mantené %s para mirar" % ("X" if state.use_pad else "Espacio")
 	var power := "GAS  %d %%" % state.throttle_pct
 	if not state.assisted:
 		power = "%+d m/s  GAS %d %%" % [roundi(state.vertical_mps), state.throttle_pct]
@@ -156,6 +182,9 @@ func _guidance(feet: float) -> void:
 		hint = "Soltá para nivelar" if state.assisted else "Nivelá las alas"
 	draw_rect(Rect2(left,48,493,142),DARK)
 	draw_rect(Rect2(left,48,5,142),AMBER)
+	if lesson:
+		draw_rect(Rect2(left,185,493,5),Color("#455565"))
+		draw_rect(Rect2(left,185,493*state.lesson_progress,5),AMBER)
 	draw_string(NUM,Vector2(left+28,84),title,HORIZONTAL_ALIGNMENT_LEFT,-1,22,AMBER)
 	draw_string(NUM,Vector2(left+244,84),"%.1f KM" % (state.target_dist_m/1000),HORIZONTAL_ALIGNMENT_RIGHT,220,23,WHITE)
 	draw_string(FACE,Vector2(left+28,129),hint,HORIZONTAL_ALIGNMENT_LEFT,-1,30,WHITE)
@@ -167,6 +196,9 @@ func _guidance(feet: float) -> void:
 		var k := Vector2(size.x*.5,86)
 		draw_rect(Rect2(k-Vector2(344,38),Vector2(688,126)),DARK)
 		var call := "Informá lo que ves" if leg == Sortie.Leg.CHOICE else "Se distingue el mercante" if available else "Acercate y mantené la altura indicada"
+		if state.sight > 0. and not available:
+			call = "Mantené el buque a la vista"
+			draw_rect(Rect2(k+Vector2(-344,84),Vector2(688*state.sight,4)),AMBER)
 		draw_string(FACE,k-Vector2(338,-5),call,HORIZONTAL_ALIGNMENT_CENTER,676,29,WHITE)
 		draw_string(FACE,k+Vector2(-310,60),("A" if state.use_pad else "1")+"    Sin confirmar",HORIZONTAL_ALIGNMENT_LEFT,-1,30,AMBER)
 		draw_string(FACE,k+Vector2(35,60),("B" if state.use_pad else "2")+"    "+opt,HORIZONTAL_ALIGNMENT_LEFT,-1,30,AMBER if available else Color("#adb3b9"))

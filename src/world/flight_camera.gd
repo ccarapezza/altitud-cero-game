@@ -17,6 +17,9 @@ var aircraft: Aircraft
 var tuning: FlightTuning
 var close_chase := false
 var reduce_motion := false
+var observation_target: Node3D
+var _normal_fov := 0.
+var _observing_time := 0.
 var _mode := Mode.CHASE
 var _cam_up := Vector3.UP               ## up persistente (transporte paralelo)
 var _trail := Vector3.ZERO
@@ -121,6 +124,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if aircraft == null:
 		return
+	if _normal_fov > 0.:
+		fov = _normal_fov
+		_normal_fov = 0.
 	var view := aircraft.view_transform()   # pose interpolada entre ticks (no la del último tick)
 	match _mode:
 		Mode.CHASE:
@@ -129,8 +135,20 @@ func _process(delta: float) -> void:
 			_cockpit(view, delta)
 		_:
 			_tactical(view, delta)
+	if observation_target:
+		# Mantener la cámara habitual actualizada detrás de la vista de observación.
+		_observing_time += delta
+		_normal_fov = fov
+		global_position = view.origin + view.basis*Vector3(6.2,1.25,0.)/tuning.meters_per_unit
+		var point := observation_target.global_position + Vector3.UP*12./tuning.meters_per_unit
+		var range_m := global_position.distance_to(point)*tuning.meters_per_unit
+		var lens := clampf(rad_to_deg(2.*atan(94./maxf(1.,range_m))),5.,32.)
+		fov = lerpf(30.,lens,1. if reduce_motion else smoothstep(0.,.22,_observing_time))
+		look_at(point)
+	else:
+		_observing_time = 0.
 	if _spray:
-		_spray.visible = not reduce_motion and _mode != Mode.TACTICAL
+		_spray.visible = not reduce_motion and _mode != Mode.TACTICAL and not observation_target
 		if _spray.visible:
 			_air.set_shader_parameter(&"velocity", aircraft.velocity)
 			_air.set_shader_parameter(&"intensity", _speed_effect() * (.43 if is_cockpit() else .66))

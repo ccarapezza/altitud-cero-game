@@ -57,9 +57,15 @@ func _test() -> void:
 	check(game.menu.page==&"brief","Enter abre el parte")
 	pad(JOY_BUTTON_A)
 	await get_tree().process_frame
-	if not game.run:
-		check(false,"despegue con mando")
-		game.choose(&"launch")
+	check(game.film != null and game.run==null and not game.south.visible, "plan en el hangar antes de tomar los mandos")
+	key(KEY_ESCAPE)
+	await get_tree().process_frame
+	check(game.menu.visible and game.menu.page==&"brief" and not game.film and game.south.visible, "cancelar vuelve al parte")
+	pad(JOY_BUTTON_A)
+	await get_tree().process_frame
+	pad(JOY_BUTTON_START)
+	await get_tree().process_frame
+	check(game.run != null and not game.film and game.run.camera.current, "omitir el plan con Start")
 	var r := game.run
 	check(r.player.exterior == game.mission.airframe.exterior and r.player.bombs_remaining()==0,"modelo y configuración de observación")
 	key(KEY_C)
@@ -116,6 +122,16 @@ func _test() -> void:
 	await get_tree().process_frame
 	check(game.menu.page==&"archive" and game.menu.memory_index==0,"volver al archivo sin acumular páginas")
 	game.choose(&"back")
+	game.choose(&"retry")
+	game.run.player.reset_state(Vector3.DOWN,Basis.IDENTITY,45.,.5,.7)
+	for frame in 3:
+		await get_tree().process_frame
+	check(game.south.impact != null and not game.menu.visible,"nuevo choque al reintentar la campaña")
+	pad(JOY_BUTTON_START)
+	for frame in 3:
+		await get_tree().process_frame
+	check(game.run == null and game.menu.page==&"result" and game.result.get("outcome")==&"estrellado"
+		and not game.south.impact and game.south.cover_camera.current, "Start omite el choque y presenta el parte")
 	game.choose(&"retry")
 	game._pause()
 	game.choose(&"abandon")
@@ -183,6 +199,17 @@ func _practice(plane: Aircraft, director: MissionDirector) -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	check(plane.jet.roll_rate==0.0 and absf(plane.jet.alpha_rate)<.001 and plane.jet.elevator==0.0,"reinicio limpia la inercia de los mandos")
+	plane.reset_state(Vector3.DOWN,Basis.IDENTITY,45.,.5,.7)
+	for frame in 4:
+		await get_tree().process_frame
+	check(plane.water_impact and not director.can_process() and not director.combat.can_process(),
+		"el polígono detiene la misión y el combate durante el impacto")
+	key(KEY_ENTER)
+	for frame in 4:
+		await get_tree().process_frame
+	check(not plane.water_impact and plane.visible and director.can_process() and director.combat.can_process()
+		and director.notice()==&"estrellado" and plane.altitude_m()>300. and plane.bombs_remaining()>0,
+		"omitir el impacto rearma el avión y reinicia el polígono una sola vez")
 
 func _fly(plan: StringName) -> void:
 	if not game.run:
@@ -203,7 +230,10 @@ func _fly(plan: StringName) -> void:
 	var covered := false
 	var station := Wingman.State.FORMATION
 	var gap := INF
-	for i in range(20000):
+	var practice: bool = game.settings.assist and plan==&"mercante"
+	var montage := false
+	var observed := false
+	for i in range(29000):
 		if not is_instance_valid(d) or d.leg==Sortie.Leg.DONE:
 			break
 		station = r.wingman.state
@@ -215,7 +245,23 @@ func _fly(plan: StringName) -> void:
 			print("  %.1fs leg%d pos %.0f %.0f h %.0f vy %.1f bank %.1f turn %.1f dist %.0f %s %.1f m" % [d.elapsed,d.leg,p.position.x*4,p.position.z*4,p.altitude_m(),p.velocity.y*4,p.bank_deg(),d.deviation_deg,d.distance_m,Wingman.State.keys()[station],gap])
 			previous_leg = d.leg
 			next_print = d.elapsed+2
-		if plan==&"fuera":
+		if game.film and not montage:
+			montage = true
+			var before := r.player.transform
+			var time := d.elapsed
+			var fuel := r.player.fuel
+			for j in 6:
+				await get_tree().process_frame
+			check(r.player.transform==before and d.elapsed==time and r.player.fuel==fuel and not r.hud.visible,
+					"la elipsis detiene los mandos, la reserva y el reloj")
+			if practice:
+				key(KEY_ENTER)
+				check(game.film == null and r.camera.current and r.hud.visible, "omitir el cruce recupera el vuelo")
+		if practice and d.leg==Sortie.Leg.INBOUND:
+			_hold(&"roll_left", d.elapsed>9.0 and d.elapsed<9.11)
+			_hold(&"throttle_up", d.elapsed>22. and d.elapsed<22.2)
+			_hold(&"throttle_down", d.elapsed>28. and d.elapsed<28.2)
+		elif plan==&"fuera":
 			_hold(&"roll_right", d.elapsed < .40)
 			_hold(&"pitch_down", d.elapsed >= .40 and d.elapsed < 2.5)
 		elif plan==&"accidente":
@@ -238,9 +284,13 @@ func _fly(plan: StringName) -> void:
 		elif d.leg==Sortie.Leg.CHOICE and not plan.is_empty() and not responded:
 			key(KEY_1 if plan==&"duda" else KEY_2)
 			responded = true
+		elif d.leg==Sortie.Leg.WAIT and plan==&"mercante":
+			_hold(&"observe_contact",true)
 		elif d.can_identify() and plan==&"mercante":
+			observed = r.camera.observation_target == r.merchant and r.camera.fov<12.
 			pad(JOY_BUTTON_B)
 		elif d.leg==Sortie.Leg.RETURN:
+			_hold(&"observe_contact",false)
 			if return_start < 0.0:
 				return_start = d.elapsed + .30
 			var t := d.elapsed - return_start
@@ -253,8 +303,20 @@ func _fly(plan: StringName) -> void:
 				_hold(&"pitch_down", t >= .30 and t < .86)
 				_hold(&"roll_left", t >= .86 and t < 1.16)
 		await get_tree().physics_frame
-	for action in ["pitch_up","pitch_down","roll_right","roll_left"]:
+	for action in ["pitch_up","pitch_down","roll_right","roll_left","throttle_up","throttle_down","observe_contact"]:
 		Input.action_release(action)
+	if plan==&"accidente":
+		var point := r.player.position
+		check(game.south.impact != null and r.player.water_impact and not r.hud.visible and not game.menu.visible,
+			"el impacto interrumpe el vuelo antes de mostrar el resultado")
+		for i in 120:
+			if not game.south.impact:
+				break
+			if i==15:
+				check(game.south.impact.camera.current and r.player.position==point and game.result.is_empty(),
+					"la cámara del impacto conserva el lugar del accidente")
+			await get_tree().process_frame
+		check(game.south.impact == null,"la toma del accidente termina sola")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	completion = game.result
@@ -266,13 +328,19 @@ func _fly(plan: StringName) -> void:
 	var expected: StringName = {&"":&"incompleta",&"accidente":&"estrellado",&"fuera":&"rumbo"}.get(plan,&"completa")
 	check(completion.outcome==expected and (expected!=&"completa" or completion.report==plan),"desenlace esperado · "+str(expected))
 	if expected == &"completa":
+		if practice:
+			check(completion.training==["Alabeo","Motor","Rasante"] and montage,
+				"las tres prácticas se completan con entradas de vuelo y hay un tramo abreviado")
+		if plan==&"mercante":
+			check(observed, "la mirada ampliada sigue el mercante durante la identificación")
+		check(completion.seconds>118. and completion.reserve>15., "recorrido ampliado con margen de combustible")
 		check(covered, "el escolta cubre el reconocimiento desde arriba")
 		check(station == Wingman.State.FORMATION and gap < 70.0, "regreso en formación a %.1f m" % gap)
-		var sequence: Array[StringName] = [&"llamada",&"respuesta",&"informe"]
+		var sequence: Array[StringName] = [&"llamada",&"motor",&"descenso",&"contacto",&"informe"]
 		if plan==&"mercante":
-			sequence.append_array([&"repetir",&"confirmar"])
-		sequence.append_array([plan,&"recibido"])
-		check(calls==sequence,"orden de todas las intervenciones de radio")
+			sequence.append(&"repetir")
+		sequence.append_array([plan,&"recibido",&"reunion"])
+		check(calls==sequence,"orden de los bloques de radio")
 
 func _hold(action: StringName, active: bool) -> void:
 	if active and not Input.is_action_pressed(action):

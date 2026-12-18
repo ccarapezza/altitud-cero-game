@@ -8,7 +8,7 @@
 #   5. herramientas       (autoloads Tuning y Debug)
 #   6. combate            (prueba de humo: detección → AA, lock → Exocet, cañón, bomba)
 #   7. misión             (prueba de humo: actos, guía en pantalla, reinicio, misión cumplida)
-#   8. campaña            (portada, radio, decisiones en vuelo, regreso, accidente y reinicio)
+#   8. campaña            (portada, plan, radio, retratos, tutorial, decisiones, regreso y reinicio)
 #   9. respuesta del A-4B (inercia, trayectoria, carga, viraje, alabeo y cámara)
 #  10. numeral            (formación, maniobras, cobertura, evasión y materiales)
 #  11. Atlántico Sur      (niveles de detalle, nubes, oleaje, pasada libre, spray y audio)
@@ -104,7 +104,13 @@ godot --fixed-fps 120 res://tests/MissionSmoke.tscn | sed 's/^/   /'
 [ "${PIPESTATUS[0]}" -ne 0 ] && bad "la estructura de misión se rompió"
 
 section "8. Campaña · Trueno"
-campaign_log="$(godot --fixed-fps 30 --quit-after 18000 res://tests/CampaignSmoke.tscn)"
+film_log="$(godot --fixed-fps 30 --quit-after 18000 res://tests/FilmSmoke.tscn)"
+film_status=$?
+echo "$film_log" | sed 's/^/   /'
+if [ "$film_status" -ne 0 ] || ! grep -q 'FilmSmoke: 0 fallo(s)' <<< "$film_log" || grep -q 'ERROR:' <<< "$film_log"; then
+	bad "fallaron las secuencias o el canal de diálogo"
+fi
+campaign_log="$(godot --fixed-fps 30 --quit-after 26000 res://tests/CampaignSmoke.tscn)"
 campaign_status=$?
 echo "$campaign_log" | sed 's/^/   /'
 if [ "$campaign_status" -ne 0 ] || ! grep -q 'CampaignSmoke: 0 fallo(s)' <<< "$campaign_log" || grep -q 'ERROR:' <<< "$campaign_log"; then
