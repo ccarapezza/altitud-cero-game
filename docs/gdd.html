@@ -135,7 +135,7 @@
   <p>Con <strong>Mandos asistidos</strong>, soltá cuando la guía pida nivelar. En <strong>manual</strong>, un toque de alabeo deja el avión inclinado. Compensá la altura tirando suavemente y enderezá las alas con un toque opuesto. La velocidad vertical junto al gas indica si seguís bajando.</p>
   <p>La cámara sigue la trayectoria incluso al pasar por la vertical. El campo visual, el viento, las crestas del mar y el rocío ayudan a percibir la velocidad. La respuesta y la tolerancia a la carga se ajustaron para un juego de acción. Los valores del perfil son aproximaciones de juego.</p>
   <p>Cuando Torre pregunte, 1 comunica la duda y 2 pide tiempo. Después de esperar, la opción 2 permite informar «Mercante» si el avión está a la altura, distancia y rumbo necesarios. Para regresar, recuperá altura y seguí la guía hasta la reunión.</p>
-  <p>Con el mando asistido a medio gas, la prueba automatizada volvió en 73,6 s con 48,5 % de reserva al comunicar la duda. Esperar y reconocer el buque tomó 78,7 s y dejó un 44,9 %. Los tiempos de diseño de abajo orientan la puesta en escena. El recorrido real depende de cómo volás.</p>
+  <p>El <a href="#formosa">ELMA Formosa</a> se reconoce por las grúas y el puente a popa. La orden es observar sin abrir fuego. Consultá los <a href="#m1">tiempos de la salida actual</a> y las condiciones para regresar con un informe.</p>
   <p><a href="campana.md">Guía de implementación y modelos editables</a> · <a href="../README.md">Mandos de juego y pruebas</a></p>
 </section>
 
@@ -153,7 +153,7 @@
   </table>
   <h3>Qué está probado</h3>
   <p>Auditoría del árbol de trabajo basado en <code>e4ade32</code>, <strong>incluidos los cambios locales de misión</strong>. La etiqueta <code>prototipo-v0</code> es anterior. Para repetir la prueba hace falta incluir el director actualizado, sus datos, widgets y pruebas locales. Revisar y versionar ese conjunto antes de crear un punto de restauración de producción.</p>
-  <p>Los once bloques de <code>tools/check.sh</code> cubren el laboratorio y las escenas jugables por separado. Se conservan las nueve trazas del POC. La prueba del A-4B mide el viraje, la cámara, las correcciones de palanca y la recuperación de pérdida. En campaña se comprueban el diálogo, las cámaras, las pausas y los retratos. La prueba de vuelo cubre cinco resultados de Trueno y completa el reconocimiento con y sin asistencia. La del escolta verifica separación, cobertura, reunión y materiales importados. La del mar recorre la pasada libre y comprueba el oleaje, el spray y el audio. Queda pendiente probarlo con personas, medir GPU y verificar una exportación.</p>
+  <p>Los once bloques de <code>tools/check.sh</code> cubren el laboratorio y las escenas jugables por separado. Se conservan las nueve trazas del POC. La prueba del A-4B mide el viraje, la cámara, las correcciones de palanca y la recuperación de pérdida. En campaña se comprueban el diálogo, las cámaras, las pausas y los retratos. La prueba de campaña completa el reconocimiento con y sin asistencia. <code>FormosaSmoke</code> comprueba el daño, el hundimiento, el fallo por fuego amigo y el reintento. La del escolta verifica separación, cobertura, reunión y materiales importados. La del mar recorre la pasada libre y comprueba el oleaje, el spray y el audio. Queda pendiente probarlo con personas, medir GPU y verificar una exportación.</p>
   <p>Hay dos excepciones conocidas a las reglas de capas. Un sistema todavía consulta la entrada directamente y el director mueve la cámara. Resolverlas al tocar esos límites. La <a href="arquitectura.html#plan">arquitectura v0.2</a> ya proponía migrar por fases. Esta revisión adelanta el flujo mínimo de la fase E y la prueba de estilo. Con sus resultados se decidirá qué partes de C y D hacen falta para producir más contenido.</p>
 </section>
 
@@ -217,8 +217,36 @@
   <div class="callout"><h4>Unos tres minutos con el plan y el cruce</h4>
     <p>En pruebas automáticas, los vuelos con informe duraron entre 2 min 16 s y 2 min 26 s a los mandos. El que completó las tres prácticas y reconoció el mercante volvió con un 39,7 % de reserva. La salida usa un consumo ajustado al recorrido. El aterrizaje y el reabastecimiento quedan fuera del tramo jugable.</p>
   </div>
+  <h3 id="formosa">ELMA Formosa en Godot</h3>
+  <p>El carguero de Trueno mide 159 m de eslora y 22,84 m de manga. Desde el aire se ven cinco tapas grises sobre la cubierta roja, dos pares de grúas y la chimenea integrada en la terraza del puente. El modelo tiene 15 piezas y 14.920 triángulos antes de aplicar los niveles de detalle.</p>
+  <figure class="study">
+    <a href="estudio/formosa.png"><img src="estudio/formosa.png" width="1280" height="720" loading="lazy" alt="Vista general del Formosa con las cinco bodegas, el puente a popa y el castillo elevado a proa"></a>
+    <figcaption>Inspección en Godot · Abrí <code>tests/Formosa.tscn</code> y pulsá F6. Girá con las flechas y acercate con la rueda. Cada tecla de detalle vuelve a la vista general al pulsarla de nuevo.</figcaption>
+  </figure>
+  <div class="grid g2">
+    <figure class="study">
+      <a href="estudio/formosa-proa.png"><img src="estudio/formosa-proa.png" width="1280" height="720" loading="lazy" alt="Nombre del Formosa sobre el ancla y escalera de acceso al castillo"></a>
+      <figcaption>P · Castillo de proa, anclas y molinetes.</figcaption>
+    </figure>
+    <figure class="study">
+      <a href="estudio/formosa-puente.png"><img src="estudio/formosa-puente.png" width="1280" height="720" loading="lazy" alt="Timonera blanca, terraza superior y chimenea con franjas celestes"></a>
+      <figcaption>B · Puente, timonera y chimenea.</figcaption>
+    </figure>
+    <figure class="study">
+      <a href="estudio/formosa-helice.png"><img src="estudio/formosa-helice.png" width="1280" height="720" loading="lazy" alt="Hélice de cuatro palas entre el timón y el eje de popa"></a>
+      <figcaption>H · La inspección oculta el mar para ver el timón y la hélice.</figcaption>
+    </figure>
+    <figure class="study">
+      <a href="estudio/formosa-dano.png"><img src="estudio/formosa-dano.png" width="1280" height="720" loading="lazy" alt="Simulación de incendio con escora y grúas desprendidas"></a>
+      <figcaption>Clic · Aplicá un impacto. R restaura el modelo. El hundimiento es una posibilidad del juego. El buque real sobrevivió.</figcaption>
+    </figure>
+  </div>
+  <h4>Fuego amigo en Trueno</h4>
+  <p>Espacio o X amplía la vista al esperar. F o RB dispara en la dirección del morro, indicada por el círculo ámbar cuando el buque está al alcance. La cámara de observación sigue al mercante sin apuntar el cañón por vos.</p>
+  <p>Un disparo que pasa de largo permite continuar. El primer impacto hace fallar la misión incluso después de informar. El parte conserva el tiempo y el combustible de ese instante. La toma exterior muestra los daños y el <a href="guiones.html#parte-trueno">parte distingue avería de hundimiento</a>.</p>
+  <p>En la configuración actual, el primer impacto en cada zona deja humo y una marca. El segundo en la misma zona inicia un incendio y desprende equipo cercano. Cinco impactos repartidos entre popa, centro y proa bastan para iniciar la inmersión de siete segundos. Son parámetros de juego. <a href="formosa.md">Modelo, referencias y pruebas</a>.</p>
   <h3>El episodio del Formosa</h3>
-  <p>La <a href="https://www.asociacionatta.com.ar/Libros/La-Fuerza-Aerea-en-Malvinas-Tomo-I.pdf#page=275">historia de la Fuerza Aérea</a> describe una salida armada y el rasante después del reabastecimiento. El archivo cuenta el ataque por error al mercante argentino. La práctica de observación sin armamento, el hangar, el diálogo y el silencio durante la elipsis son decisiones de diseño. <a href="misiones.html#m1">Fuentes y nómina de la escuadrilla</a>.</p>
+  <p>La <a href="https://www.asociacionatta.com.ar/Libros/La-Fuerza-Aerea-en-Malvinas-Tomo-I.pdf#page=275">historia de la Fuerza Aérea</a> describe una salida armada y el rasante después del reabastecimiento. El archivo cuenta el ataque por error al mercante argentino. La práctica de observación con fuego prohibido, el hangar, el diálogo y el silencio durante la elipsis son decisiones de diseño. <a href="misiones.html#m1">Fuentes y nómina de la escuadrilla</a>.</p>
 </section>
 
 <section id="arte">

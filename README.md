@@ -37,10 +37,13 @@ La guía de la derecha propone tres prácticas opcionales. Con los mandos predet
 | Aumentar / reducir gas | E / Q | RT / LT |
 | Responder a Torre | 1 / 2 | A / B |
 | Observar el buque al esperar | Mantener Espacio | Mantener X |
+| Cañón en Trueno · fuego prohibido | F | RB |
 | Cambiar vista | C | Y |
 | Ayuda / pausa de campaña | H / Esc | Back / Start |
 
 Cuando Torre te pida el informe, **1** comunica «Sin confirmar» y **2** espera a que abra el chubasco. Si esperás, mantené el rumbo y la altura. Con **Espacio** podés buscar las grúas en la [vista ampliada](docs/estudio/observacion-godot.jpg) mientras seguís volando. Cuando se complete la observación, **2** informa «Mercante». En ambos casos, subí y seguí la guía de rumbo hasta reunirte con la sección. Si pasás de largo sin responder, el informe queda pendiente.
+
+**ELMA Formosa** · En Trueno, el primer impacto contra el mercante hace fallar la misión por fuego amigo. Para inspeccionarlo sin volar, abrí [Formosa.tscn](tests/Formosa.tscn) con F6. Girá con las flechas, acercate con la rueda, hacé clic para probar daños y pulsá R para reponer el barco. [Modelo y controles](docs/formosa.md) · [Vista en Godot](docs/estudio/formosa.png) · [Daños simulados](docs/estudio/formosa-dano.png)
 
 **Para probar las maniobras**, entrá al polígono. Con los mandos predeterminados, mantené **S** para hacer un rulo o **A / D** para dar una vuelta de alabeo. Para virar, tocá **A / D** y enseguida tirá con **S**. Probá con pulsaciones cortas antes de bajar al ras.
 

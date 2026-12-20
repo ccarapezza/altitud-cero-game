@@ -7,6 +7,7 @@ extends Node3D
 ##              al buque lockeado dejando estela.
 ##  - "aa":     guiado hacia el jugador; pierde el lock si el jugador está en EMCON (sigue recto).
 
+var vessel: DamageableShip
 var kind := "cannon"
 var vel := Vector3.ZERO
 var target: Node3D = null          ## "aa" → avión del jugador; "exocet" → buque lockeado
@@ -71,8 +72,22 @@ func _align_to_vel() -> void:
 	basis = Basis(x, y, z)
 
 
+func remaining_seconds() -> float:
+	return maxf(0.,_life)
+
+
 func _step_cannon(delta: float) -> void:
+	var start := position
 	position += vel * delta
+	if vessel:
+		var end := position
+		if end.y < 0. and start.y > 0.:
+			end = start.lerp(end,start.y/(start.y-end.y))
+		if start.y > 0. and vessel.hit_segment(start,end,damage):
+			_boom(false)
+		elif position.y <= 0.:
+			queue_free()
+		return
 	for s in get_tree().get_nodes_in_group("enemy_ships"):
 		if s.is_alive() and position.distance_to(s.position) < _hit_r + 6.0:
 			s.take_damage(damage)

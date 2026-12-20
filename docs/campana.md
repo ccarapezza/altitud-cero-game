@@ -13,6 +13,7 @@ En la primera salida el jugador decide qué puede afirmar sobre un buque antes d
 | [Tramo](../scenes/Tramo.tscn) | Escenario de la elipsis en vuelo. La sección atraviesa el entorno de mar de la campaña. |
 | [Training](../scenes/Training.tscn) | Tres actos del polígono con combate ficticio. Usa el mismo avión, modelo de vuelo y preferencias de pilotaje que Trueno. |
 | [Rasante](../scenes/Rasante.tscn) | Vuelo libre a partir de 5 m sobre el nivel medio del mar. La cabina, el tablero y los mandos son los de la campaña. H permite ocultar el tablero. |
+| [Formosa](../tests/Formosa.tscn) | Inspección del mercante con F6. B muestra el puente, P la proa y H la hélice. Clic aplica daño y R restaura el barco. [Guía y capturas](formosa.md). |
 | [Main](../scenes/Main.tscn) | Laboratorio con geometría simple y referencias de regresión. |
 
 [Campaign](../src/campaign/campaign.gd) mantiene el entorno, los menús y la música. Cada [CampaignRun](../src/campaign/campaign_run.gd) crea el avión, la cámara, el compañero, el buque, el director de misión, la radio y el HUD. Pausar desactiva el intento y congela las voces. Al terminar se libera el grupo completo y la pantalla de resultado lee los datos de ese vuelo. Se conservan las preferencias en `user://preferencias.cfg`. El progreso entre misiones queda para cuando haya una segunda salida.
@@ -58,7 +59,7 @@ En viraje nivelado a 407 nudos y 28,2° de inclinación medimos 1,44°/s. La pru
 
 - **Avión.** Duplicá [a4b.tres](../data/campaign/a4b.tres). Asigná otro identificador, nombre, escena exterior, perfil físico y configuraciones admitidas. Para ajustar otro perfil, duplicá también el recurso de vuelo que comparten Trueno y el polígono.
 - **Salida.** Duplicá [trueno.tres](../data/campaign/trueno.tres) y completá [MissionDef](../src/mission/mission_def.gd). Para el recorrido actual, mantené el descenso antes del pedido de informe y dejá margen hasta el buque para escuchar, esperar y responder. Agregá el recurso a `missions` en Campaign. La entrada elige el índice 0. Un futuro selector puede llamar a `select_mission(index)` antes de abrir el parte. Otro tipo de misión necesitará su propia lógica de objetivos.
-- **Carga.** La campaña valida que `loadout` esté entre las configuraciones de la aeronave. Sólo se implementó observación. Para habilitar combate histórico hacen falta un montaje compatible y una revisión por avión y fecha. El polígono conserva la combinación arcade del POC.
+- **Carga.** La campaña valida que `loadout` esté entre las configuraciones de la aeronave. En Trueno se vuela en observación con el cañón disponible y orden de no abrir fuego. Un impacto en el [Formosa](formosa.md) interrumpe la misión. Para habilitar combate histórico hacen falta un montaje compatible y una revisión por avión y fecha. El polígono conserva la combinación arcade del POC.
 - **Presentación.** Cada salida puede asociar su propio banco de diálogos, previa, cruce y prácticas. Las referencias se editan desde el inspector de Godot. La salida se puede probar también sin estos recursos.
 - **Historia.** Cada salida incluye fecha, testimonio y fuente. El campo `memories` admite una lista de [testimonios](../src/mission/aircrew_memory.gd) que se leen desde «Voces de la Fuerza Aérea». La primera ficha recoge el aliento de pilotos de A-4 a la tripulación de Parca en [Alfredo Cano, Recuerdos transporteros, p. 136](https://www.asociacionatta.com.ar/Libros/Malvinas-1982-Cano.pdf#page=136). El [testimonio de Juan Cristóbal Gregorio](https://fundacionmalvinas.org/1-de-mayo/) corresponde al Formosa. El relevo de Cachón es un episodio distinto, del 8 de junio. La frase atribuida a Carballo proviene de un relato posterior recogido por [Rosana Guber, Tabula Rasa n.º 6, p. 241](https://www.argentina.gob.ar/sites/default/files/ar_faa_mlv_c79_020.pdf#page=45). Las voces del juego son ficticias. Ver [procedencia de imágenes y sonido](estudio/procedencia.md).
 
@@ -136,7 +137,7 @@ Las mallas glTF 2.0 se pueden importar en Blender. El generador trabaja en metro
 | Archivo | Piezas | Triángulos |
 |---|---:|---:|
 | [A-4B](../assets/models/a4b.glb) | 16 | 16.554 |
-| [Mercante](../assets/models/mercante.glb) | 3 | 796 |
+| [ELMA Formosa](formosa.md) | 15 | 14.920 |
 | [Costa](../assets/models/costa.glb) | 1 | 840 |
 | [Carga de práctica](../assets/models/practica.glb) | 1 | 152 |
 
@@ -213,7 +214,7 @@ Con los controles predeterminados, mantené **W** desde la pasada a cinco metros
 
 ## Cómo verificar
 
-1. Corré `bash tools/check.sh`. [CampaignSmoke](../tests/campaign/campaign_smoke.gd) inyecta acciones de piloto y botones, navega entre escenas, pausa y reinicia diez veces. Prueba dos informes válidos, silencio, salida del corredor y accidente. [WingmanSmoke](../tests/campaign/wingman_smoke.gd) comprueba la respuesta al tonel, rulo, picada y riesgo de cruce, la continuidad de la posición, la pausa y los materiales importados.
+1. Corré `bash tools/check.sh`. [FormosaSmoke](../tests/campaign/formosa_smoke.gd) comprueba que un tiro errado permita seguir, un impacto invalide el informe y una ráfaga pueda hundir el buque. También verifica el reintento. [CampaignSmoke](../tests/campaign/campaign_smoke.gd) inyecta acciones de piloto y botones, navega entre escenas, pausa y reinicia diez veces. Prueba dos informes válidos, silencio, salida del corredor y accidente. [WingmanSmoke](../tests/campaign/wingman_smoke.gd) comprueba la respuesta al tonel, rulo, picada y riesgo de cruce, la continuidad de la posición, la pausa y los materiales importados.
 2. [FilmSmoke](../tests/campaign/film_smoke.gd) comprueba el canal, las 24 tomas, la pausa, las poses y el paso del plan a los mandos. Para ver la trayectoria numérica usá `godot --headless --path . --fixed-fps 30 res://tests/CampaignSmoke.tscn -- --trace` después de importar. Comunicar la duda tomó 135,6 s con 43 % de reserva. Completar las tres prácticas y reconocer el mercante tomó 142,9 s con 39,7 %. La pasada manual identificó el buque en un vuelo de 146,4 s con 38,5 %. La misión aplica un factor de consumo de 0,60 a una copia del perfil para cubrir el recorrido ampliado. Los tiempos excluyen las secuencias. Son recorridos automatizados.
 3. Para revisar composición, creá una carpeta y ejecutá `godot --path . --resolution 1280x720 --fixed-fps 60 res://tests/CampaignScreens.tscn -- /ruta/a/capturas` con dispositivo gráfico. Agregá `--airframe` después de la carpeta para revisar las alas, el vidrio y la tobera al 0, 50 y 100 %. Las [capturas](gdd.html#godot) salen de Godot con estados preparados para comparar encuadres.
 4. Antes de distribuir, probá sesiones con teclado y mando físico en la máquina objetivo. Medí tiempo por cuadro, tirones al comenzar cada tramo y mezcla por auriculares. Quedan pendientes la exportación de distribución, el presupuesto de producción del resto de la campaña y la revisión del material temporal.

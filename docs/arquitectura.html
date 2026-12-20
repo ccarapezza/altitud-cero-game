@@ -859,8 +859,8 @@ Node        <span class="h">StateMachine</span> + <span class="h">State</span>  
       objetivos · estados de vida del avión · cámara por estados con transiciones.<br>
       <strong>Listo cuando:</strong> una misión de prueba se puede empezar, ganar, perder y reintentar.</p></div>
     <div class="phase"><div class="pt">Fase F · Vertical slice M1</div>
-      <p class="muted">Recién acá entra contenido: la formación de buques, la identificación del blanco (el <em>Formosa</em>), el briefing y el debrief
-      con la ficha real. Lo que haga falta de numerales y reabastecimiento según lo que se decida en <a href="#decisiones">§13</a>.<br>
+      <p class="muted">La versión jugable de <a href="gdd.html#formosa">Trueno</a> ya incluye la previa, el numeral, el reconocimiento de un mercante, el parte y el archivo. La formación de varios buques y el reabastecimiento quedan fuera de esta salida.<br>
+      <code>CampaignRun</code> instancia el buque de <code>MissionDef.vessel</code>. <code>Projectile</code> comprueba el recorrido del disparo contra <code>DamageableShip</code>. <code>Sortie</code> decide el resultado de la misión. El polígono sigue usando <code>EnemyShip</code>. <a href="formosa.md">Señales y perfil del buque</a>.<br>
       <strong>Listo cuando:</strong> M1 se juega de punta a punta.</p></div>
   </div>
 </section>
