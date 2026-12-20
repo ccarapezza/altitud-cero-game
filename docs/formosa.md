@@ -56,4 +56,6 @@ godot --headless --fixed-fps 30 --quit-after 200000 res://tests/CampaignSmoke.ts
 
 Comprobá que cada prueba imprima su resumen con `0 fallo(s)`. El límite de cuadros deja tiempo para cerrar el audio en equipos rápidos. La batería completa se ejecuta con `bash tools/check.sh`.
 
-En la revisión de `6fa3f4d` con Godot 4.7 en macOS, ambas pruebas pasaron en una copia limpia tras repetir la importación con `godot --headless --single-threaded-scene --import --path .`. La batería general detectó diferencias en las trazas `flameout` y `overdrive` que también se reprodujeron en la base `1176052`. Se conservaron las trazas originales. Queda verificar esta versión del Formosa con Godot 4.6.3, la versión de referencia del proyecto.
+Con Godot 4.6.3 en Linux, la versión de referencia del proyecto, pasaron los once bloques de `tools/check.sh` en una copia limpia del PR #1. Las trazas originales `flameout` y `overdrive` quedaron dentro de tolerancia. También se revisaron el buque intacto y los daños en la escena de inspección con Forward+.
+
+En la revisión de `6fa3f4d` con Godot 4.7 en macOS, ambas pruebas de campaña pasaron en una copia limpia tras repetir la importación con `godot --headless --single-threaded-scene --import --path .`. La batería general detectó diferencias en las trazas `flameout` y `overdrive` que también se reprodujeron en la base `1176052`. Se conservaron las trazas originales.
