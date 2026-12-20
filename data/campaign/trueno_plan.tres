@@ -44,7 +44,7 @@ fov = 34.0
 [sub_resource type="Resource" id="carta"]
 script = ExtResource("shot")
 track = &"carta"
-caption = "El plan    /    Observación sin armamento"
+caption = "El plan    /    Observación · Fuego prohibido"
 note = "Descenso    ·    Identificación del buque    ·    Regreso"
 seconds = 9.6
 eye = Vector3(6.55, 4.57, 7.5)

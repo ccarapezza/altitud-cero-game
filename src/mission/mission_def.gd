@@ -12,6 +12,7 @@ extends Resource
 @export var airframe: Airframe
 @export var loadout: StringName
 @export var configuration: String
+@export var cannon: CombatTuning
 @export var vessel: PackedScene
 @export var dialogue: DialogueBank
 @export var briefing: FilmSequence

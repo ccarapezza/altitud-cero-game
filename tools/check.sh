@@ -104,21 +104,31 @@ godot --fixed-fps 120 res://tests/MissionSmoke.tscn | sed 's/^/   /'
 [ "${PIPESTATUS[0]}" -ne 0 ] && bad "la estructura de misión se rompió"
 
 section "8. Campaña · Trueno"
-film_log="$(godot --fixed-fps 30 --quit-after 18000 res://tests/FilmSmoke.tscn)"
+# Las pruebas con audio esperan al mezclador en tiempo real al salir. En máquinas
+# rápidas ese último cuarto de segundo puede consumir decenas de miles de cuadros.
+audio_limit=200000
+film_log="$(godot --fixed-fps 30 --quit-after "$audio_limit" res://tests/FilmSmoke.tscn)"
 film_status=$?
 echo "$film_log" | sed 's/^/   /'
 if [ "$film_status" -ne 0 ] || ! grep -q 'FilmSmoke: 0 fallo(s)' <<< "$film_log" || grep -q 'ERROR:' <<< "$film_log"; then
 	bad "fallaron las secuencias o el canal de diálogo"
 fi
-campaign_log="$(godot --fixed-fps 30 --quit-after 26000 res://tests/CampaignSmoke.tscn)"
+campaign_log="$(godot --fixed-fps 30 --quit-after "$audio_limit" res://tests/CampaignSmoke.tscn)"
 campaign_status=$?
 echo "$campaign_log" | sed 's/^/   /'
 if [ "$campaign_status" -ne 0 ] || ! grep -q 'CampaignSmoke: 0 fallo(s)' <<< "$campaign_log" || grep -q 'ERROR:' <<< "$campaign_log"; then
 	bad "falló la salida de campaña"
 fi
 
+formosa_log="$(godot --fixed-fps 60 --quit-after "$audio_limit" res://tests/FormosaSmoke.tscn)"
+formosa_status=$?
+echo "$formosa_log" | sed 's/^/   /'
+if [ "$formosa_status" -ne 0 ] || ! grep -q 'FormosaSmoke: 0 fallo(s)' <<< "$formosa_log" || grep -q 'ERROR:' <<< "$formosa_log"; then
+	bad "fallaron los daños del Formosa o el parte de fuego amigo"
+fi
+
 section "9. Respuesta de vuelo del A-4B"
-handling_log="$(godot --fixed-fps 120 --quit-after 20000 res://tests/FlightHandling.tscn)"
+handling_log="$(godot --fixed-fps 120 --quit-after "$audio_limit" res://tests/FlightHandling.tscn)"
 handling_status=$?
 echo "$handling_log" | sed 's/^/   /'
 if [ "$handling_status" -ne 0 ] || ! grep -q 'FlightHandling: 0 fallo(s)' <<< "$handling_log" || grep -q 'ERROR:' <<< "$handling_log"; then
@@ -126,7 +136,7 @@ if [ "$handling_status" -ne 0 ] || ! grep -q 'FlightHandling: 0 fallo(s)' <<< "$
 fi
 
 section "10. Escolta y exterior del A-4B"
-wing_log="$(godot --fixed-fps 60 --quit-after 22000 res://tests/WingmanSmoke.tscn)"
+wing_log="$(godot --fixed-fps 60 --quit-after "$audio_limit" res://tests/WingmanSmoke.tscn)"
 wing_status=$?
 echo "$wing_log" | sed 's/^/   /'
 if [ "$wing_status" -ne 0 ] || ! grep -q 'WingmanSmoke: 0 fallo(s)' <<< "$wing_log" || grep -q 'ERROR:' <<< "$wing_log"; then
@@ -134,7 +144,7 @@ if [ "$wing_status" -ne 0 ] || ! grep -q 'WingmanSmoke: 0 fallo(s)' <<< "$wing_l
 fi
 
 section "11. Atlántico Sur y pasada rasante"
-sea_log="$(godot --fixed-fps 60 --quit-after 6500 res://tests/SeaSmoke.tscn)"
+sea_log="$(godot --fixed-fps 60 --quit-after "$audio_limit" res://tests/SeaSmoke.tscn)"
 sea_status=$?
 echo "$sea_log" | sed 's/^/   /'
 if [ "$sea_status" -ne 0 ] || ! grep -q 'SeaSmoke: 0 fallo(s)' <<< "$sea_log" || grep -q 'ERROR:' <<< "$sea_log"; then

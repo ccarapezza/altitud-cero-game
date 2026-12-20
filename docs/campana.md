@@ -58,7 +58,7 @@ En viraje nivelado a 407 nudos y 28,2° de inclinación medimos 1,44°/s. La pru
 
 - **Avión.** Duplicá [a4b.tres](../data/campaign/a4b.tres). Asigná otro identificador, nombre, escena exterior, perfil físico y configuraciones admitidas. Para ajustar otro perfil, duplicá también el recurso de vuelo que comparten Trueno y el polígono.
 - **Salida.** Duplicá [trueno.tres](../data/campaign/trueno.tres) y completá [MissionDef](../src/mission/mission_def.gd). Para el recorrido actual, mantené el descenso antes del pedido de informe y dejá margen hasta el buque para escuchar, esperar y responder. Agregá el recurso a `missions` en Campaign. La entrada elige el índice 0. Un futuro selector puede llamar a `select_mission(index)` antes de abrir el parte. Otro tipo de misión necesitará su propia lógica de objetivos.
-- **Carga.** La campaña valida que `loadout` esté entre las configuraciones de la aeronave. Sólo se implementó observación. Para habilitar combate histórico hacen falta un montaje compatible y una revisión por avión y fecha. El polígono conserva la combinación arcade del POC.
+- **Carga.** La campaña valida que `loadout` esté entre las configuraciones de la aeronave. En Trueno se vuela en observación con el cañón disponible y orden de no abrir fuego. Un impacto en el [Formosa](formosa.md) interrumpe la misión. Para habilitar combate histórico hacen falta un montaje compatible y una revisión por avión y fecha. El polígono conserva la combinación arcade del POC.
 - **Presentación.** Cada salida puede asociar su propio banco de diálogos, previa, cruce y prácticas. Las referencias se editan desde el inspector de Godot. La salida se puede probar también sin estos recursos.
 - **Historia.** Cada salida incluye fecha, testimonio y fuente. El campo `memories` admite una lista de [testimonios](../src/mission/aircrew_memory.gd) que se leen desde «Voces de la Fuerza Aérea». La primera ficha recoge el aliento de pilotos de A-4 a la tripulación de Parca en [Alfredo Cano, Recuerdos transporteros, p. 136](https://www.asociacionatta.com.ar/Libros/Malvinas-1982-Cano.pdf#page=136). El [testimonio de Juan Cristóbal Gregorio](https://fundacionmalvinas.org/1-de-mayo/) corresponde al Formosa. El relevo de Cachón es un episodio distinto, del 8 de junio. La frase atribuida a Carballo proviene de un relato posterior recogido por [Rosana Guber, Tabula Rasa n.º 6, p. 241](https://www.argentina.gob.ar/sites/default/files/ar_faa_mlv_c79_020.pdf#page=45). Las voces del juego son ficticias. Ver [procedencia de imágenes y sonido](estudio/procedencia.md).
 
@@ -136,7 +136,7 @@ Las mallas glTF 2.0 se pueden importar en Blender. El generador trabaja en metro
 | Archivo | Piezas | Triángulos |
 |---|---:|---:|
 | [A-4B](../assets/models/a4b.glb) | 16 | 16.554 |
-| [Mercante](../assets/models/mercante.glb) | 3 | 796 |
+| [ELMA Formosa](formosa.md) | 15 | 14.920 |
 | [Costa](../assets/models/costa.glb) | 1 | 840 |
 | [Carga de práctica](../assets/models/practica.glb) | 1 | 152 |
 

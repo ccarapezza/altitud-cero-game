@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="MissionDef" load_steps=14 format=3]
+[gd_resource type="Resource" script_class="MissionDef" load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://src/mission/mission_def.gd" id="1"]
 [ext_resource type="Resource" path="res://data/campaign/a4b.tres" id="2"]
-[ext_resource type="PackedScene" path="res://assets/models/mercante.glb" id="3"]
+[ext_resource type="Resource" path="res://data/combat_tuning.tres" id="canon"]
+[ext_resource type="PackedScene" path="res://scenes/ships/Formosa.tscn" id="3"]
 [ext_resource type="Resource" path="res://data/campaign/trueno_radio.tres" id="4"]
 
 [ext_resource type="Script" path="res://src/mission/aircrew_memory.gd" id="5"]
@@ -70,7 +71,8 @@ unit = "Grupo 5 de Caza"
 brief = "Vas al frente de dos Skyhawk. Practicá alabeo y potencia antes de bajar. Buscá el buque entre los chubascos.\n\nInformá lo que veas y volvé con tu numeral. «Sin confirmar» también vale."
 airframe = ExtResource("2")
 loadout = &"observacion"
-configuration = "Observación    /    Sin armamento"
+configuration = "Observación    /    Fuego prohibido"
+cannon = ExtResource("canon")
 vessel = ExtResource("3")
 dialogue = ExtResource("4")
 passage = ExtResource("7")

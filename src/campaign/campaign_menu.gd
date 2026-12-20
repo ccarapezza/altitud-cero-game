@@ -199,11 +199,11 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 			var rows := [
 				[pitch,"W / S","Stick ↑ / ↓"],["Inclinar","A / D","Stick ← / →"],
 				["Más / menos gas","E / Q","RT / LT"],["Observar al esperar","Espacio","X"],["Responder","1 / 2","A / B"],
-				["Cambiar vista","C","Y"],["Ayuda","H","Back"],["Pausa","Esc","Start"]]
+				["Cañón · fuego prohibido","F","RB"],["Cambiar vista","C","Y"],["Ayuda","H","Back"],["Pausa","Esc","Start"]]
 			for i in rows.size():
-				_label(rows[i][0],296+i*49,28,PAPER,TEXT,350)
-				_label(rows[i][1],296+i*49,26,AMBER,MONO,188,366)
-				_label(rows[i][2],296+i*49,26,ICE,MONO,258,575)
+				_label(rows[i][0],284+i*46,28,PAPER,TEXT,350)
+				_label(rows[i][1],284+i*46,26,AMBER,MONO,188,366)
+				_label(rows[i][2],284+i*46,26,ICE,MONO,258,575)
 			var tip := "Para virar, incliná un instante y tirá de la palanca. "
 			tip += "Para nivelar, soltá ambos mandos." if settings.assist else "En manual, enderezá las alas con un toque opuesto."
 			_label(tip,712,26,ICE,TEXT,808)
@@ -211,10 +211,15 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 		&"result":
 			var complete: bool = result.outcome == &"completa"
 			var headline := "DE REGRESO" if complete else "SIN INFORME" if result.outcome == &"incompleta" else "INTERRUMPIDA"
+			if result.outcome == &"fuego_amigo":
+				headline = "FALLIDA"
 			_label("TU VUELO    /    "+mission.title.to_upper(),169,25,AMBER,MONO)
 			_label(headline,204,103,PAPER,HEAD)
 			var story := "Volviste con la sección. Tu informe dejó la identidad del buque sin confirmar."
 			match result.outcome:
+				&"fuego_amigo":
+					story = "Fuego amigo. Hundiste al ELMA Formosa." if result.get("sunk",false) else "Fuego amigo. Alcanzaste al ELMA Formosa."
+					story += " La orden era observar, informar y volver sin abrir fuego."
 				&"estrellado":
 					story = "El avión tocó el agua. "
 					story += "Soltá el mando antes de alcanzar la altura indicada para recuperar el vuelo nivelado." if settings.assist else "Nivelá las alas y tirá suavemente de la palanca antes de llegar a la altura indicada."

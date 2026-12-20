@@ -1,0 +1,28 @@
+# ELMA Formosa en Trueno
+
+[Vista en Godot](estudio/formosa.png) · [Puente y chimenea](estudio/formosa-puente.png) · [Proa](estudio/formosa-proa.png) · [Hélice](estudio/formosa-helice.png) · [Daños simulados](estudio/formosa-dano.png) · [Escena de inspección](../tests/Formosa.tscn)
+
+La orden sigue siendo observar, informar y volver. En campaña, F o RB acciona el cañón. El círculo ámbar indica la dirección del morro a la distancia del contacto. Espacio o X mantiene la vista ampliada al esperar. La cámara ampliada sigue al buque, pero el avión conserva el control de puntería. El polígono conserva sus propios mandos.
+
+El primer impacto en el Formosa cierra el informe con el resultado de fuego amigo, incluso durante el regreso. Un disparo que pasa de largo permite continuar. La ráfaga puede seguir durante 0,95 s antes del cambio de cámara. La toma exterior permite ver la avería o el hundimiento. El parte conserva el tiempo y la reserva del primer impacto.
+
+## Inspección con F6
+
+Abrí `tests/Formosa.tscn` y pulsá F6. B encuadra el puente, P la proa y H la hélice. La vista de la hélice oculta el mar durante la inspección. Repetí la tecla para volver a la vista general. Las flechas giran la cámara, la rueda cambia la distancia y el clic izquierdo simula un impacto en el punto señalado. Probá dos clics en una misma sección para ver el incendio. Con cinco impactos en total empieza el hundimiento. R repone el modelo. En esta escena podés probar el daño sin alterar la campaña.
+
+## Referencias y límites
+
+La [ficha de HISTARMAR](https://www.histarmar.com.ar/archivo/BuquesMercantes/Marina%20Mercante%20Argentina/Carga/Formosa-3.htm) identifica al carguero Santa Fe 77 por su IMO 7407623. Se tomaron 159 m de eslora, 22,84 m de manga, cinco bodegas y cuatro grúas. El [perfil lateral](https://www.histarmar.com.ar/archivo/BuquesMercantes/Marina%20Mercante%20Argentina/Carga/Formosa-3-dib.jpg) orientó la posición de la superestructura y los dos pares de grúas. [El archivo del Apostadero](https://aposmalvinas.com.ar/ftfmsh02.htm) reúne fotos de abril y mayo de 1982. No se distribuyen imágenes de terceros con el modelo.
+
+La [maqueta del Formosa del Ministerio de Economía](https://www.argentina.gob.ar/sites/default/files/elma_nota_3.jpg) sirvió de referencia para las tapas grises de bodega, las terrazas blancas del puente y la chimenea integrada junto a la timonera. La insignia está simplificada.
+
+La cubierta comparte el rojo naval del fondo del casco. Las tapas y barandas son grises. El castillo tiene un escalón de 2,5 m y el nombre va sobre cada ancla. La altura del escalón, la hélice de cuatro palas, las secciones del casco, el calado durante el regreso, las plumas auxiliares, las inscripciones y los colores son aproximaciones. La resistencia, los efectos y el ritmo de inundación son decisiones de juego. El [relato del capitán](https://fundacionmalvinas.org/1-de-mayo/) documenta el incidente histórico. El buque sobrevivió.
+
+## Producción y reutilización
+
+- Con NumPy instalado, `python3 tools/formosa.py` genera únicamente `assets/models/formosa.glb`. Comparte el escritor glTF de `tools/modelos.py`. El GLB anterior queda como referencia. Godot genera niveles de detalle al importar.
+- `python3 tools/canon.py` sintetiza el disparo sin bibliotecas externas. La toma exterior reutiliza el audio de impacto del proyecto.
+- [Formosa.tscn](../scenes/ships/Formosa.tscn) contiene un nodo Modelo con piezas en metros y origen común. La proa apunta a +X y la flotación está en Y=0. El material combina color de vértice, rugosidad, óxido y una marca por zona. Para otro modelo mantené las mallas como hijas directas con transformación identidad. Las piezas desprendibles se reconocen por los prefijos Grua y Palo, o el nombre Antenas.
+- [DamageableShip](../src/ships/ship.gd) recibe segmentos globales mediante `hit_segment`. Comprueba los triángulos del nivel más detallado y acumula daño en popa, centro y proa. Los efectos se habilitan al cruzar umbrales. La escora depende del costado alcanzado y el asiento de la distribución longitudinal. La inundación es una animación paramétrica a 120 Hz. No hay simulación hidráulica por compartimentos.
+- [El perfil](../data/ships/formosa.tres) determina la resistencia, el umbral de desprendimiento y el tiempo y profundidad de hundimiento. La señal local `struck` indica la zona y el punto en metros. `EventBus.ship_destroyed` se emite al perder el buque y `sunk` al terminar la inmersión. La regla de fuego amigo pertenece a Trueno, fuera del modelo. El mercante queda fuera del grupo de enemigos y carece de artillería.
+- [FormosaSmoke](../tests/campaign/formosa_smoke.gd) comprueba huecos entre grúas, fallo tras el informe, reintento, disparo en vuelo, hundimiento y emisión única del resultado. Se incluye en `bash tools/check.sh`. Para repetir las capturas con pantalla ejecutá `godot --path . --resolution 1280x720 --fixed-fps 30 res://tests/Formosa.tscn -- --capture`.

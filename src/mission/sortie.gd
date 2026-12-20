@@ -182,6 +182,14 @@ func _home(message: StringName) -> void:
 	if not _acknowledged:
 		transmission.emit(message)
 
+func contact_position() -> Vector3:
+	return Vector3(definition.vessel_at,0.,218.) / definition.airframe.flight.meters_per_unit
+
+func hit_merchant() -> void:
+	if leg != Leg.DONE:
+		_finish(&"fuego_amigo")
+		EventBus.mission_failed.emit(&"fuego_amigo")
+
 func _finish(reason: StringName) -> void:
 	if leg == Leg.DONE:
 		return

@@ -68,6 +68,10 @@ func _attitude(c: Vector2) -> void:
 func _draw() -> void:
 	if not state:
 		return
+	if state.boresight_on_screen and not instruments_only and state.sortie_leg != Sortie.Leg.DONE:
+		draw_circle(state.boresight_screen,10.,DARK,false,3.,true)
+		draw_circle(state.boresight_screen,10.,AMBER,false,1.3,true)
+		draw_circle(state.boresight_screen,1.8,AMBER)
 	var scale_factor := 1.14 if state.large_panel or state.in_cockpit else .985
 	var origin := Vector2(size.x*.5 - 576*scale_factor, size.y-264*scale_factor)
 	draw_set_transform(origin,0,Vector2.ONE*scale_factor)
@@ -180,6 +184,10 @@ func _guidance(feet: float) -> void:
 				hint = ("Toque de D y luego " if turn>0 else "Toque de A y luego ")+pull
 	elif leg == Sortie.Leg.RETURN and absf(state.bank_deg) > 18.0:
 		hint = "Soltá para nivelar" if state.assisted else "Nivelá las alas"
+	if leg == Sortie.Leg.DONE:
+		title = "FUEGO AMIGO"
+		hint = "Misión fallida"
+		course = "CESE DE FUEGO"
 	draw_rect(Rect2(left,48,493,142),DARK)
 	draw_rect(Rect2(left,48,5,142),AMBER)
 	if lesson:

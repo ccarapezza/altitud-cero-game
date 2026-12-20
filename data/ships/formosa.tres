@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ShipDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/ships/ship_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+length_m = 159.0
+beam_m = 22.84
+strength = 5.0
+break_at = 2.0
+sink_seconds = 7.0
+sink_depth_m = 42.0

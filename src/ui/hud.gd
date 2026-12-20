@@ -218,6 +218,14 @@ func _sample() -> void:
 		s.banked = sortie.banked
 		s.sight = sortie.sight
 		s.observing = camera.observation_target != null
+		s.boresight_on_screen = false
+		if sortie.definition.cannon:
+			var pose := aircraft.view_transform()
+			var distance := pose.origin.distance_to(sortie.contact_position())
+			var aim := pose.origin + pose.basis.x.normalized() * maxf(10.,distance)
+			s.boresight_on_screen = distance <= sortie.definition.cannon.cannon_speed * sortie.definition.cannon.proj_life and not camera.is_position_behind(aim)
+			if s.boresight_on_screen:
+				s.boresight_screen = camera.unproject_position(aim)
 		s.can_look = sortie.can_look()
 		s.can_identify = sortie.can_identify()
 		s.mission_time_s = sortie.elapsed
