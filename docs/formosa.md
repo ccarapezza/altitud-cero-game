@@ -1,14 +1,32 @@
 # ELMA Formosa en Trueno
 
-[Vista en Godot](estudio/formosa.png) · [Puente y chimenea](estudio/formosa-puente.png) · [Proa](estudio/formosa-proa.png) · [Hélice](estudio/formosa-helice.png) · [Daños simulados](estudio/formosa-dano.png) · [Escena de inspección](../tests/Formosa.tscn)
+[Galería en el GDD](gdd.html#formosa) · [Vista en Godot](estudio/formosa.png) · [Puente y chimenea](estudio/formosa-puente.png) · [Proa](estudio/formosa-proa.png) · [Hélice](estudio/formosa-helice.png) · [Daños simulados](estudio/formosa-dano.png) · [Escena de inspección](../tests/Formosa.tscn)
 
 La orden sigue siendo observar, informar y volver. En campaña, F o RB acciona el cañón. El círculo ámbar indica la dirección del morro a la distancia del contacto. Espacio o X mantiene la vista ampliada al esperar. La cámara ampliada sigue al buque, pero el avión conserva el control de puntería. El polígono conserva sus propios mandos.
 
-El primer impacto en el Formosa cierra el informe con el resultado de fuego amigo, incluso durante el regreso. Un disparo que pasa de largo permite continuar. La ráfaga puede seguir durante 0,95 s antes del cambio de cámara. La toma exterior permite ver la avería o el hundimiento. El parte conserva el tiempo y la reserva del primer impacto.
+El primer impacto en el Formosa cierra el informe con el resultado de fuego amigo, incluso durante el regreso. Un disparo que pasa de largo permite continuar. La ráfaga puede seguir hasta 0,95 s antes del cambio de cámara. Si se destruye el buque o el avión toca el agua, la cámara cambia antes. Si solo hay averías, el parte aparece a partir de los cuatro segundos del primer impacto, una vez que ya no quedan proyectiles que puedan acercarse al barco. La toma exterior permite ver la avería o el hundimiento. El parte conserva el tiempo y la reserva del primer impacto.
 
 ## Inspección con F6
 
 Abrí `tests/Formosa.tscn` y pulsá F6. B encuadra el puente, P la proa y H la hélice. La vista de la hélice oculta el mar durante la inspección. Repetí la tecla para volver a la vista general. Las flechas giran la cámara, la rueda cambia la distancia y el clic izquierdo simula un impacto en el punto señalado. Probá dos clics en una misma sección para ver el incendio. Con cinco impactos en total empieza el hundimiento. R repone el modelo. En esta escena podés probar el daño sin alterar la campaña.
+
+## Del disparo al parte
+
+1. [Trueno](../data/campaign/trueno.tres) asigna la escena a `MissionDef.vessel` y el recurso de combate a `MissionDef.cannon`. [CampaignController](../src/sim/control/campaign_controller.gd) lee la acción `campaign_cannon`. El polígono mantiene `fire_cannon`.
+2. [CampaignRun](../src/campaign/campaign_run.gd) crea un [Projectile](../src/combat/projectile.gd) con la orientación del A-4B. El proyectil comprueba el segmento recorrido en cada paso de física hasta el nivel medio del mar. El primer triángulo que cruza determina el punto de impacto.
+3. La señal `struck` llama a `Sortie.hit_merchant()`. El [director de la salida](../src/mission/sortie.gd) fija el resultado `fuego_amigo` y emite `EventBus.mission_failed` una vez. La simulación del daño continúa durante la toma exterior.
+4. Al terminar la toma, `CampaignRun` agrega el indicador `sunk` al resultado. [CampaignMenu](../src/campaign/campaign_menu.gd) elige el [texto del parte](guiones.html#parte-trueno). Reintentar crea otro barco intacto.
+
+### Ajustes de juego
+
+| Recurso | Parámetro | Valor y efecto |
+|---|---|---|
+| [Combate](../data/combat_tuning.tres) | `cannon_cd` y `cannon_damage` | 0,16 s entre disparos y 1 punto por impacto. Este recurso también se usa en el polígono. |
+| [Formosa](../data/ships/formosa.tres) | `break_at` | 2 puntos en una misma zona provocan incendio y desprendimiento de equipo cercano. El primer impacto en cada zona genera humo. |
+| Formosa | `strength` | 5 puntos en total activan la destrucción y los incendios restantes. El daño puede concentrarse en una sola zona. |
+| Formosa | `sink_seconds` y `sink_depth_m` | La inmersión dura 7 s y desplaza el modelo 42 m hacia abajo. |
+
+Para cambiar la cadencia o el daño solo en campaña, duplicá el recurso de combate y asigná la copia a `cannon` en la misión. Para ajustar la resistencia del barco, editá el perfil del Formosa.
 
 ## Referencias y límites
 
@@ -25,4 +43,17 @@ La cubierta comparte el rojo naval del fondo del casco. Las tapas y barandas son
 - [Formosa.tscn](../scenes/ships/Formosa.tscn) contiene un nodo Modelo con piezas en metros y origen común. La proa apunta a +X y la flotación está en Y=0. El material combina color de vértice, rugosidad, óxido y una marca por zona. Para otro modelo mantené las mallas como hijas directas con transformación identidad. Las piezas desprendibles se reconocen por los prefijos Grua y Palo, o el nombre Antenas.
 - [DamageableShip](../src/ships/ship.gd) recibe segmentos globales mediante `hit_segment`. Comprueba los triángulos del nivel más detallado y acumula daño en popa, centro y proa. Los efectos se habilitan al cruzar umbrales. La escora depende del costado alcanzado y el asiento de la distribución longitudinal. La inundación es una animación paramétrica a 120 Hz. No hay simulación hidráulica por compartimentos.
 - [El perfil](../data/ships/formosa.tres) determina la resistencia, el umbral de desprendimiento y el tiempo y profundidad de hundimiento. La señal local `struck` indica la zona y el punto en metros. `EventBus.ship_destroyed` se emite al perder el buque y `sunk` al terminar la inmersión. La regla de fuego amigo pertenece a Trueno, fuera del modelo. El mercante queda fuera del grupo de enemigos y carece de artillería.
-- [FormosaSmoke](../tests/campaign/formosa_smoke.gd) comprueba huecos entre grúas, fallo tras el informe, reintento, disparo en vuelo, hundimiento y emisión única del resultado. Se incluye en `bash tools/check.sh`. Para repetir las capturas con pantalla ejecutá `godot --path . --resolution 1280x720 --fixed-fps 30 res://tests/Formosa.tscn -- --capture`.
+## Verificación
+
+[FormosaSmoke](../tests/campaign/formosa_smoke.gd) comprueba huecos entre grúas, fallo tras el informe, reintento, disparo en vuelo, hundimiento y emisión única del resultado. Se incluye en `bash tools/check.sh`. Para repetir las capturas con pantalla ejecutá `godot --path . --resolution 1280x720 --fixed-fps 30 res://tests/Formosa.tscn -- --capture`.
+
+Desde la raíz, con Godot en el PATH y los recursos importados, ejecutá las dos pruebas por separado.
+
+```sh
+godot --headless --fixed-fps 60 --quit-after 200000 res://tests/FormosaSmoke.tscn
+godot --headless --fixed-fps 30 --quit-after 200000 res://tests/CampaignSmoke.tscn
+```
+
+Comprobá que cada prueba imprima su resumen con `0 fallo(s)`. El límite de cuadros deja tiempo para cerrar el audio en equipos rápidos. La batería completa se ejecuta con `bash tools/check.sh`.
+
+En la revisión de `6fa3f4d` con Godot 4.7 en macOS, ambas pruebas pasaron en una copia limpia tras repetir la importación con `godot --headless --single-threaded-scene --import --path .`. La batería general detectó diferencias en las trazas `flameout` y `overdrive` que también se reprodujeron en la base `1176052`. Se conservaron las trazas originales. Queda verificar esta versión del Formosa con Godot 4.6.3, la versión de referencia del proyecto.
