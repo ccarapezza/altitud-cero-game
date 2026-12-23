@@ -1,0 +1,76 @@
+[gd_resource type="Resource" script_class="CrewRoster" format=3]
+
+[ext_resource type="Script" path="res://src/mission/crew_roster.gd" id="script"]
+[ext_resource type="Script" path="res://src/mission/crew_assignment.gd" id="post"]
+[ext_resource type="Resource" path="res://data/personal/fichas/oficial.tres" id="oficial"]
+[ext_resource type="Resource" path="res://data/personal/equipo/campera.tres" id="campera"]
+[ext_resource type="Resource" path="res://data/personal/fichas/piloto_a.tres" id="piloto_a"]
+[ext_resource type="Resource" path="res://data/personal/equipo/oliva.tres" id="oliva"]
+[ext_resource type="Resource" path="res://data/personal/equipo/oliva_vuelo.tres" id="oliva_vuelo"]
+[ext_resource type="Resource" path="res://data/personal/fichas/piloto_b.tres" id="piloto_b"]
+[ext_resource type="Resource" path="res://data/personal/equipo/verde.tres" id="verde"]
+[ext_resource type="Resource" path="res://data/personal/equipo/verde_vuelo.tres" id="verde_vuelo"]
+[ext_resource type="Resource" path="res://data/personal/fichas/control.tres" id="control"]
+[ext_resource type="Resource" path="res://data/personal/fichas/piloto_c.tres" id="piloto_c"]
+[ext_resource type="Resource" path="res://data/personal/fichas/piloto_d.tres" id="piloto_d"]
+
+[sub_resource type="Resource" id="jefe"]
+script = ExtResource("post")
+slot = &"jefe"
+member = ExtResource("oficial")
+callsign = "Operaciones"
+duty = "Río Gallegos"
+ground = ExtResource("campera")
+
+[sub_resource type="Resource" id="uno"]
+script = ExtResource("post")
+slot = &"uno"
+member = ExtResource("piloto_a")
+callsign = "Trueno"
+duty = "Guía"
+registration = "C-215"
+aircraft = 0
+ground = ExtResource("oliva")
+flight = ExtResource("oliva_vuelo")
+
+[sub_resource type="Resource" id="dos"]
+script = ExtResource("post")
+slot = &"dos"
+member = ExtResource("piloto_b")
+callsign = "Dos"
+duty = "Numeral"
+registration = "C-212"
+aircraft = 1
+ground = ExtResource("verde")
+flight = ExtResource("verde_vuelo")
+
+[sub_resource type="Resource" id="torre"]
+script = ExtResource("post")
+slot = &"torre"
+member = ExtResource("control")
+callsign = "Gallegos"
+duty = "Torre de control"
+
+[sub_resource type="Resource" id="tres"]
+script = ExtResource("post")
+slot = &"tres"
+member = ExtResource("piloto_c")
+callsign = "Tres"
+duty = "Numeral"
+registration = "C-225"
+aircraft = 2
+flight = ExtResource("verde_vuelo")
+
+[sub_resource type="Resource" id="cuatro"]
+script = ExtResource("post")
+slot = &"cuatro"
+member = ExtResource("piloto_d")
+callsign = "Cuatro"
+duty = "Numeral"
+registration = "C-240"
+aircraft = 3
+flight = ExtResource("verde_vuelo")
+
+[resource]
+script = ExtResource("script")
+assignments = Array[ExtResource("post")]([SubResource("jefe"), SubResource("uno"), SubResource("dos"), SubResource("torre"), SubResource("tres"), SubResource("cuatro")])

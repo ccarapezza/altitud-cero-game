@@ -18,7 +18,7 @@ var reduce_motion := false
 var _age := 0.0
 
 # Filas disponibles en la hoja de matrículas de este modelo.
-const REGISTRATIONS := ["C-215","C-212"]
+const REGISTRATIONS := ["C-215","C-212","C-225","C-240"]
 
 func assign(post: CrewAssignment, parked := false) -> void:
 	if not post:
@@ -51,7 +51,9 @@ func _mark(row: int) -> void:
 	var markings := get_node_or_null("Matriculas") as MeshInstance3D
 	if markings:
 		var paint := markings.get_active_material(0).duplicate() as StandardMaterial3D
-		paint.uv1_offset.y = row*.5
+		if row >= 2:
+			paint.albedo_texture = preload("res://assets/models/a4b_numerales.png")
+		paint.uv1_offset.y = (row%2)*.5
 		markings.material_override = paint
 
 func _process(delta: float) -> void:

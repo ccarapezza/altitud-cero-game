@@ -108,17 +108,17 @@ def _wing_roundel(d, project):
     _roundel(d, (u,v), project(x+radius,z)[0]-u, project(x,z+radius)[1]-v)
 
 
-def _markings(out):
+def _markings(out, codes, filename):
     # UV superior en el original, inferior en la instancia del numeral.
     decal = Image.new('RGBA', (512, 256))
     d = ImageDraw.Draw(decal)
     font = ImageFont.truetype(str(FONT), 122)
-    for i, code in enumerate(['C-215','C-212']):
+    for i, code in enumerate(codes):
         v = 64+i*128
         d.text((256, v), code, font=font, anchor='mm', fill='#131a1c', stroke_width=2)
         for x in (187, 291, 355):
             d.line((x,v-50,x,v+53), (0,0,0,0), 4)
-    decal.save(out/'a4b_matriculas.png')
+    decal.save(out/filename)
 
 
 def paint(out):
@@ -250,7 +250,8 @@ def paint(out):
     surface = (np.asarray(heights,dtype='f') - 128.) / 128.
     _normal_map(surface, out)
     _weather(skin, surface, np.asarray(finish,dtype='f'), rng, out)
-    _markings(out)
+    _markings(out, ['C-215','C-212'], 'a4b_matriculas.png')
+    _markings(out, ['C-225','C-240'], 'a4b_numerales.png')
 
 
 def _normal_map(surface, out):

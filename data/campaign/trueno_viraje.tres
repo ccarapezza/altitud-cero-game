@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="FilmSequence" format=3]
+
+[ext_resource type="Script" path="res://src/mission/film_sequence.gd" id="seq"]
+[ext_resource type="Script" path="res://src/mission/film_shot.gd" id="shot"]
+[ext_resource type="PackedScene" path="res://scenes/Tramo.tscn" id="stage"]
+[ext_resource type="AudioStream" path="res://assets/audio/viento.ogg" id="audio"]
+
+[sub_resource type="Resource" id="humo"]
+script = ExtResource("shot")
+action = &"costa"
+track = &"rumbo_oeste"
+caption = "Minutos después    /    Puerto Argentino"
+note = "La escuadrilla siguió la costa hacia el este."
+seconds = 5.5
+eye = Vector3(-48, 84, 18)
+end_eye = Vector3(-35, 82, 13)
+target = Vector3(7, 76, 1)
+end_target = Vector3(6, 76, 1)
+fov = 43.
+
+[sub_resource type="Resource" id="viraje"]
+script = ExtResource("shot")
+action = &"viraje"
+caption = "De vuelta al oeste    /    Bahía Enriqueta"
+note = "El viraje termina con el buque otra vez adelante. Volvés a los mandos."
+seconds = 5.6
+eye = Vector3(23, 81, 19)
+end_eye = Vector3(3, 79, 34)
+target = Vector3(0, 74, 0)
+end_target = Vector3(0, 74, 0)
+fov = 39.
+
+[resource]
+script = ExtResource("seq")
+stage = ExtResource("stage")
+shots = Array[ExtResource("shot")]([SubResource("humo"), SubResource("viraje")])
+ambient = ExtResource("audio")
+gain_db = -10.
+over_sea = true
+speed_mps = 179.0

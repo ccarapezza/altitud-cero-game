@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CrewMember" format=3]
+
+[ext_resource type="Script" path="res://src/mission/crew_member.gd" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/radio/trueno_cuatro.tscn" id="radio"]
+
+[resource]
+script = ExtResource("script")
+identity = &"piloto_d"
+voice = &"piloto_d"
+avatar = ExtResource("radio")
