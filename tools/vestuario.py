@@ -14,11 +14,7 @@ CANVAS = (26, 663, 598, 1216)
 LEATHER = (639, 652, 904, 929)
 TAPE = (669, 55, 754, 562)
 WEBBING = (423, 703, 551, 1107)
-WING = (406, 88, 556, 154)
-HAWK = (86, 61, 229, 204)
-FLAG = (795, 200, 1081, 406)
 TRIM = (293, 75, 336, 543)
-POCKET = (630, 956, 884, 1236)
 
 
 def unit(vector):
@@ -73,33 +69,136 @@ def sleeve_weights(human, v, w, y):
         w[:,human.bones.index('spine_03')] += transfer
 
 
-def leather_uv(uv, faces):
-    """Conservar la forma de cada isla del molde, sin mezclar las proyecciones
-    de manga y torso en los triángulos que cruzan el hombro."""
-    neighbors = {}
-    for face in faces:
-        for i in face:
-            neighbors.setdefault(i,set()).update(face)
-    detail = np.zeros_like(uv)
-    while neighbors:
-        pending = {next(iter(neighbors))}
-        island = []
-        while pending:
-            i = pending.pop()
-            if i in neighbors:
-                island.append(i)
-                pending.update(neighbors.pop(i))
-        panel = uv[island]
-        midpoint = (panel.max(0)+panel.min(0))*.5
-        scale = min(3.7,.98/np.ptp(panel,axis=0).max())
-        detail[island] = .5+(panel-midpoint)*scale
-    return np.stack(tex(LEATHER,*detail.T),axis=1)
+def sleeve_detail(human, outfit):
+    """Dividir sólo las aristas de las mangas que atraviesan el pliegue.
+    El punto medio comparte posición y pesos a ambos lados de la costura UV.
+    """
+    v, uv, f, w = outfit
+    select = np.zeros(len(v),bool)
+    for side in ['l','r']:
+        a,b,c = [joint(human,bone+'_'+side) for bone in ('upperarm','lowerarm','hand')]
+        t = (v-b)@unit(c-a)
+        select |= (abs(v[:,0])>.205)&(v[:,0]*b[0]>0)&(t>-.12)&(t<.208)
+    if human.jacket:
+        # En el patrón de la campera el brazo comienza en el índice 2804.
+        # Los vértices que se agregan quedan en la misma isla de material.
+        select[:2804] = False
+    points, coords, weights, triangles = list(v), list(uv), list(w), []
+    split, seam = {}, {}
+
+    def midpoint(a,b):
+        i,k = a
+        j,l = b
+        if not (select[i] and select[j]):
+            return None
+        edge = min(i,j),max(i,j)
+        if edge not in split:
+            if np.linalg.norm(v[i]-v[j])<.013:
+                return None
+            split[edge] = len(points)
+            points.append(.5*(v[i]+v[j]))
+            weights.append(.5*(w[i]+w[j]))
+        texel = min(k,l),max(k,l)
+        if texel not in seam:
+            seam[texel] = len(coords)
+            coords.append(.5*(uv[k]+uv[l]))
+        return (split[edge],seam[texel])
+
+    for face in f:
+        mids = [midpoint(face[i],face[(i+1)%3]) for i in range(3)]
+        n = 3-mids.count(None)
+        if not n:
+            triangles.append(face)
+            continue
+        start = next(i for i in range(3) if mids[i] and (n==3 or not mids[i-1]))
+        a,b,c = [face[(start+i)%3] for i in range(3)]
+        u,t,r = [mids[(start+i)%3] for i in range(3)]
+        if n==3:
+            triangles.extend([(a,u,r),(u,b,t),(r,t,c),(u,t,r)])
+        elif n==2:
+            triangles.extend([(a,u,c),(u,b,t),(u,t,c)])
+        else:
+            triangles.extend([(a,u,c),(u,b,c)])
+    return np.array(points),np.array(coords),np.array(triangles),np.array(weights)
+
+
+def drape_sleeve(v, faces, shoulder, a, b, c, jacket=False):
+    """Dos estados de cada manga, con el puño y el bolsillo anclados.
+    La relajación se calcula al exportar. En el juego sólo se interpola.
+    """
+    up, fore = unit(b-a), unit(c-b)
+    axis = unit(c-a)
+    plane = unit(np.cross(up,fore))
+    along = (v-b)@axis
+    free = shoulder*smooth((along+.133)/.075)*smooth((.217-along)/.048)
+    # La tela cede hacia la cara interior de la articulación. La costura
+    # exterior, bajo la insignia, queda tendida al doblar el brazo.
+    center = b+np.outer(np.minimum(along,0),up)+np.outer(np.maximum(along,0),fore)
+    radial = v-center
+    radius = np.linalg.norm(radial,axis=1)
+    normal = radial/np.maximum(.001,radius[:,None])
+    inside = normal@np.cross(plane,axis)
+    side = (normal@plane)*np.sign(a[0])
+    # Holgura en el antebrazo y recogido al llegar al puño.
+    width = np.interp(along,[-.14,-.05,.025,.072,.143,.18,.21],[.07,.064,.062,.06,.054,.051,.036])
+    if jacket:
+        width = np.interp(along,[-.14,-.055,.02,.095,.15,.213],[.08,.071,.068,.065,.062,.046])
+    ease = .78*(width-radius) + .22*.012
+    cloth = v + normal*(free*ease)[:,None]
+    # Las crestas se apagan hacia los extremos y no ciñen el brazo en anillos.
+    def fold(t, span):
+        return np.exp(-(t/span)**2)-.68*np.exp(-((t-span*1.34)/(.76*span))**2)
+
+    pinch = smooth((inside+.79)/1.43)
+    gather = .005*fold(along-.157+.023*side,.018)*smooth(.58-.52*inside)
+    gather += .0037*fold(along-.185-.012*inside,.011)*smooth(.55+.54*side)
+    crease = .008*fold(along+.032+.038*side,.016) + .007*fold(along-.028-.027*side,.021)
+    crease += .0047*fold(along-.078+.032*inside,.017)*smooth(.62-side)
+    if jacket:
+        # La manga de la campera se comprime en dos pliegues anchos y recupera espesor
+        # en el lado externo. El puño de punto se calcula por separado.
+        gather = .006*fold(along-.141+.016*side,.028)+.003*fold(along-.171-.013*side,.016)
+        crease = .009*fold(along+.045+.032*side,.025)+.009*fold(along-.023-.031*side,.028)
+        crease += .0045*fold(along-.083+.033*inside,.024)*smooth(.7-side)
+    # Red de resortes sobre las aristas. Distribuir la tela sobrante entre
+    # el codo y el puño sin estirar las caras ni mover el extremo del bolsillo.
+    tri = faces[:,:,0]
+    tri = tri[(free[tri]>0).any(1)]
+    edges = np.stack([tri,np.roll(tri,-1,axis=1)],axis=2).reshape(-1,2)
+    i,j = np.unique(np.sort(edges,axis=1),axis=0).T
+    lengths = np.linalg.norm(cloth[j]-cloth[i],axis=1)
+    degree = np.bincount(np.r_[i,j],minlength=len(v))
+    step = (free/np.maximum(degree,1))[:,None]
+
+    def drape(bend):
+        shift = gather + pinch*crease*(.46+.94*bend)
+        if jacket:
+            shift += .0045*bend*(1.-pinch)*np.exp(-((along-.012)/.068)**2)
+        rest = cloth + normal*(shift*free)[:,None]
+        p = rest.copy()
+        slack = 1.+.026*bend*(pinch[i]+pinch[j])
+        for _ in range(9):
+            edge = p[j]-p[i]
+            strain = 1.-lengths*slack/np.maximum(1.e-6,np.linalg.norm(edge,axis=1))
+            traction = edge*(.82*strain+.15)[:,None]
+            force = np.zeros_like(p)
+            np.add.at(force,i,traction)
+            np.add.at(force,j,-traction)
+            p += step*force+.17*(rest-p)
+        return p
+    rest = drape(0.)
+    return rest,drape(1.)-rest
 
 
 def fit(human, outfit):
     """Holgura exterior. Las cabezas, las manos y las articulaciones no cambian."""
-    v, uv, f, w = outfit
-    chief = human.role == 'jefe'
+    pilot = not human.jacket
+    if human.jacket:
+        assert len(outfit[0])==3195
+        outfit = sleeve_detail(human,outfit)
+    v, uv, f, w = sleeve_detail(human,outfit)
+    shapes = {}
+    chief = human.jacket
     height = joint(human,'upperarm_l')[1]
     y = v[:,1] - height
     sleeve = np.zeros(len(v))
@@ -113,9 +212,9 @@ def fit(human, outfit):
         axis = b+np.outer(np.minimum(0,along),unit(b-a))+np.outer(np.maximum(0,along),unit(c-b))
         radius = v-axis
         r = np.linalg.norm(radius,axis=1)
-        t = along + .165*radius[:,2] + .14*radius[:,0]
-        folds = np.exp(-((t-.015)/.072)**2) + .82*np.exp(-((t-.163)/.05)**2)
-        puff = (.002 if chief else .011)+folds*(.004+.0048*np.sin(140*t+sin(a[0]*17)))
+        v,shapes['Codo_'+side] = drape_sleeve(v,f,shoulder,a,b,c,jacket=chief)
+        # Conservar el volumen del hombro hasta la unión con la manga.
+        puff = (.006 if chief else .011)*(1.-smooth((along+.133)/.075))
         puff *= shoulder * np.clip((.105-r)*30,0,1) * np.clip((.224-along)*36,0,1)
         v += radius*(puff/np.maximum(r,.01))[:,None]
         # Ajustar la bocamanga por debajo del tejido de punto. La campera
@@ -129,6 +228,8 @@ def fit(human, outfit):
         v -= radial*(end*reduce)[:,None]
         if chief:
             v -= np.outer(np.maximum(d+.079,0)*shoulder*.376,forearm)
+        elif pilot:
+            v -= np.outer(np.maximum(d+.042,0)*shoulder*.38,forearm)
     # Recogido sobre la cintura del mameluco y mayor volumen de la pernera.
     if not chief:
         waist = np.exp(-((y+.33)/.075)**2)
@@ -137,20 +238,19 @@ def fit(human, outfit):
         v[:,2] += leg*.009*np.sin(v[:,1]*67+v[:,0]*9)*np.tanh(v[:,2]*22)
     # La ropa de Operaciones tiene pantalón y camisa independientes de la campera.
     # Islas del OBJ male_casualsuit05, versión fijada en personal_mh.py.
-    leather = np.zeros(len(v),bool)
+    jacket = np.zeros(len(v),bool)
     if chief:
-        assert len(v)==3195
-        # Retirar la isla de solapas con muesca. La nueva pieza de cuero
-        # cubre el escote del saco sin duplicar la superficie original.
+        # Retirar la isla de solapas con muesca. El nuevo cuello cubre
+        # el escote del saco sin duplicar la superficie original.
         lapel = np.zeros(len(v),bool)
         lapel[:236] = lapel[1318:1359] = True
         assert np.all(lapel[f[:,:,0]].all(1)==lapel[f[:,:,0]].any(1))
         f = f[~lapel[f[:,0,0]]]
-        leather[:1545] = True
-        leather[2804:] = True  # Mangas
+        jacket[:1545] = True
+        jacket[2804:] = True  # Mangas
         # Acortar el faldón del saco y recogerlo sobre la cadera. La camisa
         # y el pantalón permanecen por debajo de la campera en la nueva pose.
-        body = leather*(1.-sleeve)
+        body = jacket*(1.-sleeve)
         hem = body*np.clip((-y-.24)/.27,0,1)
         v[:,1] += .081*hem
         v[:,0] *= 1.-.085*hem**3
@@ -175,10 +275,6 @@ def fit(human, outfit):
         return 1.-abs(t%2.-1.)
     u,vv = repeat(coords*4.7+.07).transpose(2,0,1)
     fabric = np.stack(tex(CANVAS,u,vv),axis=-1)
-    if chief:
-        on_jacket = leather[f[:,0,0]]
-        corners = f[on_jacket,:,1]
-        fabric[on_jacket] = leather_uv(uv,corners)[corners]
     # Leve sombra al pie del arnés y las costuras. Sigue el cuerpo incluso en movimiento.
     light = 1.-.20*np.exp(-((y+.403)/.03)**2)
     if not chief:
@@ -186,13 +282,20 @@ def fit(human, outfit):
         light *= 1.-.39*np.exp(-((abs(v[:,0])-belt)/.031)**4)*np.clip((y+.46)*22,0,1)
         light *= 1.-.32*np.exp(-(v[:,0]/.018)**2)*(v[:,2]>.06)*(y>-.4)
     else:
-        light[1545:1918] *= .34  # Camisa interior
-    tint = {'uno':[.77,.95,.81], 'dos':[.59,.81,.73], 'jefe':[.54,.61,.52]}[human.role]
+        light[1545:1918] *= .73  # Camisa interior
+    tint = [.029,.044,.071] if chief else [.77,.95,.81]
     color = np.tile(tint,(len(v),1))
-    color[leather] = [.79,.70,.65]
+    color[jacket] = [.034,.053,.087]
     if chief:
-        color *= (1.-.54*body*np.clip((-y-.455)*48.,0,1))[:,None]
-    return (v,uv,f,w,color*light[:,None]), fabric
+        # Sombra bajo los hombros, las vistas y la identificación.
+        occlusion = np.exp(-((y+.079)/.037)**4-((v[:,0]-.105)/.058)**4)*(v[:,2]>.09)
+        light *= 1.-.38*occlusion
+        light *= 1.-.24*np.exp(-(v[:,0]/.042)**4)*(v[:,2]>.06)
+        # Marcar el borde debajo de las tapas de los bolsillos y el cuello.
+        light *= 1.-.28*body*np.exp(-((y+.234)/.055)**2-((abs(v[:,0])-.111)/.065)**4)*(v[:,2]>.09)
+        light *= 1.-.33*body*smooth((y-.018)/.08)*np.exp(-((abs(v[:,0])-.115)/.069)**2)
+        color *= (1.-.33*body*np.clip((-y-.46)*48.,0,1))[:,None]
+    return (v,uv,f,w,color*light[:,None]), fabric, shapes
 
 
 def panel(outfit, center, across, up):
@@ -229,8 +332,13 @@ class Trim:
     """Un grupo de superficies por material. El borde puede replegarse hacia la tela."""
     def __init__(self):
         self.points, self.coords, self.faces, self.weights, self.colors = [],[],[],[],[]
+        self.detail = []
 
-    def patch(self, sample, region, nx, ny, tint=(1.,1.,1.), rim=0.):
+    def patch(self, sample, region, nx, ny, tint=(1.,1.,1.), rim=0., kind=None):
+        # UV2 conserva la posición local en el paño aunque varias piezas
+        # compartan el mismo recorte de color. Ver equipo_trueno.gdshader.
+        if kind is None:
+            kind = {WEBBING:2, TAPE:2, TRIM:4}.get(region,0)
         start = len(self.points)
         def grid(n):
             return [0.,*np.linspace(rim,1.-rim,n+1),1.] if rim else np.linspace(0.,1.,n+1)
@@ -242,6 +350,7 @@ class Trim:
                 self.points.append(point)
                 self.weights.append(weights)
                 self.coords.append(tex(region,x,y))
+                self.detail.append((2*kind+x,y))
                 self.colors.append(np.asarray(tint)*(.46 if edge else 1.))
                 if i and j:
                     d = start+j*len(xs)+i
@@ -249,11 +358,11 @@ class Trim:
                     self.faces.extend([(a,d-1,d),(a,d,a+1)])
 
     def tab(self, surface, x,y,w,h, region=CANVAS, depth=.006, nx=4, ny=3,
-            tint=(1.,1.,1.), rim=.055, slope=0.):
+            tint=(1.,1.,1.), rim=.055, slope=0., kind=None):
         def at(u,v,edge):
             return surface(x+(u-.5)*w,y+(.5-v)*h+(u-.5)*slope,
                            depth-.003 if edge else depth)
-        self.patch(at,region,nx,ny,tint,rim)
+        self.patch(at,region,nx,ny,tint,rim,kind)
 
     def mesh(self):
         faces = np.array(self.faces)
@@ -281,22 +390,32 @@ def bindings(human, cloth):
         rear = max(0.,-cos(a))
         point = np.array([x*sin(a),base+y+.009*(1-cos(a)),z+r*cos(a)+.041*rear*v])
         return point,blend('spine_03','neck_01',np.clip((y+.005)*7.,0,.66))
-    wool = [.225,.214,.19] if human.role=='jefe' else [.29,.32,.29]
-    cloth.patch(neck,CANVAS,32,len(rows)-1,wool)
+    wool = [.021,.032,.051] if human.jacket else [.29,.32,.29]
+    if not human.jacket:
+        # Presilla acanalada del cuello de punto. Cerrar el escote en el esternón.
+        rows[:5] = [(.084,.059,.054,.026),(.086,.070,.068,.024),(.084,.075,.071,.024),
+                    (.074,.076,.073,.023),(.070,.078,.073,.023)]
+        start = len(cloth.points)
+        cloth.patch(neck,CANVAS,56,len(rows)-1,wool,kind=5)
+        for j,shade in enumerate([.36,.72,1.,1.,.52,.83]):
+            for i in range(57):
+                cloth.colors[start+57*j+i] *= shade
     for side in ('l','r'):
         elbow,wrist = 'lowerarm_'+side,'hand_'+side
         origin = joint(human,wrist)
         along = unit(origin-joint(human,elbow))
         x = unit(np.cross(along,[0,0,1]))
         y = np.cross(along,x)
-        radius = .045 if human.role=='jefe' else .041
+        radius = .045 if human.jacket else .041
         def cuff(u,v,edge):
             a = 2*pi*u
             ring = [.92,1.16,1.10,1.06,1.035,1.025,.95,.71][round(v*7)]
             d = -.053+v*.069
             point = origin+along*d+(x*cos(a)+y*sin(a))*radius*ring
             return point,blend(elbow,wrist,.065+.43*v)
-        cloth.patch(cuff,CANVAS,20,7,wool)
+        cloth.patch(cuff,CANVAS,28 if human.jacket else 20,7,wool,kind=14 if human.jacket else 5)
+        if human.jacket:
+            continue
         # Faja de cierre del puño.
         def fastening(u,v,edge):
             a = 2*pi*u
@@ -345,7 +464,7 @@ def strap_frames(outfit, base, side):
 
 def harness(outfit, base, cloth, steel):
     back = panel(outfit,[0,base,0],[-1,0,0],[0,1,0])
-    webbing = [1.,.94,.75]
+    webbing = [1.,.99,.86]
     cloth.tab(back,0,-.106,.278,.045,WEBBING,.006,24,4,webbing)
     for side in (-1,1):
         centers,across,normal,weights,height = strap_frames(outfit,base,side)
@@ -355,7 +474,7 @@ def harness(outfit, base, cloth, steel):
             depth = .002 if edge else .009+.0015*sin(pi*u)
             return p+normal[i]*depth,weights[i]
         start = len(cloth.points)
-        cloth.patch(strap,WEBBING,8,len(centers)-3,webbing,1./(len(centers)-1))
+        cloth.patch(strap,WEBBING,8,len(centers)-3,webbing,1./(len(centers)-1),kind=1)
         for i in range(start,len(cloth.points),11):
             for j in (1,9):
                 cloth.colors[i+j] *= .71
@@ -380,12 +499,21 @@ def harness(outfit, base, cloth, steel):
         # Refuerzo de clavícula y pasadores.
         pad = attachment(-.06)
         cloth.tab(pad,0,0,.047,.082,TAPE,.016,6,8,[.88,.80,.63])
-        for h in (-.018,.018):
-            steel.tab(pad,0,h,.040,.008,depth=.021,nx=5,ny=2)
-        cloth.tab(pad,0,0,.027,.029,WEBBING,.019,4,3,webbing)
+        # Marco de acero con radios de esquina y cinta doble en el centro.
+        def frame(u,v,edge):
+            a = 2*pi*u
+            def rounded(x):
+                return np.sign(x)*abs(x)**.36
+            x,y = rounded(cos(a)),rounded(sin(a))
+            b = 2*pi*v
+            return pad(x*(.0215+.00265*cos(b)),y*(.019+.00265*cos(b)),.020+.003*sin(b))
+        steel.patch(frame,CANVAS,48,8)
+        steel.tab(pad,0,0,.043,.006,depth=.021,nx=5,ny=3)
+        cloth.tab(pad,0,-.005,.030,.041,WEBBING,.023,5,4,webbing)
+        cloth.tab(pad,0,-.023,.036,.008,TAPE,.025,5,3,[.77,.72,.54])
 
 
-def pockets(human, outfit, cloth, steel):
+def pockets(human, outfit, cloth, steel, patches):
     """Portaútiles lateral, bolsillos de muslo y parches bordados."""
     for side,s in [('l',1),('r',-1)]:
         shoulder = joint(human,'upperarm_'+side)
@@ -394,8 +522,11 @@ def pockets(human, outfit, cloth, steel):
         normal = np.cross([0,0,-s],up)
         tangent = unit(np.cross(up,.884*normal+np.array([0,0,.48])))
         sleeve = panel(outfit,shoulder+delta*.36,tangent,up)
-        cloth.tab(sleeve,0,.014,.087,.059,FLAG,.007,9,6)
-        if human.role=='jefe':
+        # La base y el dibujo pertenecen a la misma pieza desmontable.
+        mount = Trim()
+        mount.tab(sleeve,0,.025,.079,.083 if s<0 else .051,CANVAS,.006,9,9,rim=0.)
+        patches['MangaDerecha' if s<0 else 'MangaIzquierda'] = mount
+        if human.jacket:
             continue
         # Bolsillo del brazo con fuelle, cierre lateral y dos trabas.
         cloth.tab(sleeve,0,-.073,.091,.101,CANVAS,.008,8,8,[.72,.74,.69])
@@ -419,16 +550,30 @@ def collar(human, base, cloth):
     """Cuello vuelto de una sola pieza. Pares de puntos del doblez y el borde
     libre en milímetros, desde la nuca hasta la punta sobre el pecho."""
     pattern = np.array([
-        [[ 0,137,-55],[  0, 58,-106]],
-        [[37,136,-49],[ 53, 63,-101]],
-        [[66,134,-31],[ 96, 79, -83]],
-        [[83,130, -3],[130,100, -42]],
-        [[85,122, 24],[139,106,   7]],
-        [[81,107, 54],[135, 94,  54]],
-        [[72, 84, 82],[126, 64,  94]],
-        [[60, 58,104],[108, 29, 131]],
-        [[45, 27,127],[ 93, -9, 151]],
+        [[ 0,128,-58],[  0, 47,-108]],
+        [[33,126,-52],[ 54, 53,-107]],
+        [[61,122,-37],[ 91, 70, -91]],
+        [[77,111, -7],[107,104, -41]],
+        [[80,106, 24],[110,101,   7]],
+        [[79,100, 56],[108, 86,  58]],
+        [[76, 86, 83],[110, 57,  98]],
+        [[67, 60,106],[117, 23, 130]],
+        [[58, 38,128],[119,  1, 144]],
+        [[48,  2,147],[114,-13, 149]],
     ])*.001
+    pilot = not human.jacket
+    if pilot:
+        # Cuello de gabardina más corto. El borde termina por dentro del arnés.
+        pattern = np.array([
+            [[ 0,119,-54],[  0, 59,-84]],
+            [[40,118,-40],[ 53, 64,-77]],
+            [[66,115,-12],[ 88, 71,-42]],
+            [[73,110, 31],[101, 78, 20]],
+            [[73, 99, 62],[105, 69, 78]],
+            [[68, 82, 90],[103, 51,106]],
+            [[60, 61,109],[ 96, 25,118]],
+            [[49, 36,118],[ 87,  6,120]],
+        ])*.001
     # Una curva continua a través de la nuca. La tela tiene una pequeña
     # panza entre los dos bordes y remata en un canto cosido.
     control = np.concatenate([pattern[:0:-1],pattern*[-1,1,1]])
@@ -443,54 +588,59 @@ def collar(human, base, cloth):
     normals /= np.linalg.norm(normals,axis=1,keepdims=True)
     rows = [(0.,-.026),(-.03,-.009),(0.,0.),(.065,.004),(.25,.007),
             (.56,.008),(.82,.004),(.91,.002),(.94,.001),(.97,.001),(1.,0.),(1.,-.004),(.94,-.009)]
-    def leather(u,v,edge):
+    def roll(u,v,edge):
         i = round(u*(len(fold)-1))
         t,d = rows[round(v*(len(rows)-1))]
         p = (1.-t)*fold[i]+t*hem[i]+d*normals[i]
+        if not pilot:
+            # Doble vuelta entallada. Costado más bajo en el lado del cierre.
+            p[1] += .004*np.tanh(p[0]*17.)*smooth((p[2]-.035)/.072)
+            taper = (1.-t)*smooth((.103-p[2])/.073)
+            p[0] *= 1.-.105*taper
+            p[1] -= .008*taper
+            if v==0.:
+                p[0] *= .76
+                p[1] -= .014
         weights = np.zeros(len(human.bones))
         neck = .16*(1.-t)*smooth((p[1]-.055)/.073)
         weights[human.bones.index('neck_01')] = neck
         weights[human.bones.index('spine_03')] = 1.-neck
         return p+[0,base,0],weights
     start = len(cloth.points)
-    cloth.patch(leather,LEATHER,len(fold)-1,len(rows)-1,[.80,.69,.61])
+    region = CANVAS
+    tint = [.76,.94,.82] if pilot else [.033,.052,.086]
+    cloth.patch(roll,region,len(fold)-1,len(rows)-1,tint,kind=6 if pilot else 10)
     for j,shade in enumerate([.33,.56,.88,1.,1.,1.,1.,.96,.66,1.,.91,.48,.31]):
         for i in range(len(fold)):
             idx = start+j*len(fold)+i
             cloth.colors[idx] *= shade
             # La costura de la nuca divide el corte en dos mitades.
-            cloth.coords[idx] = tex(LEATHER,abs(2*i/(len(fold)-1)-1.),.37+.24*rows[j][0])
+            cloth.coords[idx] = tex(region,abs(2*i/(len(fold)-1)-1.),.37+.24*rows[j][0])
 
 
-def jacket(front, cloth, steel):
-    """Tapeta de cuero y las dos ramas abiertas del cierre."""
-    def placket(x, y, depth):
-        left, wl = front(-.046,y,0.)
-        right, wr = front(.046,y,0.)
-        t = x/.092+.5
-        point = (1-t)*left+t*right
-        point[2] += depth + .004*sin(pi*t)
-        point[0] *= 1.-.45*smooth((y+.12)/.08)
-        point[1] += .007*(2*t-1)**2*np.clip((y+.1)/.06,0,1)
-        return point,(1-t)*wl+t*wr
-    cloth.tab(placket,0,-.232,.092,.383,LEATHER,.009,9,28,[.84,.79,.73],.02)
-    cloth.tab(placket,0,-.237,.029,.373,(917,705,965,1224),.013,4,26,rim=.018)
-    cloth.tab(placket,0,-.058,.028,.039,(917,626,965,702),.015,4,4)
-    steel.tab(placket,0,-.066,.009,.018,depth=.018,nx=2,ny=2)
-    cloth.tab(front,.093,-.057,.082,.037,WING,.008,8,4,slope=-.005)
-    for s in [-1,1]:
+def flightsuit(human, base, cloth):
+    """Las ramas del cierre abierto suben por debajo del cuello vuelto."""
+    collar(human,base,cloth)
+    weights = np.zeros(len(human.bones))
+    weights[human.bones.index('spine_03')] = 1.
+    for side in [-1,1]:
         def facing(u,v,edge):
-            # Ocultar la unión de la cara interna con el cuello de punto.
-            x = .064-.053*v
-            y = .066-.121*v
-            p,w = front(s*(x+.022),y,0.)
-            p[0] = s*x+.021*(u-.5)
-            p[2] += .008-(.009 if edge else 0.)
-            return p,w
-        cloth.patch(facing,LEATHER,4,12,[.66,.58,.52],.04)
-        cloth.tab(front,s*.098,-.249,.114,.142,POCKET,.012,10,10)
-        cloth.tab(front,s*.098,-.197,.117,.050,(630,955,884,1077),.018,10,4)
-        steel.tab(front,s*.098,-.204,.009,.009,depth=.021,nx=2,ny=2)
+            x = side*(.058-.046*v+.019*(u-.5))
+            y = .057-.093*v
+            z = .118+.019*v*v-.002*u+.003*sin(pi*u)-(.005 if edge else 0.)
+            return np.array([x,base+y,z]),weights
+        start = len(cloth.points)
+        cloth.patch(facing,CANVAS,6,10,[.64,.78,.68],.043)
+        for i in range(start,len(cloth.points)):
+            u,v = (i-start)%9/8, (i-start)//9/12
+            cloth.coords[i] = tex(CANVAS,.65+.064*u,.3+.31*v)
+            if u<.26:
+                cloth.colors[i] *= .55
+        def teeth(u,v,edge):
+            point,w = facing(.13+.18*u,.12+.88*v,False)
+            point[2] += .0012
+            return point,w
+        cloth.patch(teeth,(306,77,318,190),2,10,[.81,.81,.77])
 
 
 def tailor(human, outfit):
@@ -498,31 +648,84 @@ def tailor(human, outfit):
     base = joint(human,'upperarm_l')[1]
     front = panel(outfit,[0,base,0],[1,0,0],[0,1,0])
     bindings(human,cloth)
-    chief = human.role=='jefe'
-    pockets(human,outfit,cloth,steel)
-    if chief:
-        collar(human,base,cloth)
-        jacket(front,cloth,steel)
-        return cloth.mesh(),steel.mesh()
-    harness(outfit,base,cloth,steel)
+    patches = {'Pecho':Trim()}
+    patches['Pecho'].tab(front,.059,-.076,.087,.031,CANVAS,.009,9,4,rim=0.)
+    pockets(human,outfit,cloth,steel,patches)
+    layers = {}
+    layers['Mameluco'] = Trim()
+    layers['Tiradores'] = Trim()
+    flightsuit(human,base,layers['Mameluco'])
+    layers['Correaje'],layers['Hebillas'] = Trim(),Trim()
+    harness(outfit,base,layers['Correaje'],layers['Hebillas'])
+    belt(outfit,base,layers['Correaje'],layers['Hebillas'])
+    layers['Proteccion'] = immersion(front)
     # Frente del mameluco, costuras, huecos con cremallera y tiradores.
-    cloth.tab(front,0,-.228,.026,.395,TRIM,.006,4,26)
-    cloth.tab(front,0,-.054,.018,.041,(302,4,329,70),.010,3,4)
-    steel.tab(front,0,-.056,.009,.018,depth=.015,nx=2,ny=2)
+    layers['Mameluco'].tab(front,0,-.228,.026,.395,TRIM,.006,4,26)
+    layers['Mameluco'].tab(front,0,-.054,.018,.041,(302,4,329,70),.010,3,4)
+    layers['Tiradores'].tab(front,0,-.056,.009,.018,depth=.015,nx=2,ny=2)
     for s in (-1,1):
         x = s*.059
-        cloth.tab(front,x,-.181,.072,.115,(365,303,592,557),.006,7,8,[.94,.94,.88])
-        cloth.tab(front,x,-.132,.074,.023,(369,213,595,261),.011,9,3,slope=.011*s)
-        cloth.tab(front,x-.025*s,-.150,.009,.023,(378,234,403,292),.015,2,3)
-        steel.tab(front,x-.025*s,-.146,.005,.011,depth=.018,nx=1,ny=2)
-    cloth.tab(front,.061,-.077,.073,.034,WING,.007,8,4)
-    def roundel(u,v,edge):
-        a = 2*pi*u
-        radius = .032*(.002+v)
-        return front(-.061+radius*cos(a),-.074+radius*sin(a),.007-.003*(v**10))
-    first = len(cloth.coords)
-    cloth.patch(roundel,HAWK,24,4)
-    for i in range(first,len(cloth.coords)):
-        v,u = divmod(i-first,25)
-        cloth.coords[i] = tex(HAWK,.5+.48*v/4*cos(pi*u/12),.5-.48*v/4*sin(pi*u/12))
-    return cloth.mesh(),steel.mesh()
+        layers['Mameluco'].tab(front,x,-.181,.072,.115,(365,303,592,557),.006,7,8,[.94,.94,.88])
+        layers['Mameluco'].tab(front,x,-.132,.074,.023,(369,213,595,261),.011,9,3,slope=.011*s)
+        layers['Mameluco'].tab(front,x-.025*s,-.150,.009,.023,(378,234,403,292),.015,2,3)
+        layers['Tiradores'].tab(front,x-.025*s,-.146,.005,.011,depth=.018,nx=1,ny=2)
+    return cloth,steel,layers,patches
+
+
+def boots(human, mesh):
+    """Meter la caña dentro de la pernera sin hundir la puntera o la suela."""
+    if human.jacket:
+        return
+    v = mesh[0]
+    for side,sign in [('l',1),('r',-1)]:
+        ankle, knee = [joint(human,bone+'_'+side) for bone in ('foot','calf')]
+        axis = (knee-ankle)/(knee[1]-ankle[1])
+        center = ankle + np.outer(v[:,1]-ankle[1],axis)
+        amount = smooth((v[:,1]-.132)/.05)*(v[:,0]*sign>0)
+        v -= (v-center)*amount[:,None]*.26
+        v[:,2] -= amount*.005
+
+
+def belt(outfit, base, cloth, steel):
+    """Cinto continuo, con cuatro pasadores y cierre central."""
+    v,uv,f,w = outfit[:4]
+    core = v,uv,f[np.abs(v[f[:,:,0],0]).max(1)<.26],w
+    # Proyectar cada generatriz sobre el mismo torso que el tirante.
+    sections = []
+    for a in np.linspace(-pi,pi,65):
+        sections.append(panel(core,[0,base,0],[cos(a),0,-sin(a)],[0,1,0]))
+    def strip(u,v,edge):
+        at = sections[round(u*64)]
+        return at(0.,-.405+(.5-v)*.057,.012+.003*sin(pi*v))
+    cloth.patch(strip,WEBBING,64,5,[.71,.72,.59])
+    for s in (-1,1):
+        surface = panel(core,[0,base,0],[s,0,0],[0,1,0])
+        for x in (-.106,.106):
+            cloth.tab(surface,x,-.399,.044,.082,TAPE,.022,4,6,[.65,.66,.53])
+            for d in (-.021,.021):
+                steel.tab(surface,x+d,-.399,.005,.044,depth=.026,nx=1,ny=2)
+            for d in (-.02,.02):
+                steel.tab(surface,x,-.399+d,.047,.005,depth=.026,nx=2,ny=1)
+    front = panel(core,[0,base,0],[1,0,0],[0,1,0])
+    steel.tab(front,0,-.405,.079,.055,depth=.024,nx=6,ny=3)
+    cloth.tab(front,0,-.405,.062,.039,LEATHER,.027,5,3,[.37,.35,.29])
+    steel.tab(front,.003,-.405,.036,.026,depth=.031,nx=3,ny=2)
+
+
+def immersion(front):
+    """Solapa estanca diagonal y aro de cierre del traje de protección."""
+    cover = Trim()
+    # Plastrón y puño alto que cubren el escote abierto del mameluco.
+    cover.tab(front,.0,-.079,.154,.098,CANVAS,.008,12,8,[.79,.82,.8])
+    for side in (-1,1):
+        cover.tab(front,side*.063,-.196,.079,.106,TAPE,.008,7,5,[.63,.68,.66])
+    def seam(u,v,edge):
+        x = .064-.152*v
+        return front(x+(u-.5)*.041,-.034-.32*v,.021+.005*sin(pi*u)-.008*edge)
+    def zipper(u,v,edge):
+        x = .064-.152*v
+        return front(x+(u-.5)*.013,-.034-.32*v,.028+.002*sin(pi*u))
+    cover.patch(seam,LEATHER,6,24,[.27,.29,.28],.046)
+    cover.patch(zipper,TRIM,3,24,kind=4)
+    cover.tab(front,-.085,-.353,.03,.036,TAPE,.032)
+    return cover

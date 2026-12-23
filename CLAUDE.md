@@ -42,7 +42,7 @@ todo queda relajado/instantáneo como antes. Resultado: rasante = "calmo pero te
 **[RESUELTO] Pata Fuel del triángulo** (validada por sensación): combustible 0..1 en `aircraft.gd` que se
 quema ∝ acelerador y **×1.5 en la banda Agua** (`fuel_low_mult`), con alarma de bajo nivel y **flameout**
 (sin empuje) al vaciarse; respawn = tanque lleno. Tunables en `flight_tuning.tres` (grupo *Fuel*): duración
-por `fuel_burn`. HUD muestra `FUEL %` + avisos. **Falta:** reabastecimiento en vuelo (KC-130), es de misión.
+por `fuel_burn`. HUD muestra `FUEL %` + avisos. La campaña admite reabastecimiento con KC-130 mediante `MissionDef.refuel`. Ver [configuración y pruebas](docs/campana.md#reabastecimiento-en-vuelo).
 
 **[RESUELTO] Pata Radar (firma) + combate Fase 1** (se siente bien, tune fino pendiente): `aircraft.gd`
 `signature()` = 0 con EMCON, si no ∝ altitud (`radar_full_alt`=150 m, *inversa* de la banda Agua). Combate

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="CrewMember" format=3]
+
+[ext_resource type="Script" path="res://src/mission/crew_member.gd" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/radio/numeral.tscn" id="radio"]
+[ext_resource type="Texture2D" path="res://assets/textures/hangar/dos.png" id="face"]
+
+[ext_resource type="Texture2D" path="res://assets/textures/dos_matiz.png" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/textures/dos_relieve.png" id="relief"]
+
+[resource]
+script = ExtResource("script")
+identity = &"piloto_b"
+voice = &"piloto_b"
+avatar = ExtResource("radio")
+body = "res://assets/models/tripulacion/dos.glb"
+portrait = ExtResource("face")
+skin_detail = ExtResource("skin")
+skin_relief = ExtResource("relief")
+hair_tint = Vector3(0.55, 0.52, 0.56)
+iris_tint = Vector3(0.55, 0.61, 0.68)
+beard = 0.37
+phase = 4.4
+breath_rate = 1.48
+emphasis = 0.86
+reaction = 0.219
+hand_bias = -0.83
+nod_scale = 1.29
+eyes_lead = 0.055
+palm_offset = -0.0002
+arm_swing = 0.74
+weight_transfer = 1.01
+forward_lean = 1.6

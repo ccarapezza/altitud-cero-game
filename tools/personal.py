@@ -3,6 +3,7 @@ python3 tools/personal.py. Proyecta UV sobre mallas, conserva los atlas de orige
 """
 from math import pi, sin, cos, exp, copysign
 import numpy as np
+import casco_vuelo
 from skyhawk import Jet, OUT, uv, _finish
 
 IMAGES = ['../textures/personal.png', '../textures/equipo.png']
@@ -263,27 +264,6 @@ def arms(m,k,lean):
         m.part('Equipo','Detalles')
 
 
-def helmet(m):
-    m.part('Casco','Fibra')
-    ivory='d9d6c9'
-    rows=[(.0,.126,.13,-.013,0),(.02,.146,.137,-.01,0),(.096,.156,.158,0,0),
-          (.146,.156,.17,0,0),(.191,.142,.162,-.016,0),(.238,.114,.135,-.011,0),
-          (.274,.06,.071,-.014,0),(.283,.004,.006,-.01,0)]
-    rings(m,rows,None,28,color=ivory,material='Fibra')
-    rings(m,[(.022,.148,.168,0,0),(.109,.16,.181,0,0),(.159,.155,.182,0,0)],
-          None,18,color='1a2022',material='Visor',start=-1.11,end=1.11)
-    rings(m,[(.152,.162,.192,0,0),(.169,.16,.194,0,0),(.196,.15,.177,-.007,0),
-             (.241,.109,.13,-.004,0)],None,20,color=ivory,material='Fibra',start=-1.15,end=1.15)
-    for s in (-1,1):
-        m.tube((s*.117,.084,.016),(s*.162,.084,.016),.086,ivory,16,.069,'Fibra')
-        m.tube((s*.158,.102,.037),(s*.168,.102,.037),.019,'656456',12,material='Hebillas')
-        m.tube((s*.127,.037,.086),(s*.151,.151,.08),.009,BOOT)
-    for j,col in enumerate(['6393b1','e4e0ce','6393b1']):
-        m.box((0,.158+.013*j,-.183+j*.0025),(.072,.013,.003),col)
-    m.tube((0,.173,-.180),(0,.173,-.185),.005,'b48a2d')
-    m.tube((0,.277,-.022),(0,.286,-.022),.015,'99938a',10)
-
-
 if __name__=='__main__':
     for k,name in enumerate(['jefe','uno','dos','mecanico']):
         m=Jet()
@@ -296,6 +276,4 @@ if __name__=='__main__':
                 points = [(x*(.87 if k!=0 else .88),y-.012*min(1,max(0,(y-1.19)*6)),z) for x,y,z in verts]
                 triangles[i]=(points,tex,col,g)
         m.write(OUT,'personal_'+name,MATERIALS,IMAGES)
-    m=Jet()
-    helmet(m)
-    m.write(OUT,'casco',{k:v for k,v in MATERIALS.items() if k not in ('Piel','Gabardina','Cuero')},[])
+    casco_vuelo.export(OUT/'casco.glb')

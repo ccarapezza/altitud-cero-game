@@ -18,6 +18,7 @@ var tuning: FlightTuning
 var close_chase := false
 var reduce_motion := false
 var observation_target: Node3D
+var refueling: RefuelFlight
 var _normal_fov := 0.
 var _observing_time := 0.
 var _mode := Mode.CHASE
@@ -135,6 +136,8 @@ func _process(delta: float) -> void:
 			_cockpit(view, delta)
 		_:
 			_tactical(view, delta)
+	if refueling:
+		_refuel_view(view)
 	if observation_target:
 		# Mantener la cámara habitual actualizada detrás de la vista de observación.
 		_observing_time += delta
@@ -153,6 +156,32 @@ func _process(delta: float) -> void:
 			_air.set_shader_parameter(&"velocity", aircraft.velocity)
 			_air.set_shader_parameter(&"intensity", _speed_effect() * (.43 if is_cockpit() else .66))
 
+
+func _refuel_view(view: Transform3D) -> void:
+	var flight := refueling
+	var weight := smoothstep(.0,4.,flight.elapsed)
+	if flight.phase == RefuelFlight.Phase.DEPART:
+		weight *= 1.-smoothstep(1.,5.95,flight.since)
+	var approach := smoothstep(.0,flight.profile.join_s,flight.elapsed)
+	var offset := Vector3(-17.,5.8,5.1).lerp(Vector3(-18.65,5.8,9.35),approach)
+	var focus := Vector3(9.,1.18,-8.34)
+	var lens := 54.
+	if _mode==Mode.COCKPIT:
+		offset = Vector3(2.36,1.32,0.)
+		focus = Vector3(14.,-.85,-.26)
+		lens = 56.
+	elif _mode==Mode.TACTICAL:
+		offset = Vector3(-21.,14.,23.)
+		focus = Vector3(17.,1.,-10.)
+		lens = 51.
+	if not reduce_motion:
+		var t := flight.elapsed
+		var bump := exp(-flight.since*6.) if flight.phase in [RefuelFlight.Phase.TRANSFER,RefuelFlight.Phase.RECOVER,RefuelFlight.Phase.DEPART] else 0.
+		offset += Vector3(0.,.022*sin(t*8.3)+bump*.11*sin(33.*t),.018*sin(13.*t))
+	var pose := Transform3D(Basis.IDENTITY,view.origin+view.basis*offset/tuning.meters_per_unit)
+	pose = pose.looking_at(view.origin+view.basis*focus/tuning.meters_per_unit,view.basis.y)
+	global_transform = global_transform.interpolate_with(pose,weight)
+	fov = lerpf(fov,lens,weight)
 
 func _chase(view: Transform3D, delta: float) -> void:
 	var p := view.origin

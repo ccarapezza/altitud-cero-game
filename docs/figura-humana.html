@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La sección Trueno · Estudio de personajes · Altitud Cero</title>
+<style>
+@font-face{font-family:Radio;src:url(../assets/fonts/NotoSansMono-Medium.ttf);font-display:swap}
+@font-face{font-family:Titular;src:url(../assets/fonts/NotoSansDisplay-ExtraCondensedBlack.ttf);font-display:swap}
+:root{color-scheme:dark;--paper:#f4f0e0;--gold:#ffbf71;--line:#314650;--ice:#b7d0db;--mono:Radio,monospace}
+*{box-sizing:border-box}
+body{background:#0a1219;color:#d2dfe5;margin:0;font:17px/1.52 system-ui,sans-serif}
+main{width:min(1140px,calc(100% - 40px));margin:auto;padding:22px 0 48px}
+header,footer,.actions,.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+header,footer,.tag,button,code,.bar{font:13px/1.5 var(--mono)}
+header,footer{color:var(--ice);letter-spacing:.08em}
+header{border-bottom:1px solid var(--line);padding-bottom:14px}
+a{color:#afe0f2;text-underline-offset:3px}
+a:hover{color:var(--paper)}
+h1,h2,h3{margin:0;color:var(--paper);line-height:1.04}
+h1,h2{font-family:Titular,sans-serif;text-transform:uppercase;letter-spacing:.01em}
+h1{font-size:clamp(38px,5vw,61px)}
+h2{font-size:clamp(31px,3vw,40px)}
+h3{font-size:18px;line-height:1.35}
+.actions{margin:23px 0 18px;align-items:baseline}
+.actions a{font:13px var(--mono)}
+.hero{display:grid;grid-template-columns:2.35fr 1fr;gap:25px}
+video{display:block;background:#060d11;width:100%;aspect-ratio:16/9}
+figure{margin:0;min-width:0}
+.hero>*{min-width:0}
+#marcha .actions{margin:0 0 12px}
+#zancada{aspect-ratio:32/17;background:#172632 url(estudio/personal/trueno-ciclo.webp) 0 0/400% 600% no-repeat}
+#zancada.anterior{background-image:url(estudio/personal/trueno-ciclo-antes.webp)}
+#comparar,#uniforme{margin-top:18px;scroll-margin-top:16px}
+#cursor{display:flex;align-items:center;gap:14px;margin:10px 0}
+#cuadro{flex:1;accent-color:var(--gold);min-width:0;height:32px;cursor:pointer}
+#cursor button{min-width:44px;font-size:18px}
+#momento{font:15px var(--mono);color:var(--gold)}
+#reparto,#utileria,#marcha,#rostros,#vestuario,#plan,#gesto{scroll-margin-top:16px}
+#utileria .actions{margin:0 0 12px}
+#utileria .pair{margin-bottom:0}
+#utileria img:hover{outline:1px solid var(--gold)}
+#vestuario .actions{margin:0 0 12px}
+#vestuario .hero{align-items:start}
+#vestuario .actions .bar{padding:0}
+#equipo{margin:0 0 10px}
+#equipo:hover{outline:1px solid var(--gold)}
+#reparto h2,#vestuario h3{margin-bottom:12px}
+.bar{justify-content:start;gap:6px;padding:10px 0}
+button{border:1px solid var(--line);background:#121f29;color:var(--ice);cursor:pointer;padding:9px 12px;min-height:40px}
+button:hover{border-color:var(--ice)}
+button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#111921}
+button:focus-visible,video:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.tag{letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin:0 0 12px}
+figcaption{color:var(--ice);font-size:14px;min-height:2.9em}
+p{margin:.6em 0 1em}
+aside{border-top:3px solid var(--gold);padding-top:16px}
+aside p{font-size:16px}
+strong{color:var(--paper)}
+section,details,footer{border-top:1px solid var(--line);margin-top:21px;padding-top:22px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:25px;margin:16px 0 0}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:12px}
+.row{display:grid;grid-template-columns:minmax(190px,1fr) 3fr;gap:20px;margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
+.row p{margin:0}
+summary{cursor:pointer;color:var(--gold)}
+details{font-size:15px}
+code{overflow-wrap:anywhere}
+@media (max-width:920px){.hero{grid-template-columns:1fr}.bar{flex-wrap:wrap}.actions{gap:10px}aside{padding-top:12px}}
+@media (max-width:640px){main{width:calc(100% - 28px)}.row,.pair{grid-template-columns:1fr;gap:10px}header,footer{font-size:11px}.bar button{font-size:12px;padding:8px 9px}body{font-size:16px}}
+#rostros .actions{margin:0 0 10px;align-items:center}
+#rostros .bar{padding:0}
+#rostros .bar+.bar{border-left:1px solid var(--line);padding-left:12px}
+#rostros .controles{display:flex;flex-wrap:wrap;gap:12px}
+#caras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+#caras figure{background:#14202a}
+#caras img{margin:0;aspect-ratio:544/678;object-position:left}
+#caras figure:nth-child(2) img{object-position:center}
+#caras figure:nth-child(3) img{object-position:right}
+#caras figcaption{padding:10px 15px 16px;line-height:1.5}
+#caras strong{display:block;font:16px var(--mono);color:var(--gold);margin-bottom:4px}
+#estado{font-size:15px;color:var(--ice)}
+#angulos{padding:0 0 10px}
+@media(max-width:640px){
+ #caras{grid-template-columns:1fr;gap:14px}
+ #rostros .bar+.bar{padding-left:0;border-left:0}
+ #rostros .controles{gap:8px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><a href="gdd.html#m1">‹ ALTITUD CERO</a><span>TRUENO &nbsp; / &nbsp; ESTUDIO DE PERSONAJES</span></header>
+<div class="actions"><h1>La sección Trueno</h1><a href="#utileria">Cascos y mesa ↓</a><a href="#marcha">Caminata ↓</a><a href="#rostros">Rostros ↓</a><a href="#vestuario">Vestuario ↓</a><a href="#uniforme">Pañuelos ↓</a></div>
+<div class="hero" id="reparto">
+  <figure>
+    <div class="bar" id="angulos" role="group" aria-label="Cámara de la charla">
+      <button type="button" data-cam="reparto" aria-controls="seccion" aria-pressed="true">Plano de misión</button>
+      <button type="button" data-cam="caras" aria-controls="seccion" aria-pressed="false">Caras</button>
+      <button type="button" data-cam="manos" aria-controls="seccion" aria-pressed="false">Manos</button>
+    </div>
+    <video id="seccion" poster="estudio/personal/trueno-reparto.jpg" controls playsinline preload="metadata" aria-label="Trueno reparte tareas, Dos confirma y Operaciones da la orden. Audio y subtítulos del juego." aria-describedby="nota-seccion" src="estudio/personal/trueno-reparto.mp4"></video>
+    <div class="bar" role="group" aria-label="Revisar las intervenciones de la sección">
+      <button type="button" class="replay">▶ Inicio</button>
+      <button type="button" data-frame="26">Guía</button>
+      <button type="button" data-frame="68">Carta</button>
+      <button type="button" data-frame="155">Dos</button>
+      <button type="button" data-frame="243">Operaciones</button>
+      <button type="button" data-frame="293">Giro</button>
+      <button type="button" data-frame="376">Cierre</button>
+      <button type="button" class="slow" aria-pressed="false">Velocidad ½×</button>
+    </div>
+    <figcaption id="nota-seccion" aria-live="polite">Elegí un momento para pausar la charla. Cambiá de cámara para ver el mismo gesto desde otro ángulo.</figcaption>
+  </figure>
+  <aside>
+    <div class="tag">Río Gallegos &nbsp; / &nbsp; 1 MAY 1982</div>
+    <h2>Antes de salir</h2>
+    <p>En <strong>Manos</strong>, fijate cómo Uno indica el sector que le toca a Dos y cómo el numeral responde sin soltar el casco. En <strong>Caras</strong> podés seguir la mirada de Uno cuando consulta la carta.</p>
+    <p><a href="#plan">Ver el plan completo y la salida a los aviones ↓</a></p>
+    <p>Descargá la charla de 14,8 s en <a href="estudio/personal/trueno-reparto.mp4" download>plano de misión</a>, <a href="estudio/personal/trueno-caras.mp4" download>primeros planos</a> o <a href="estudio/personal/trueno-manos.mp4" download>detalle de manos</a>.</p>
+  </aside>
+</div>
+<section id="utileria">
+  <div class="actions">
+    <h2>Alrededor de la carta</h2>
+    <a href="estudio/personal/trueno-utileria.mp4" download>Descargar comparación · 21 s sin audio ↓</a>
+  </div>
+  <div class="hero">
+    <figure>
+      <video id="objetos" poster="estudio/personal/trueno-utileria.jpg" muted controls playsinline preload="metadata" aria-label="Antes y después de los cascos, la mesa, el rostro y la ropa del oficial en Godot" aria-describedby="nota-objetos" src="estudio/personal/trueno-utileria.mp4"></video>
+      <div class="bar" role="group" aria-label="Detener la comparación en un detalle">
+        <button type="button" class="replay">▶ Inicio</button>
+        <button type="button" data-frame="17">Casco</button>
+        <button type="button" data-frame="104">Mano</button>
+        <button type="button" data-frame="178">Interior</button>
+        <button type="button" data-frame="216">Mesa</button>
+        <button type="button" data-frame="305">Legajos</button>
+        <button type="button" data-frame="441">Rostro</button>
+        <button type="button" data-frame="514">Tela</button>
+        <button type="button" class="slow" aria-pressed="false">Velocidad ½×</button>
+      </div>
+      <figcaption id="nota-objetos" aria-live="polite">A la izquierda, la versión anterior. A la derecha, el hangar actual. Elegí un detalle para detener la comparación.</figcaption>
+    </figure>
+    <aside>
+      <div class="tag">Godot &nbsp; / &nbsp; Misión 1</div>
+      <h3>Del tablero a la cabina</h3>
+      <p>La mano de Dos descansa sobre la copa. Al salir, el giro del brazo deja ver el forro, las orejeras y las correas. En el <a href="estudio/personal/trueno-casco-vuelo.jpg">piloto equipado</a> se ve cómo encaja el visor con la máscara.</p>
+      <h3>Operaciones</h3>
+      <p>El <a href="estudio/personal/trueno-oficial.jpg">oficial afeitado</a> tiene los pómulos más altos y el pelo entrecano. De su modelo salen las cuatro expresiones del <a href="estudio/personal/trueno-silueta.jpg">retrato que aparece con Tab</a>.</p>
+      <a href="estudio/personal/trueno-mesa.jpg">Comparar las dos mesas</a> · <a href="#plan">Ver la charla con sonido</a>
+    </aside>
+  </div>
+  <div class="pair">
+    <figure>
+      <a href="estudio/personal/trueno-tablero.jpg"><img src="estudio/personal/trueno-tablero.jpg" loading="lazy" alt="Vista de la mesa desde arriba con los dos cascos, los legajos, el jarro y la carta entre las manos de la sección"></a>
+      <figcaption>La mesa completa. La carta queda despejada para seguir el recorrido de la sección.</figcaption>
+    </figure>
+    <figure>
+      <a href="estudio/personal/trueno-jarro.jpg"><img src="estudio/personal/trueno-jarro.jpg" loading="lazy" alt="Jarro enlozado junto a una regla y dos lápices sobre el tablero de madera"></a>
+      <figcaption>El borde del tablero. La luz rasante hace visibles las vetas y las rayas en el barniz.</figcaption>
+    </figure>
+  </div>
+</section>
+<section id="marcha">
+  <div class="actions">
+    <h2>La caminata de Trueno Uno</h2>
+    <a href="estudio/personal/trueno-marcha.mp4" download>Descargar las poses y el ciclo · 8 s ↓</a>
+  </div>
+  <div class="hero">
+    <figure aria-label="Comparación de las tres vistas">
+      <div class="bar" role="group" aria-label="Modo de reproducción de la caminata">
+        <button type="button" id="andar">▶ Reproducir</button>
+        <button type="button" id="poses" aria-pressed="false">Sólo poses</button>
+        <button type="button" id="lento" aria-pressed="false">Velocidad ¼×</button>
+        <button type="button" id="anterior" aria-controls="zancada" aria-pressed="false">Versión anterior</button>
+      </div>
+      <div id="zancada" role="img" aria-label="El piloto de perfil, de frente y en tres cuartos sobre marcas de piso"></div>
+      <div id="cursor">
+        <button type="button" id="previo" aria-label="Retroceder un cuadro">←</button>
+        <input id="cuadro" type="range" min="1" max="24" value="1" aria-label="Fotograma de la caminata">
+        <button type="button" id="siguiente" aria-label="Avanzar un cuadro">→</button>
+      </div>
+      <figcaption id="momento">01 / 24 · Contacto izquierdo</figcaption>
+    </figure>
+    <aside>
+      <div class="tag">Blender → Godot &nbsp; / &nbsp; 24 fps</div>
+      <h3>Un segundo, dos pasos</h3>
+      <p>Andá al cuadro <strong>4</strong> y alterná <strong>Versión anterior</strong>. Fijate en la rodilla de apoyo. Ahora el cinturón ya empezó a subir. De frente, seguí la transferencia del peso hacia el pie que pisa.</p>
+      <p>A <strong>¼×</strong>, mirá el talón, la punta y la marca que queda debajo de la bota. Hay 32 cm entre marcas en la versión actual y 28 cm en la anterior.</p>
+      <p>En Godot, abrí <a href="../tests/Marcha.tscn"><code>tests/Marcha.tscn</code></a> con <strong>F6</strong>. Espacio pausa, <strong>B</strong> alterna las poses y <strong>L</strong> baja la velocidad.</p>
+      <a href="personajes.md#banco-de-animación">Editar las acciones en Blender</a> · <a href="#comparar">Comparar la marcha y las manos ↓</a>
+    </aside>
+  </div>
+  <div class="hero" id="comparar">
+    <figure>
+      <video id="movimiento" poster="estudio/personal/trueno-movimiento.jpg" muted controls playsinline preload="metadata" aria-label="Antes y ahora. Paso de Uno, manos de Uno y Operaciones y salida de los pilotos." src="estudio/personal/trueno-movimiento.mp4"></video>
+      <figcaption>Dos capturas previas al cambio de vestuario. A la derecha, la marcha que usa la misión.</figcaption>
+    </figure>
+    <aside>
+      <div class="tag">Antes y ahora &nbsp; / &nbsp; 17 s · sin audio</div>
+      <h3>De la carta al avión</h3>
+      <p>A los <strong>5 s</strong> Uno señala a Dos. Seguí el índice y el cierre de los otros dedos. A los <strong>9 s</strong> mirá cómo Operaciones abre la mano y vuelve a apoyarla.</p>
+      <p>A los <strong>12 s</strong> salen los pilotos. El brazo libre acompaña cada paso y la otra mano sostiene el casco.</p>
+      <a href="estudio/personal/trueno-movimiento.mp4" download>Descargar comparativo ↓</a> · <a href="#plan">Ver la escena con voces</a>
+    </aside>
+  </div>
+</section>
+<section id="rostros">
+  <div class="actions">
+    <h2>Los tres rostros</h2>
+    <div class="controles">
+      <div class="bar" role="group" aria-label="Versión del reparto">
+        <button type="button" data-version="antes" aria-pressed="false" aria-controls="caras">Antes</button>
+        <button type="button" data-version="actual" aria-pressed="true" aria-controls="caras">Ahora</button>
+      </div>
+      <div class="bar" role="group" aria-label="Ángulo de los retratos">
+        <button type="button" data-vista="frente" aria-pressed="true" aria-controls="caras">Frente</button>
+        <button type="button" data-vista="giro" aria-pressed="false" aria-controls="caras">Tres cuartos</button>
+      </div>
+    </div>
+  </div>
+  <p id="estado" aria-live="polite">Reparto actual de frente. Las dos versiones usan la misma cámara, luz y pose de reposo en Godot.</p>
+  <div id="caras">
+    <figure>
+      <img src="estudio/personal/rostros-actual-frente.jpg" alt="Trueno Uno, el guía, sin bigote">
+      <figcaption><strong>01 · Trueno Uno</strong>Conservamos el modelo del guía como referencia de proporciones, luz y detalle.</figcaption>
+    </figure>
+    <figure>
+      <img src="estudio/personal/rostros-actual-frente.jpg" alt="Trueno Dos, el numeral de pelo oscuro">
+      <figcaption><strong>02 · Trueno Dos</strong>Fijate en el arco de las cejas, el pómulo y las ondas sobre la frente. El bigote fino sigue al labio al hablar.</figcaption>
+    </figure>
+    <figure>
+      <img src="estudio/personal/rostros-actual-frente.jpg" alt="El oficial de Operaciones con camisa celeste y corbata">
+      <figcaption><strong>03 · Operaciones</strong>Fijate en el mentón, los pómulos y los surcos bajo los ojos. En tres cuartos se distinguen las canas de las sienes.</figcaption>
+    </figure>
+  </div>
+  <p><a id="ampliar-caras" href="estudio/personal/rostros-actual-frente.jpg">Abrir la lámina completa</a> · En <a href="../tests/Personal.tscn">Personal.tscn</a>, elegí <strong>7</strong>, <strong>8</strong> o <strong>9</strong> y pulsá <strong>F</strong> para acercarte. Con <strong>R</strong> volvés al cuerpo entero.</p>
+</section>
+<section id="vestuario">
+  <div class="actions">
+    <h2>Vestuario y equipo</h2>
+    <div class="bar" aria-label="Elegir una lámina de vestuario" role="group">
+      <button type="button" data-kit="elenco" aria-pressed="true" aria-controls="lamina">Reparto</button>
+      <button type="button" data-kit="mameluco" aria-pressed="false" aria-controls="lamina">Mameluco</button>
+      <button type="button" data-kit="vuelo" aria-pressed="false" aria-controls="lamina">Vuelo</button>
+      <button type="button" data-kit="variantes" aria-pressed="false" aria-controls="lamina">Antiexposición</button>
+    </div>
+  </div>
+  <div class="hero">
+    <figure id="lamina">
+      <a id="ampliar" href="estudio/personal/trueno-elenco.jpg"><img id="equipo" src="estudio/personal/trueno-elenco.jpg" alt="Guía, numeral y Operaciones de pie, de cuerpo entero"></a>
+      <figcaption>Godot 4.6.3 · Pose de reposo · Abrí la lámina para verla a tamaño completo.</figcaption>
+    </figure>
+    <aside>
+      <div class="tag">Inspección &nbsp; / &nbsp; Cuerpo entero</div>
+      <div aria-live="polite" aria-atomic="true">
+        <h3 id="prenda">Tres puestos en la mesa</h3>
+        <p id="criterio">Uno lleva un mameluco oliva. Dos tiene un verde más frío. Operaciones viste una campera de servicio azul pizarra con hombreras de brigadier. Los tres personajes son ficticios.</p>
+      </div>
+      <p>Abrí <a href="../tests/Personal.tscn"><code>tests/Personal.tscn</code></a> con <strong>F6</strong>. Elegí <strong>7, 8 o 9</strong> y pulsá <strong>U</strong> para examinar cuello, hombros y pecho. Con los pilotos, <strong>C</strong> cambia el equipo. Arrastrá con el botón derecho para ajustar la altura.</p>
+      <p><a href="personajes.md">Guía de personajes y fuentes de época</a></p>
+    </aside>
+  </div>
+  <div class="hero" id="uniforme">
+    <figure>
+      <video id="insignias" poster="estudio/personal/trueno-uniforme.jpg" muted controls playsinline preload="metadata" aria-label="Comparación del uniforme del oficial y los pañuelos de los dos pilotos en Godot" aria-describedby="nota-uniforme" src="estudio/personal/trueno-uniforme.mp4"></video>
+      <div class="bar" role="group" aria-label="Inspeccionar el vestuario">
+        <button type="button" class="replay">▶ Inicio</button>
+        <button type="button" data-frame="129">Orden</button>
+        <button type="button" data-frame="193">Cuello</button>
+        <button type="button" data-frame="250">Grado</button>
+        <button type="button" data-frame="344">Uno</button>
+        <button type="button" data-frame="418">Dos</button>
+        <button type="button" data-frame="490">Pañuelo</button>
+        <button type="button" class="slow" aria-pressed="false">Velocidad ½×</button>
+      </div>
+      <figcaption id="nota-uniforme" aria-live="polite">Archivo de la primera prueba de uniforme y pañuelos. Las dos tomas conservan el rostro anterior del oficial.</figcaption>
+    </figure>
+    <aside>
+      <div class="tag">Antes y ahora &nbsp; / &nbsp; 19 s · sin audio</div>
+      <h3>El grado y la unidad</h3>
+      <p>Las dos estrellas de las hombreras indican el grado de brigadier. Las alas del pecho identifican al aviador. Para este oficial ficticio usamos las <a href="https://www.argentina.gob.ar/fuerzaaerea/nuestra-identidad/insignias-de-la-fuerza-aerea-argentina">insignias de la FAA</a> y el <a href="https://sastreriaaeronautica.faa.mil.ar/documentos/RAG%205.pdf#page=20">reglamento de 2004</a>. El conjunto es una interpretación para 1982.</p>
+      <p>El amarillo identifica a los pilotos del <a href="https://asociacionpilotosdecaza.com.ar/wp-content/uploads/2020/11/Capitulo-06-A-4B-SKYHAWK.pdf#page=1">Grupo 5 de Caza</a>. En la escena, la tela se cruza en el pecho y los extremos quedan dentro del mameluco.</p>
+      <a href="estudio/personal/trueno-panuelo.jpg">Ver los pliegues de cerca</a> · <a href="estudio/personal/trueno-uniforme.mp4" download>Descargar video ↓</a>
+    </aside>
+  </div>
+</section>
+<section id="plan">
+  <div class="actions"><h2>De la mesa a los aviones</h2><a href="estudio/personal/trueno-hangar.mp4" download>Descargar el plan completo · 37,7 s ↓</a></div>
+  <div class="hero">
+    <figure>
+      <video id="mission" poster="estudio/personal/trueno-hangar.jpg" controls playsinline preload="metadata" aria-label="El plan de Trueno en el hangar y la salida de los pilotos hacia los A-4B" aria-describedby="nota-plan" src="estudio/personal/trueno-hangar.mp4"></video>
+      <div class="bar" role="group" aria-label="Momentos del plan">
+        <button type="button" class="replay">▶ Inicio</button>
+        <button type="button" data-frame="401">Rumbo</button>
+        <button type="button" data-frame="625">Mecánico</button>
+        <button type="button" data-frame="962">Salida</button>
+        <button type="button" data-frame="999">Cascos</button>
+        <button type="button" data-frame="1043">Pasos</button>
+        <button type="button" class="slow" aria-pressed="false">Velocidad ½×</button>
+      </div>
+      <figcaption id="nota-plan" aria-live="polite">La salida empieza a los 32 segundos. Elegí una marca para detenerte en el gesto y pulsá reproducir para seguir desde ahí.</figcaption>
+    </figure>
+    <aside>
+      <h2>Probarlo en Godot</h2>
+      <p>Para ver la caminata, abrí <a href="../tests/Personal.tscn"><code>tests/Personal.tscn</code></a>, ejecutá con <strong>F6</strong> y pulsá <strong>S</strong>. Para ver los gestos, desactivá <strong>Reducir movimiento</strong>.</p>
+      <p>Con <strong>3</strong> ves a los pilotos, con <strong>4</strong> la orden y con <strong>5</strong> la pregunta de Uno. <strong>0</strong> intercambia los pilotos. Espacio pausa. Arrastrá para girar y usá la rueda para acercarte.</p>
+      <p>Para jugar, usá <strong>F5</strong> y elegí <strong>Iniciar misión → Ver el plan y volar</strong>. Tab alterna entre los actores y los retratos.</p>
+    </aside>
+  </div>
+</section>
+<section>
+<div class="tag">Archivo &nbsp; / &nbsp; Primeras pruebas del guía</div>
+<div class="actions"><h2>Trueno Uno en primer plano</h2><a href="estudio/personal/trueno-gesto.mp4" download>Descargar comparación · 5,4 s ↓</a></div>
+<div class="hero" id="gesto">
+  <figure>
+    <video id="clip" poster="estudio/personal/trueno-gesto.jpg" muted controls playsinline preload="metadata" aria-label="Trueno Uno en la mesa de operaciones. Dos etapas de la actuación del guía. Ambas tomas comparten las voces y el tiempo de la misión." aria-describedby="nota" src="estudio/personal/trueno-gesto.mp4"></video>
+    <div class="bar" aria-label="Revisar la actuación" role="group">
+      <button type="button" class="replay" id="replay">▶ Inicio</button>
+      <button type="button" id="voice" aria-controls="clip">Activar voz</button>
+      <button type="button" data-frame="43">Carta</button>
+      <button type="button" data-frame="89">Mirada</button>
+      <button type="button" data-frame="115">Pregunta</button>
+      <button type="button" data-frame="147">Espera</button>
+      <button type="button" class="slow" id="slow" aria-pressed="false">Velocidad ½×</button>
+    </div>
+    <figcaption id="nota" aria-live="polite">A la izquierda, la prueba de peinado. A la derecha, la primera revisión de la mirada. Elegí un instante para pausar las dos a la vez.</figcaption>
+  </figure>
+  <aside>
+    <div class="tag">Río Gallegos &nbsp; / &nbsp; Actuación</div>
+    <h2>Primero, sin sonido</h2>
+    <p>Seguí los ojos de Uno. ¿En qué momento deja de mirar la carta y busca a Operaciones? Fijate qué hace cuando termina de hablar.</p>
+    <p>Después, pulsá <strong>Activar voz</strong> e <strong>Inicio</strong> para escuchar el intercambio. La toma empieza más cerca para ver la reacción de Uno. Al llegar su turno, vuelve a la cámara de misión.</p>
+    <p><a href="#plan">Ver el inicio de la misión con subtítulos ↑</a></p>
+    <p><a href="#peinado">Ver las pruebas de pelo y vestuario ↓</a></p>
+  </aside>
+</div>
+<div class="row"><h3>La cara bajo la luz del portón</h3><p>La frente y la nariz reflejan más luz que la barba. Bajo los ojos queda una sombra tenue incluso en reposo. Cuando Uno alza una ceja, se marcan los pliegues de ese lado. En la pausa, afloja los labios y conserva la inclinación de la cabeza.</p></div>
+</section>
+<section>
+<div class="actions"><h2>El corte de pelo</h2><a href="estudio/personal/trueno-nuca.mp4" download>Descargar el giro · 7,4 s ↓</a></div>
+<div class="hero" id="peinado">
+  <figure>
+    <video id="peinado-video" poster="estudio/personal/trueno-nuca.jpg" controls playsinline preload="metadata" aria-label="La cámara rodea a Uno mientras mira la carta. Dos pruebas anteriores del peinado con luz lateral." aria-describedby="nota-peinado" src="estudio/personal/trueno-nuca.mp4"></video>
+    <div class="bar" aria-label="Inspeccionar el corte" role="group">
+      <button type="button" class="replay">▶ Desde el inicio</button>
+      <button type="button" data-frame="25">Patilla</button>
+      <button type="button" data-frame="106">Nuca</button>
+      <button type="button" data-frame="140">Coronilla</button>
+      <button type="button" data-frame="200">Perfil</button>
+      <button type="button" class="slow" aria-pressed="false">Velocidad ½×</button>
+    </div>
+    <figcaption id="nota-peinado" aria-live="polite">Elegí una vista para detener las dos versiones en el mismo instante. El giro es una cámara de inspección del hangar.</figcaption>
+  </figure>
+  <aside>
+    <div class="tag">Archivo &nbsp; / &nbsp; Peinado</div>
+    <h2>De la raya a la nuca</h2>
+    <p>El peinado de la derecha es el punto de partida de la <a href="#gesto">prueba de actuación</a>. En esa última pasada se aplanó el flequillo y se variaron el largo y la caída de los mechones.</p>
+    <p><strong>Cuando Uno mira la carta</strong>, seguí el borde del pelo detrás de la oreja. A la derecha, las puntas pierden volumen al acercarse al cuello y acompañan el giro.</p>
+    <p><strong>Cuando vuelve a levantar la vista</strong>, la luz del portón recorta la patilla y el flequillo. La comparación conserva la misma voz, pose y luz en ambos lados.</p>
+    <p><a href="#plan">Ver la cámara de misión ↑</a></p>
+    <p><a href="#actuacion">Revisar el parpadeo y las mangas ↓</a></p>
+  </aside>
+</div>
+
+  <div class="tag">Decisión de arte</div>
+  <h2>Cuando Uno baja la cabeza</h2>
+  <p>Estas vistas desde la mesa permiten revisar la unión entre los mechones y el pelo corto. En el plano de misión se ve principalmente la raya y el contorno de la frente.</p>
+  <div class="pair">
+    <figure>
+      <img src="estudio/personal/trueno-pelo-b.jpg" loading="lazy" alt="Vista desde arriba de la unión entre los mechones largos y el corte al ras">
+      <h3>A · Anterior</h3>
+      <p>Los mechones formaban un escalón sobre el pelo corto. Detrás de la oreja, las puntas sobresalían del contorno.</p>
+    </figure>
+    <figure>
+      <img src="estudio/personal/trueno-pelo-c.jpg" loading="lazy" alt="El mismo giro con las puntas más cortas y una transición gradual hacia el cuello">
+      <h3>B · Actual</h3>
+      <p>Los mechones siguen la curvatura de la cabeza. La patilla y el pelo al ras del cuello se dibujan sobre la piel. En el acercamiento todavía se distinguen los grupos de pelo de la coronilla.</p>
+    </figure>
+  </div>
+</section>
+<section id="actuacion">
+<div class="actions"><h2>Párpados y mameluco</h2><a href="estudio/personal/trueno-detalle.mp4" download>Descargar comparación · 9,4 s ↓</a></div>
+<div class="hero">
+  <figure>
+    <video id="detalle" poster="estudio/personal/trueno-detalle.jpg" controls playsinline preload="metadata" aria-label="Comparación del rostro y el mameluco de Uno en Godot. A la izquierda el primer modelo con nueve gestos de boca y a la derecha la revisión previa al nuevo peinado." aria-describedby="nota-detalle" src="estudio/personal/trueno-detalle.mp4"></video>
+    <div class="bar" aria-label="Controles de la comparación" role="group">
+      <button type="button" class="replay">▶ Desde el inicio</button>
+      <button type="button" data-frame="49">Mirada</button>
+      <button type="button" data-frame="114">Medio cierre</button>
+      <button type="button" data-frame="124">Ojos cerrados</button>
+      <button type="button" data-frame="223">Manga</button>
+      <button type="button" class="slow" aria-pressed="false">Velocidad ½×</button>
+    </div>
+    <figcaption id="nota-detalle" aria-live="polite">Elegí un detalle para frenar las dos tomas en el mismo cuadro. El acercamiento al parpadeo se reproduce seis veces más lento.</figcaption>
+  </figure>
+  <aside>
+    <div class="tag">Godot 4.6.3 &nbsp; / &nbsp; Forward+</div>
+    <h2>La prueba anterior</h2>
+    <p><strong>Al preguntar por la patrulla</strong>, el párpado superior de Uno sigue la curva del ojo. El de abajo sube un poco para completar el cierre. La mirada vuelve a Operaciones.</p>
+    <p><strong>Al darle la orden a Dos</strong>, mirá la manga debajo del bolsillo. El mameluco deja aire en el antebrazo y se recoge en la cara interna del codo.</p>
+    <p>Esta comparación se grabó antes de la última revisión del pelo. La versión de la derecha es la que aparece a la izquierda en el giro de cámara.</p>
+    <p><a href="#plan">Ver la entrada con el A-4B y el corte a Uno ↑</a></p>
+  </aside>
+</div>
+  <h2>La tela al flexionar el codo</h2>
+  <p>La forma de cada manga depende de cuánto se dobla ese brazo. El generador prepara el pliegue y Godot interpola entre las dos formas. La trama de la gabardina, las costuras del arnés y el bordado cambian con la luz. <a href="estudio/personal/trueno-manga.jpg">Ver el otro codo junto al portón</a>.</p>
+  <p>Las mangas de los pilotos y la campera de Operaciones tienen pliegues independientes en cada codo. Los tres actores comparten 53 huesos y 21 formas en la malla de piel. La <a href="personajes.md#6-producción-y-rendimiento">medición del hangar</a> incluye los tres cuerpos, el decorado y la descarga al salir de la escena.</p>
+  <p>Usar el <a href="direccion.html#archivo-visual">archivo fotográfico del Grupo 5</a> para el corte de pelo, la ropa y el equipo. Mantener rostros ficticios. Comparar un giro hacia Dos y una vuelta a la carta, con la voz apagada y después con sonido, en los <a href="personal.html#ajuste">planos del hangar</a>.</p>
+</section>
+<section>
+  <div class="tag">Opciones de producción</div>
+  <h2>Qué podemos aprovechar</h2>
+  <div class="row"><h3>MPFB y Blender<br>Base recomendada</h3><p>Conservar los 53 huesos y los gestos de mesa. Usar los <a href="https://static.makehumancommunity.org/assets/assetpacks/">paquetes CC0</a> de expresiones y formas de boca de MakeHuman. Mantener un original editable y generar una <a href="https://static.makehumancommunity.org/mpfb/docs/exporting/export_copy.html">copia de exportación</a>. El cuerpo y la cara necesitan una pasada de escultura y pintura. <a href="https://static.makehumancommunity.org/mpfb/faq/use_in_closed_source.html">Licencia del material base y excepciones</a>.</p></div>
+  <div class="row"><h3>Blender Studio<br>Otra cabeza</h3><p>El paquete <a href="https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip">Human Base Meshes 1.4.1</a> es <a href="https://projects.blender.org/blender/blender/commit/4c4293010c2e21122b54681cd22556b727efbb11">CC0</a>. Revisado en Blender 5.2.1. Incluye una cabeza para animación con iris y esclerótica separados. Viene sin esqueleto, materiales ni expresiones. Hay que resolver la unión con el cuello, pintar y volver a preparar el rostro.</p></div>
+  <div class="row"><h3>Modelos armados</h3><p><a href="https://quaternius.com/packs/universalbasecharacters">Quaternius</a> ofrece una parte gratuita con licencia CC0. Consideraría su estilo para mecánicos a distancia. El <a href="https://sketchfab.com/3d-models/fighter-pilot-character-9c53b42d13994cefa8916729021b3104">piloto de SoftNote</a> tiene 143.060 triángulos, texturas 4K y ninguna animación publicada. Lo usaría como referencia de capas de equipo. Para incorporar material suyo, verificar procedencia y cumplir <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> con crédito, enlace y cambios.</p></div>
+  <div class="row"><h3>Con presupuesto</h3><p>Encargaría a un artista un único piloto editable en Blender, con mameluco, cabeza y manos terminados, y deformaciones correctivas para hombros y codos. Pediría el archivo fuente, los mapas, derechos de uso y una prueba en Godot. <a href="https://www.reallusion.com/character-creator/game-pipeline.html">Character Creator 5</a> también acelera la creación de caras, requiere <a href="https://kb.reallusion.com/Product/53240/System-Requirements">Windows</a> y hay que revisar la <a href="https://www.reallusion.com/license/content.html">licencia de cada recurso</a>. El vestuario de época sigue siendo trabajo propio.</p></div>
+  <div class="row"><h3>Motor y herramientas</h3><p>Seguir en <a href="https://docs.godotengine.org/en/4.6/tutorials/assets_pipeline/importing_3d_scenes/available_formats.html">Godot con GLB</a>. Si se cambia el esqueleto, el <a href="https://docs.godotengine.org/en/4.6/tutorials/assets_pipeline/retargeting_3d_skeletons.html">mapeo de huesos</a> ayuda a compartir animaciones, pero el apoyo de manos del hangar depende de nombres y ejes específicos. <a href="https://www.metahuman.com/license?lang=en-US">MetaHuman admite otros motores</a>. Su <a href="https://dev.epicgames.com/documentation/metahuman/metahuman-dna-rig-definition-and-rig-operation">sistema facial DNA y RigLogic</a> exigiría una conversión que no probamos.</p></div>
+</section>
+<details>
+  <summary>Ficha de la prueba, créditos y herramientas de rigging</summary>
+  <p>Las tomas del hangar se grabaron a 30 cuadros por segundo. El estudio de la caminata conserva los 24 cuadros por segundo del archivo de Blender. La prueba sin subtítulos compara dos versiones anteriores al <a href="../assets/models/tripulacion/uno.glb">GLB equipado</a>. El giro y el estudio de párpados se conservan como registro de las etapas anteriores. La <a href="estudio/personal/trueno-uno.mp4">primera comparación</a> muestra el paso de <code>694e756</code> al modelo con nueve formas de boca. También se conserva la <a href="estudio/personal/trueno-pelo-a.jpg">primera vista de la coronilla</a>. Las marcas de labios de cada frase se ajustaron a mano en el <a href="../data/campaign/trueno_voces.json">guion</a>.</p>
+  <p>El <a href="../tools/trueno_uno.py">generador</a> adapta <a href="https://static.makehumancommunity.org/assets/assetpacks/faceunits01.html">Faceunits 01</a> y <a href="https://static.makehumancommunity.org/assets/assetpacks/visemes02.html">Visemes 02</a> de Mika Suominen. El modelo equipado de Uno pesa 10,41 MB. El <a href="../tools/piel_trueno.gd">generador de piel</a> prepara dos mapas de 512 × 768 para cada cara. El <a href="estudio/personal/ensayo-facial.mp4">primer ensayo de expresión</a> usó una copia de 11,2 MB con cara y manos en una sola malla. <a href="estudio/procedencia.md#trueno-uno">Procedencia y regeneración</a>.</p>
+  <p>La skill comunitaria <a href="https://skills.sh/el4cteo/blender-skills/blender-character-rigging">blender-character-rigging</a> de <a href="https://github.com/el4cteo/blender-skills">EL4CTEO</a> orienta el ajuste de articulaciones y pesos. El catálogo indicaba unas 3.500 instalaciones en la consulta. No se instaló ni se usó en la muestra. Si se evalúa, revisar su compatibilidad con Blender 5.2 antes de ejecutar <code>npx skills add el4cteo/blender-skills --skill blender-character-rigging</code>.</p>
+</details>
+<footer><a href="personal.html">PERSONAL DEL HANGAR</a><a href="gdd.html#m1">VOLVER A TRUENO ↑</a></footer>
+</main>
+<script>
+const conversation = document.querySelector('#seccion');
+const cameras = document.querySelectorAll('[data-cam]');
+for (const button of cameras) button.addEventListener('click', () => {
+  if (button.getAttribute('aria-pressed') === 'true') return;
+  const time = conversation.currentTime;
+  const speed = conversation.playbackRate;
+  const playing = !conversation.paused;
+  for (const item of cameras) item.setAttribute('aria-pressed', String(item === button));
+  conversation.pause();
+  const shot = 'estudio/personal/trueno-' + button.dataset.cam;
+  conversation.poster = shot + '.jpg';
+  conversation.src = shot + '.mp4';
+  conversation.currentTime = time;
+  conversation.playbackRate = speed;
+  if (playing) conversation.play().catch(error => {
+    if (error.name !== 'AbortError') throw error;
+  });
+});
+const portraits = document.querySelectorAll('#caras img');
+const state = document.querySelector('#estado');
+const fullPlate = document.querySelector('#ampliar-caras');
+for (const group of document.querySelectorAll('#rostros [role="group"]')) {
+  const buttons = group.querySelectorAll('button');
+  for (const button of buttons) button.addEventListener('click', () => {
+    for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+    const version = document.querySelector('[data-version][aria-pressed=true]').dataset.version;
+    const view = document.querySelector('[data-vista][aria-pressed=true]').dataset.vista;
+    const path = 'estudio/personal/rostros-' + version + '-' + view + '.jpg';
+    for (const portrait of portraits) portrait.src = path;
+    fullPlate.href = path;
+    state.textContent = (version === 'actual' ? 'Reparto actual' : 'Reparto anterior')
+      + (view === 'frente' ? ' de frente.' : ' en tres cuartos.')
+      + ' Las dos versiones usan la misma cámara, luz y pose de reposo en Godot.';
+  });
+}
+const plate = document.querySelector('#equipo');
+const title = document.querySelector('#prenda');
+const description = document.querySelector('#criterio');
+const wardrobe = {
+  elenco: [plate.alt, title.textContent, description.textContent],
+  mameluco: ['Guía de frente, perfil y espalda con pañuelo amarillo y mameluco oliva', 'Del hombro al borceguí', 'Seguí los tirantes hasta los anclajes del cinturón. De perfil se ve la caída de la pernera sobre la bota. El escudo del Grupo 5 va en la manga derecha y el brevet en el pecho izquierdo.'],
+  vuelo: ['Guía de frente, perfil y espalda con chaleco, guantes, casco, visor y máscara', 'Listo para volar', 'El casco tapa el pelo y la máscara se une a la manguera de oxígeno. En el avión, la figura bajo la cúpula conserva los colores del casco y del mameluco.'],
+  variantes: ['Protección verde y naranja junto al equipo de vuelo de Uno', 'Dos variantes de ensayo', 'Un testimonio de San Julián describe trajes de neopreno verdes y naranja en pilotos de Dagger en junio de 1982. Estas variantes se pueden probar en el visor. En la reunión de Trueno ambos pilotos usan mameluco.']
+};
+const choices = document.querySelectorAll('[data-kit]');
+for (const button of choices) button.addEventListener('click', () => {
+  const key = button.dataset.kit;
+  const path = 'estudio/personal/trueno-' + key + '.jpg';
+  for (const item of choices) item.setAttribute('aria-pressed', String(item === button));
+  [plate.alt, title.textContent, description.textContent] = wardrobe[key];
+  document.querySelector('#ampliar').href = path;
+  plate.src = path;
+});
+const mainClip = document.querySelector('#clip');
+const voice = document.querySelector('#voice');
+function showVoice() {
+  voice.textContent = mainClip.muted || !mainClip.volume ? 'Activar voz' : 'Silenciar voz';
+}
+mainClip.addEventListener('volumechange', showVoice);
+voice.onclick = () => {
+  const silent = mainClip.muted || !mainClip.volume;
+  if (!mainClip.volume) mainClip.volume = 1;
+  mainClip.muted = !silent;
+};
+showVoice();
+const captions = {
+  17: 'Casco · El borde inferior del visor deja espacio para la nariz. La guía sigue la curvatura de la copa.',
+  104: 'Mano · El apoyo de la izquierda de Dos baja hasta la copa del casco más chico.',
+  178: 'Interior · Al levantar el casco se ven las almohadillas y las correas por debajo del visor.',
+  216: 'Mesa · Los útiles quedan a los lados de la carta. Los cascos se apoyan cerca de los pilotos.',
+  305: 'Legajos · La pinza sujeta el parte sobre las carpetas apiladas. La lámpara queda al fondo.',
+  441: 'Rostro · Misma frase y encuadre con los dos rostros de Operaciones.',
+  514: 'Tela · Mirá cómo cambia el brillo entre el nudo de la corbata, las solapas y el soporte de cuero del brevet.',
+  129: 'Orden · La campera azul pizarra recorta la silueta del oficial sobre el avión y la mesa.',
+  193: 'Cuello · El nudo de la corbata queda entre las puntas de la camisa cuando Operaciones gira la cabeza.',
+  250: 'Grado · Las hombreras llevan dos estrellas y el emblema de la FAA. El brevet queda sobre el bolsillo izquierdo.',
+  344: 'Uno · La tela cae hacia la abertura del mameluco. Se ve la prenda oscura entre el pañuelo y la piel.',
+  418: 'Dos · En la sombra del hangar apenas asoma el borde amarillo bajo el cuello.',
+  490: 'Pañuelo · Con la misma luz y la misma pose se ve cómo un pliegue cruza sobre el otro.',
+  26: 'Guía · Uno levanta la derecha al indicarle a Dos dónde ubicarse.',
+  68: 'Carta · Al decir «Yo miro el barco», Uno baja la vista. Vuelve a mirar a Dos para decirle «Vos, afuera».',
+  155: 'Dos · El numeral asiente y ajusta los dedos de la izquierda sobre el casco.',
+  243: 'Operaciones · El oficial levanta un poco el índice derecho sin despegar el pulgar de la mesa.',
+  293: 'Giro · Operaciones mira a Dos y baja la izquierda después de recalcar la última orden.',
+  376: 'Cierre · El guía responde fuera de cuadro. Operaciones lo escucha con las dos manos sobre la mesa.',
+  401: 'Rumbo · Operaciones recorre la carta con la derecha. Los pilotos le hacen lugar en distintos momentos.',
+  625: 'Mecánico · Uno de los hombres de plataforma cruza el hangar detrás de los pilotos.',
+  962: 'Salida · Después de «Vamos, Dos», Uno busca su casco y Operaciones se incorpora.',
+  999: 'Cascos · Dos ya levantó el suyo. Uno lo sigue y Operaciones da un paso atrás.',
+  1043: 'Pasos · Dos abre camino. Uno rodea la mesa por afuera, con el casco contra el costado derecho.',
+  43: 'Carta · Uno baja los ojos y aprieta los labios mientras escucha a Operaciones.',
+  89: 'Mirada · En B los ojos ya están buscando a Operaciones. La cabeza todavía apunta hacia la mesa.',
+  115: 'Pregunta · La ceja a la derecha de la imagen sube más que la otra. Fijate en la frente y la mejilla.',
+  147: 'Espera · La boca ya está cerrada. En B se mantienen la ceja levantada y la cabeza algo inclinada.',
+  25: 'Patilla · Mirá cómo se apoya el pelo en la sien y el espacio que queda libre sobre la oreja.',
+  106: 'Nuca · El borde inferior sigue la piel cuando Uno se inclina sobre la carta.',
+  140: 'Coronilla · El mechón más cercano a la oreja se afina a medida que se acerca al pelo corto.',
+  200: 'Perfil · La luz del portón muestra la silueta de la patilla y del flequillo.',
+  49: 'Mirada · Fijate en el borde del párpado superior y el reflejo sobre el iris cuando Uno mira a Operaciones.',
+  114: 'Medio cierre · El borde de arriba mantiene la curva mientras sube el párpado inferior.',
+  124: 'Ojos cerrados · En B los dos bordes se encuentran un poco más arriba y se conserva el pliegue de abajo.',
+  223: 'Manga · Seguí el pliegue oblicuo por debajo del bolsillo. Mirá también el pespunte de los tirantes y el bordado de la bandera.'
+};
+const videos = [...document.querySelectorAll('video')];
+for (const clip of videos) {
+  clip.addEventListener('play', () => {
+    for (const other of videos) if (clip !== other) other.pause();
+  });
+  const figure = clip.closest('figure');
+  const marks = [...figure.querySelectorAll('[data-frame]')];
+  if (!marks.length) continue;
+  const note = figure.querySelector('figcaption');
+  const initial = note.textContent;
+  function mark(button) {
+    for (const item of marks) item.setAttribute('aria-pressed', String(item === button));
+    note.textContent = button ? captions[button.dataset.frame] : initial;
+  }
+  for (const item of marks) item.addEventListener('click', () => {
+    clip.pause();
+    clip.currentTime = (Number(item.dataset.frame) + 0.1) / 30;
+    mark(item);
+  });
+  clip.addEventListener('play', () => mark(null));
+  clip.addEventListener('seeked', () => {
+    const active = marks.find(item => item.getAttribute('aria-pressed') === 'true');
+    if (active && Math.abs(clip.currentTime - Number(active.dataset.frame) / 30) > 0.03) mark(null);
+  });
+  figure.querySelector('.replay').onclick = () => { clip.currentTime = 0; clip.play(); };
+  const slow = figure.querySelector('.slow');
+  slow.onclick = () => { clip.playbackRate = clip.playbackRate === 0.5 ? 1 : 0.5; };
+  clip.addEventListener('ratechange', () => slow.setAttribute('aria-pressed', String(clip.playbackRate === 0.5)));
+  mark(null);
+}
+// El mismo cuadro de Godot en las tres vistas, incluso al avanzar a mano.
+{
+  const stage = document.querySelector('#zancada');
+  const range = document.querySelector('#cuadro');
+  const play = document.querySelector('#andar');
+  const keys = document.querySelector('#poses');
+  const quarter = document.querySelector('#lento');
+  const earlier = document.querySelector('#anterior');
+  const caption = document.querySelector('#momento');
+  const phases = ['Contacto', 'Carga', 'Paso', 'Impulso'];
+  let position = 0, last = 0, request = 0, blocked = false, slow = false;
+  function display(t) {
+    position = (24 + t % 24) % 24;
+    const frame = blocked ? 3*Math.floor(position/3) : Math.floor(position);
+    const phase = phases[Math.floor(frame/3)%4];
+    const side = frame < 12 ? 'izquierd' : 'derech';
+    const text = phase+' '+side+(phase === 'Carga' ? 'a' : 'o');
+    range.value = frame+1;
+    range.setAttribute('aria-valuetext', (frame+1)+' de 24, '+text);
+    const version = stage.classList.contains('anterior') ? 'Anterior' : 'Actual';
+    caption.textContent = String(frame+1).padStart(2,'0')+' / 24 · '+text+' · '+version;
+    stage.style.backgroundPosition = (frame%4)*100/3+'% '+Math.floor(frame/4)*20+'%';
+  }
+  function tick(now) {
+    display(position + (now-last)*(slow ? 6 : 24)/1000);
+    last = now;
+    request = requestAnimationFrame(tick);
+  }
+  function stop() {
+    cancelAnimationFrame(request);
+    request = 0;
+    play.textContent = '▶ Reproducir';
+  }
+  play.onclick = () => {
+    if (request) return stop();
+    videos.forEach(video => video.pause());
+    play.textContent = 'Ⅱ Pausar';
+    last = performance.now();
+    request = requestAnimationFrame(tick);
+  };
+  keys.onclick = () => {
+    blocked = !blocked;
+    keys.setAttribute('aria-pressed', String(blocked));
+    range.step = blocked ? 3 : 1;
+    display(position);
+  };
+  quarter.onclick = () => {
+    slow = !slow;
+    quarter.setAttribute('aria-pressed', String(slow));
+  };
+  earlier.onclick = () => {
+    earlier.setAttribute('aria-pressed', String(stage.classList.toggle('anterior')));
+    display(position);
+  };
+  function seek(step) {
+    stop();
+    display(Number(range.value)-1 + (blocked ? 3 : 1)*step);
+  }
+  document.querySelector('#previo').onclick = () => seek(-1);
+  document.querySelector('#siguiente').onclick = () => seek(1);
+  range.oninput = () => seek(0);
+  for (const clip of videos) clip.addEventListener('play', stop);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  new IntersectionObserver(entries => { if (!entries[0].isIntersecting) stop(); }).observe(stage);
+  display(0);
+}
+</script>
+</body>
+</html>

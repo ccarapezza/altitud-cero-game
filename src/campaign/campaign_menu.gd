@@ -206,7 +206,9 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 				_label(rows[i][2],284+i*46,26,ICE,MONO,258,575)
 			var tip := "Para virar, incliná un instante y tirá de la palanca. "
 			tip += "Para nivelar, soltá ambos mandos." if settings.assist else "En manual, enderezá las alas con un toque opuesto."
-			_label(tip,712,26,ICE,TEXT,808)
+			if mission.refuel:
+				tip += " Alineá con toques cortos y medio gas. Con luz verde, mantené la posición. Al completar la carga, reducí gas."
+			_label(tip,712,24,ICE,TEXT,808)
 			_button(&"back","Volver",861)
 		&"result":
 			var complete: bool = result.outcome == &"completa"
@@ -223,12 +225,13 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 				&"estrellado":
 					story = "El avión tocó el agua. "
 					story += "Soltá el mando antes de alcanzar la altura indicada para recuperar el vuelo nivelado." if settings.assist else "Nivelá las alas y tirá suavemente de la palanca antes de llegar a la altura indicada."
+				&"cita": story = "No pudiste completar la carga. Llegá nivelado al Hércules, centrá la sonda y mantené el gas a media potencia."
 				&"rumbo": story = "Perdiste contacto con la sección. Usá la guía de rumbo para volver al corredor."
 				&"incompleta": story = "La sección volvió a salvo. El informe quedó pendiente."
 				_:
 					if result.report == &"mercante":
 						story = "Informaste que era un mercante. La sección está de regreso."
-			_label(story,405,32,PAPER,TEXT,764)
+			_label(story,391,30,PAPER,TEXT,803)
 			if not mission.lessons.is_empty() and result.has("training"):
 				var done: Array = result.training
 				var practice := "PRÁCTICA   %d/%d" % [done.size(),mission.lessons.size()]
@@ -237,13 +240,26 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 				_label(practice,555,23,AMBER,MONO,836)
 			var sec := int(result.seconds)
 			_label("%02d:%02d   /   RESERVA  %d %%" % [sec/60,sec%60,roundi(result.reserve)],608,27,ICE,MONO)
+			if result.has("refuel"):
+				var fuel: Dictionary = result.refuel
+				_label("CARGA   +%.1f %%    /    CORTES   %d" % [100.*fuel.delivered,fuel.disconnects],653,23,AMBER,MONO)
+			if (complete or result.outcome in [&"incompleta",&"fuego_amigo"]) and not mission.historical_note.is_empty():
+				var margin := 907
+				var panel := ColorRect.new()
+				panel.color = Color("#0a1822ed")
+				panel.position = Vector2(margin,365)
+				panel.size = Vector2(711,318)
+				panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				column.add_child(panel)
+				_label("ARCHIVO    /    "+mission.date,395,23,AMBER,MONO,622,margin+39)
+				_label(mission.historical_note,449,27,PAPER,TEXT,635,margin+39)
 			_button(&"retry","Reintentar",716)
 			_button(&"archive","Leer el archivo",787)
 			_button(&"home","Volver al menú",858)
 		&"archive":
 			_label("REGISTRO HISTÓRICO    /    "+mission.date,160,24,AMBER,MONO)
 			_label(mission.archive_title.to_upper(),196,100,PAPER,HEAD)
-			_label(mission.record,372,31,PAPER,TEXT,840)
+			_label(mission.record,365,27,PAPER,TEXT,852)
 			_label(mission.testimony,566,37,AMBER,TEXT,835)
 			_label(mission.source,635,23,ICE,TEXT,820)
 			_label("El diálogo en vuelo es una dramatización.",719,26,PAPER,TEXT,818)

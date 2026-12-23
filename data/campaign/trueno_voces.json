@@ -1,6 +1,19 @@
 {
   "interiores": ["plataforma", "carta", "pareja", "salida"],
   "retratos_tierra": {"jefe": "jefe", "uno": "uno", "dos": "dos"},
+  "visemas": {
+    "orden": ".....SIIIL OOOLLOOO.. ...IISSLLI ILLEE....I I..FOOLLMM EEELLSSIIL LOOLFF.ILL MMAAALLIII MMEELLAALL LLAAFFUUE. LLLA...... .EESSLLAAA MMOOOS.... ......",
+    "conforme": ".....OMMMM LEEELLLLII ILLO...... LEE.UUMMLL OOOMOOOLLA ALLIIMM... ......",
+    "plan": ".....EESSM MUUEESLEEL LAAEEAAA.. .LEESSIIMM IIEELLLOO. ...MMAAAAS SAAALSSUUL LLOO.....S SIIISSEESS IIEELLLAAA ....LOOOSS EEMMEELLAA ALLEEUUUSS LLL..O.... .........",
+    "duda_previa": "....MMUUEE LESSSEEE.. ........OO SS.MMAALL. .SLOOOOIII LSSIIILEEE L......... .....FIIIS SSEEELSSSE EEELLLLAAS SIILLU.EEL L.........",
+    "previa": "....MMUUUS SAAASOOOSS ...AALLIIM MEELSEEEES .........E LEEMMOOOSS UUMMUUUEEE AALSSUULLL EELAAASSII SSLAASS... .......... ......",
+    "partes": ".....EEESS EEL..EEEEM MMAALLOOOO O.LLAMMAAL LUUIIAA... .......",
+    "coordinacion": "....LOOOOS S...EEAAAL .AEEAMMIII SSE..EEELL AAAASS.... ....IOOOOM MIILOEELMM AAAL.OOO.. ....MOOOSS AAFF.UEEEE LAAA...... ......",
+    "listos": ".....ESS.L AAAAMMOOOS SS......MM AAAAMMOOSL OOOSSS.... ......"
+  },
+  "miradas": {"duda_previa":"carta", "plan":"carta", "coordinacion":"pareja", "conforme":"pareja"},
+  "mirada_a_pareja": {"previa":[0.19,0.52], "orden":[0.37,0.74], "listos":[0.42,1]},
+  "mirada_a_carta": {"coordinacion":[0.405,0.603]},
   "gestos": {
     "previa": "convocar",
     "partes": "preguntar",
@@ -11,6 +24,7 @@
     "orden": "recalcar",
     "listos": "asentir"
   },
+  "voces": {"uno": "piloto_a", "dos": "piloto_b", "jefe": "oficial", "torre": "control"},
   "actores": {
     "jefe": ["Operaciones", "Río Gallegos", "operaciones", 0.71],
     "torre": ["Gallegos", "Torre de control", "torre", 0.67],

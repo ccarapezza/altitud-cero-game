@@ -3,6 +3,8 @@ extends Node3D
 ## Escenario opcionalmente animado. La unidad local es el metro.
 ## Si se asigna, se puede ocultar este grupo durante un diálogo presencial.
 var people: Node3D
+var action: StringName
+var action_time := 0.
 
 func prepare(_mission: MissionDef, _camera: Camera3D) -> void:
 	pass

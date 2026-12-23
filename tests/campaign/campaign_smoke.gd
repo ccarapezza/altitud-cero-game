@@ -47,6 +47,17 @@ func _ready() -> void:
 func _test() -> void:
 	await get_tree().process_frame
 	check(game.menu.visible and game.menu.page==&"home" and game.south.showcase.visible,"portada 3D")
+	game.choose(&"brief")
+	var loader := game._crew_loader
+	var scheduled := loader.loading() and loader._pending.is_empty() and loader._ready.is_empty()
+	game.choose(&"back")
+	check(scheduled and not loader.loading(), "volver en el mismo cuadro cancela la precarga sin abrir modelos")
+	game.choose(&"brief")
+	loader.collect()
+	game.choose(&"back")
+	while loader.loading():
+		await get_tree().process_frame
+	check(loader._ready.is_empty() and game.menu.page==&"home","al salir durante la carga se descarta el cuerpo pendiente")
 	pad(JOY_BUTTON_DPAD_DOWN)
 	await get_tree().process_frame
 	check(game.menu.buttons[1].has_focus(),"cruceta del mando cambia la opción")
@@ -58,14 +69,25 @@ func _test() -> void:
 	pad(JOY_BUTTON_A)
 	await get_tree().process_frame
 	check(game.film != null and game.run==null and not game.south.visible, "plan en el hangar antes de tomar los mandos")
+	var loaded: Dictionary[String, WeakRef] = {}
+	for path in game._crew_loader._ready:
+		loaded[path] = weakref(game._crew_loader._ready[path])
 	key(KEY_ESCAPE)
 	await get_tree().process_frame
 	check(game.menu.visible and game.menu.page==&"brief" and not game.film and game.south.visible, "cancelar vuelve al parte")
+	var reused := loaded.size()==3 and not game._crew_loader.loading()
+	for path in loaded:
+		reused = reused and game._crew_loader._ready.has(path) and loaded[path].get_ref()==game._crew_loader._ready[path]
+	check(reused,"al cancelar se conservan las tres escenas hasta volver a abrir el plan")
 	pad(JOY_BUTTON_A)
 	await get_tree().process_frame
 	pad(JOY_BUTTON_START)
 	await get_tree().process_frame
 	check(game.run != null and not game.film and game.run.camera.current, "omitir el plan con Start")
+	var released := not loader.loading() and loader._ready.is_empty()
+	for path in loaded:
+		released = released and loaded[path].get_ref()==null
+	check(released,"al despegar se liberan las tres escenas del reparto presencial")
 	var r := game.run
 	check(r.player.exterior == game.mission.airframe.exterior and r.player.bombs_remaining()==0,"modelo y configuración de observación")
 	key(KEY_C)
@@ -231,9 +253,14 @@ func _fly(plan: StringName) -> void:
 	var station := Wingman.State.FORMATION
 	var gap := INF
 	var practice: bool = game.settings.assist and plan==&"mercante"
+	if plan==&"accidente":
+		# El ensayo de impacto arranca en la pasada baja para evitar un rulo en altura.
+		r.player.reset_state(Vector3.UP*300./r.player.tuning.meters_per_unit,Basis.IDENTITY,45.,.5,.7)
 	var montage := false
+	var over_cloud := false
+	var charged := false
 	var observed := false
-	for i in range(29000):
+	for i in range(56000):
 		if not is_instance_valid(d) or d.leg==Sortie.Leg.DONE:
 			break
 		station = r.wingman.state
@@ -243,6 +270,9 @@ func _fly(plan: StringName) -> void:
 		if trace and (d.elapsed>=next_print or previous_leg!=d.leg):
 			var p := r.player
 			print("  %.1fs leg%d pos %.0f %.0f h %.0f vy %.1f bank %.1f turn %.1f dist %.0f %s %.1f m" % [d.elapsed,d.leg,p.position.x*4,p.position.z*4,p.altitude_m(),p.velocity.y*4,p.bank_deg(),d.deviation_deg,d.distance_m,Wingman.State.keys()[station],gap])
+			if d.leg==Sortie.Leg.REFUEL:
+				var f := d.refueling
+				print("  ",RefuelFlight.Phase.keys()[f.phase]," error ",f.error_m," v ",f.relative_mps," fuel ",p.fuel," gas ",p.throttle," Dos ",r.wingman.connected)
 			previous_leg = d.leg
 			next_print = d.elapsed+2
 		if game.film and not montage:
@@ -257,7 +287,11 @@ func _fly(plan: StringName) -> void:
 			if practice:
 				key(KEY_ENTER)
 				check(game.film == null and r.camera.current and r.hud.visible, "omitir el cruce recupera el vuelo")
-		if practice and d.leg==Sortie.Leg.INBOUND:
+		if d.leg==Sortie.Leg.REFUEL:
+			over_cloud = over_cloud or (r.player.altitude_m()>2800. and d.refueling.phase==RefuelFlight.Phase.JOIN)
+			charged = charged or (d.refueling.phase==RefuelFlight.Phase.FULL and r.player.fuel>.97)
+			preload("res://tests/campaign/refuel_pilot.gd").steer(r)
+		elif practice and d.leg==Sortie.Leg.INBOUND:
 			_hold(&"roll_left", d.elapsed>9.0 and d.elapsed<9.11)
 			_hold(&"throttle_up", d.elapsed>22. and d.elapsed<22.2)
 			_hold(&"throttle_down", d.elapsed>28. and d.elapsed<28.2)
@@ -272,8 +306,8 @@ func _fly(plan: StringName) -> void:
 				descent_start = d.elapsed + .30
 				check(not r.player.intent.assisted, "salida completa con mandos manuales")
 			var t := d.elapsed - descent_start
-			_hold(&"pitch_up", t >= 0 and t < .18)
-			_hold(&"pitch_down", t >= 22 and t < 22.15)
+			_hold(&"pitch_up", t >= 0 and t < 1.2)
+			_hold(&"pitch_down", t >= 31.3 and t < 32.295)
 		elif d.leg==Sortie.Leg.DESCENT and not descended:
 			if release_at < 0.0 and r.hud.state.release_pitch:
 				release_at = d.elapsed + .30
@@ -333,7 +367,11 @@ func _fly(plan: StringName) -> void:
 				"las tres prácticas se completan con entradas de vuelo y hay un tramo abreviado")
 		if plan==&"mercante":
 			check(observed, "la mirada ampliada sigue el mercante durante la identificación")
-		check(completion.seconds>118. and completion.reserve>15., "recorrido ampliado con margen de combustible")
+		check(over_cloud and charged and completion.refuel.complete and completion.refuel.disconnects==0,
+			"cita en altura, transferencia real al depósito y salida limpia")
+		var screening: float = completion.seconds+_film_seconds(montage)
+		check(screening>300. and screening<360. and completion.reserve>15.,
+			"plan, vuelo y cruce en %.1f s con margen de combustible" % screening)
 		check(covered, "el escolta cubre el reconocimiento desde arriba")
 		check(station == Wingman.State.FORMATION and gap < 70.0, "regreso en formación a %.1f m" % gap)
 		var sequence: Array[StringName] = [&"llamada",&"motor",&"descenso",&"contacto",&"informe"]
@@ -341,6 +379,16 @@ func _fly(plan: StringName) -> void:
 			sequence.append(&"repetir")
 		sequence.append_array([plan,&"recibido",&"reunion"])
 		check(calls==sequence,"orden de los bloques de radio")
+
+func _film_seconds(montage: bool) -> float:
+	var total := 0.
+	var lines := game.mission.cast_dialogue()
+	for shot in game.mission.briefing.shots:
+		total += maxf(shot.seconds,lines.duration(shot.track)+.42)
+	if montage:
+		for shot in game.mission.passage.shots:
+			total += shot.seconds
+	return total
 
 func _hold(action: StringName, active: bool) -> void:
 	if active and not Input.is_action_pressed(action):

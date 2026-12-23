@@ -5,10 +5,18 @@ extends Node
 
 signal transmission(key: StringName)
 signal passage_requested
+signal rendezvous(flight: RefuelFlight)
+signal departed(offset_m: Vector2)
 signal finished(result: Dictionary)
-enum Leg { INBOUND, DESCENT, CALL, CHOICE, WAIT, IDENTIFY, RETURN, DONE }
+enum Leg { INBOUND, REFUEL, DESCENT, CALL, CHOICE, WAIT, IDENTIFY, RETURN, DONE }
 
-var definition: MissionDef
+var lines: DialogueBank
+var refueling: RefuelFlight
+var route_offset := Vector2.ZERO
+var definition: MissionDef:
+	set(value):
+		definition = value
+		lines = value.cast_dialogue() if value else null
 var player: Aircraft
 var leg := Leg.INBOUND
 var elapsed := 0.0
@@ -34,7 +42,7 @@ var _reunited := false
 var _answer_after := 0.
 
 func _duration(track: StringName) -> float:
-	return definition.dialogue.duration(track) if definition.dialogue else 0.
+	return lines.duration(track) if lines else 0.
 
 func _practice(x: float, delta: float) -> void:
 	if lesson and x >= lesson.end_m:
@@ -89,12 +97,40 @@ func _passage_ready(x: float, delta: float) -> bool:
 	_steady += delta
 	return _steady >= definition.passage_stable_s
 
+func _begin_refuel() -> void:
+	var data := definition.refuel
+	if player.velocity.x <= 0. or player.orient.y.y < .6 or absf(player.altitude_m()-data.height_m) > 500. or player.is_gloc() or player.is_stalled():
+		_finish(&"cita")
+		return
+	_change(Leg.REFUEL)
+	refueling = RefuelFlight.new()
+	refueling.begin(data,player,definition.airframe.probe_m)
+	player.precision_step = refueling.step
+	rendezvous.emit(refueling)
+
+func _refuel_tick(pos: Vector2) -> void:
+	distance_m = maxf(0.,refueling.error_m.x)
+	deviation_deg = 0.
+	if refueling.phase == RefuelFlight.Phase.FAILED:
+		_finish(&"cita")
+	elif refueling.phase == RefuelFlight.Phase.CLEAR:
+		refueling.release(player)
+		# El vuelo siguió avanzando mientras cargábamos. El resto del itinerario
+		# empieza aquí, sin teletransportar al piloto ni cobrar dos veces el cruce.
+		route_offset = pos - Vector2(definition.descent_at,0)
+		departed.emit(route_offset)
+		_change(Leg.DESCENT)
+		transmission.emit(&"descenso")
+
 func _physics_process(delta: float) -> void:
 	if leg == Leg.DONE:
 		return
 	elapsed += delta
 	_since += delta
-	var pos := Vector2(player.position.x, player.position.z) * player.tuning.meters_per_unit
+	var pos := Vector2(player.position.x, player.position.z) * player.tuning.meters_per_unit - route_offset
+	if leg == Leg.REFUEL:
+		_refuel_tick(pos)
+		return
 	var bearing := fix - pos
 	distance_m = bearing.length()
 	# La guía mide la trayectoria sobre el agua. En viraje el morro puede
@@ -117,6 +153,9 @@ func _physics_process(delta: float) -> void:
 	match leg:
 		Leg.INBOUND:
 			if pos.x >= definition.descent_at:
+				if definition.refuel:
+					_begin_refuel()
+					return
 				_change(Leg.DESCENT)
 				transmission.emit(&"descenso")
 		Leg.DESCENT:
@@ -176,14 +215,14 @@ func respond(second: bool) -> void:
 func _home(message: StringName) -> void:
 	report = message
 	_change(Leg.RETURN)
-	fix = Vector2(player.position.x, player.position.z) * player.tuning.meters_per_unit + definition.home_leg
+	fix = Vector2(player.position.x, player.position.z) * player.tuning.meters_per_unit - route_offset + definition.home_leg
 	_acknowledged = message.is_empty()
 	_answer_after = _duration(message)+.55
 	if not _acknowledged:
 		transmission.emit(message)
 
 func contact_position() -> Vector3:
-	return Vector3(definition.vessel_at,0.,218.) / definition.airframe.flight.meters_per_unit
+	return Vector3(definition.vessel_at + route_offset.x,0.,218. + route_offset.y) / definition.airframe.flight.meters_per_unit
 
 func hit_merchant() -> void:
 	if leg != Leg.DONE:
@@ -194,5 +233,9 @@ func _finish(reason: StringName) -> void:
 	if leg == Leg.DONE:
 		return
 	_change(Leg.DONE)
-	finished.emit({"outcome":reason, "report":report, "waited":waited, "training":completed.duplicate(),
-		"seconds":elapsed, "reserve":player.fuel_pct(), "mission":definition.id})
+	var snapshot := {"outcome":reason, "report":report, "waited":waited, "training":completed.duplicate(),
+		"seconds":elapsed, "reserve":player.fuel_pct(), "mission":definition.id}
+	if refueling:
+		snapshot["refuel"] = {"delivered":refueling.delivered,"disconnects":refueling.disconnects,
+			"duration":refueling.elapsed,"contact":refueling.contact_s,"complete":refueling.phase==RefuelFlight.Phase.CLEAR}
+	finished.emit(snapshot)

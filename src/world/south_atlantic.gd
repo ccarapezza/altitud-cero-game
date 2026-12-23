@@ -180,6 +180,14 @@ func _follow(pose: Transform3D, delta: float, drift: float) -> void:
 	var f := pose.basis.x
 	water.center_on(p)
 	cloud_layer.update_weather(water, _weather, drift)
+	# Al mirar desde arriba la capa baja cae fuera del cono de 4,8 km.
+	# Estirar el alcance, manteniendo el mismo presupuesto de muestras.
+	var upper := smoothstep(780.,2420.,p.y*water.meters)
+	var reach := lerpf(CloudLayer.RANGE_M,25800.,upper)
+	cloud_layer.material.set_shader_parameter(&"range_m",reach)
+	cloud_layer.material.set_shader_parameter(&"upper",upper)
+	mist.set_shader_parameter(&"cloud_range_m",reach)
+	mist.set_shader_parameter(&"upper",upper)
 	mist.set_shader_parameter(&"meters", water.meters)
 	var sea := water.material
 	sea.set_shader_parameter(&"drift",drift)

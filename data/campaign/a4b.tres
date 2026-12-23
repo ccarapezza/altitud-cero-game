@@ -11,3 +11,4 @@ designation = "A-4B Skyhawk"
 exterior = ExtResource("2")
 flight = ExtResource("3")
 loadouts = Array[StringName]([&"observacion"])
+probe_m = Vector3(6.96, 0.006, 0.714)

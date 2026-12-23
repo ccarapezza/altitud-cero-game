@@ -95,9 +95,28 @@ def validate(script):
         if position not in ([], ["izquierda"], ["derecha"]):
             raise ValueError(f"Posición inválida en {key}")
         seen.add(key)
+    for actor, voice in script.get("voces", {}).items():
+        if actor not in script["actores"] or not isinstance(voice, str) or not voice.isidentifier():
+            raise ValueError(f"Revisá la voz de {actor}")
+    for key, focus in script.get("miradas", {}).items():
+        if key not in seen or focus not in ["carta", "pareja", "interlocutor"]:
+            raise ValueError(f"Revisá la mirada de {key}")
+    for target, allowed in (("pareja", ("interlocutor",)), ("carta", ("interlocutor", "pareja"))):
+        for key, window in script.get("mirada_a_"+target, {}).items():
+            if (key not in seen or script.get("miradas", {}).get(key, "interlocutor") not in allowed
+                    or not isinstance(window, list) or len(window) != 2
+                    or not all(type(t) in (int, float) for t in window) or not 0 <= window[0] < window[1] <= 1):
+                raise ValueError(f"Revisá la mirada a {target} de {key}")
+            if target == "carta" and key in script.get("mirada_a_pareja", {}):
+                start, end = script["mirada_a_pareja"][key]
+                if window[0] < end and start < window[1]:
+                    raise ValueError(f"Se superponen las miradas de {key}")
     for key, gesture in script.get("gestos", {}).items():
         if key not in seen or not isinstance(gesture, str) or not gesture.isidentifier():
             raise ValueError(f"Revisá la toma y el gesto de {key}")
+    for key, track in script.get("visemas", {}).items():
+        if key not in seen or not isinstance(track, str) or not track.strip() or set(track) - set("AEIOUMSFL. "):
+            raise ValueError(f"Revisá la toma y los visemas de {key}")
 
 
 def generate(mission, model=None, text_only=False):
@@ -127,8 +146,10 @@ def generate(mission, model=None, text_only=False):
         if sheet:
             ext.append(f'[ext_resource type="Texture2D" path="res://assets/textures/hangar/{sheet}.png" id="tierra_{actor}"]')
             face += f'\ncutout = ExtResource("tierra_{actor}")'
+        voice_id = script.get("voces", {}).get(actor, "")
+        voice_field = f'voice = &{json.dumps(voice_id)}\n' if voice_id else ""
         sub.append(f'[sub_resource type="Resource" id="{actor}"]\nscript = ExtResource("role")\n'
-                   f'id = &"{actor}"\nbadge = {json.dumps(name, ensure_ascii=False)}\nlocation = {json.dumps(unit, ensure_ascii=False)}{face}')
+                   f'id = &"{actor}"\n{voice_field}badge = {json.dumps(name, ensure_ascii=False)}\nlocation = {json.dumps(unit, ensure_ascii=False)}{face}')
     for group, at, key, actor, text, *position in script["tomas"]:
         sound = ""
         if not text_only:
@@ -143,9 +164,21 @@ def generate(mission, model=None, text_only=False):
             relative = path.relative_to(ROOT).as_posix()
             ext.append(f'[ext_resource type="AudioStream" path="res://{relative}" id="wav_{key}"]')
             sound = f'\naudio = ExtResource("wav_{key}")\nlevels = "{levels}"'
+            visemes = script.get("visemas", {}).get(key, "").replace(" ", "")
+            if visemes:
+                if len(visemes) != len(levels):
+                    raise ValueError(f"{key} necesita {len(levels)} visemas para esta grabación")
+                sound += f'\nvisemes = "{visemes}"'
         side = 1 if position == ["derecha"] else 0
         gesture = script.get("gestos", {}).get(key)
         acting = f'gesture = &"{gesture}"\n' if gesture else ""
+        focus = script.get("miradas", {}).get(key)
+        if focus in ("carta", "pareja"):
+            acting += f'focus = {1 if focus == "carta" else 2}\n'
+        for target, prop in (("pareja", "partner_window"), ("carta", "chart_window")):
+            window = script.get("mirada_a_"+target, {}).get(key)
+            if window:
+                acting += f'{prop} = Vector2({window[0]}, {window[1]})\n'
         sub.append(f'[sub_resource type="Resource" id="line_{key}"]\nscript = ExtResource("cue")\n'
                    f'id = &"{key}"\n{acting}track = &"{group}"\nat = {at}\nrole = SubResource("{actor}")\n'
                    f'side = {side}\ntext = {json.dumps(text, ensure_ascii=False)}{sound}')

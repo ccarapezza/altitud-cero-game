@@ -1,0 +1,98 @@
+[gd_resource type="Resource" script_class="DialogueBank" format=3]
+
+[ext_resource type="Script" path="res://src/mission/dialogue_bank.gd" id="bank"]
+[ext_resource type="Script" path="res://src/mission/radio_cue.gd" id="cue"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/partes.ogg" id="partes"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/coordinacion.ogg" id="coordinacion"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/listos.ogg" id="listos"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/respuesta.ogg" id="respuesta"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/descenso.ogg" id="descenso"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/avisto.ogg" id="avisto"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/repetir.ogg" id="repetir"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/duda.ogg" id="duda"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/mercante.ogg" id="mercante"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/cierre.ogg" id="cierre"]
+
+[sub_resource type="Resource" id="partes"]
+script = ExtResource("cue")
+id = &"partes"
+text = "¿Es el que marcó la patrulla?"
+audio = ExtResource("partes")
+levels = "000002664367410268889941037989930252134445432321000000000"
+visemes = ".....EEESSEEL..EEEEMMMAALLOOOOO.LLAMMAALLUUIIAA.........."
+
+[sub_resource type="Resource" id="coordinacion"]
+script = ExtResource("cue")
+id = &"coordinacion"
+text = "Dos, quedate a mi izquierda. Yo miro el barco. Vos, afuera."
+audio = ExtResource("coordinacion")
+levels = "00000145321000157652027976455431000145542433210000000025899999958866569831011210000001653211210289985642000000000000"
+visemes = "....LOOOOSS...EEAAAL.AEEAMMIIISSE..EEELLAAAASS........IOOOOMMIILOEELMMAAAL.OOO......MOOOSSAAFF.UEEEELAAA............"
+
+[sub_resource type="Resource" id="listos"]
+script = ExtResource("cue")
+id = &"listos"
+text = "Estamos. Vamos, Dos."
+audio = ExtResource("listos")
+levels = "00000232027998875323321000000289996320037533321000000000"
+visemes = ".....ESS.LAAAAMMOOOSSS......MMAAAAMMOOSLOOOSSS.........."
+
+[sub_resource type="Resource" id="respuesta"]
+script = ExtResource("cue")
+id = &"respuesta"
+text = "Fuerte y claro, Gallegos. Los dos en vuelo."
+audio = ExtResource("respuesta")
+levels = "0110001694126641013699646631000025423698310000000000000158873343111222224999963531000000000110"
+visemes = ""
+
+[sub_resource type="Resource" id="descenso"]
+script = ExtResource("cue")
+id = &"descenso"
+text = "Ahí abrió un claro. Dos, bajamos. Ojo con el agua."
+audio = ExtResource("descenso")
+levels = "01100256459964268899965431112355324210000001474101696345324521000000000001432252266657999534531000000110"
+visemes = ""
+
+[sub_resource type="Resource" id="avisto"]
+script = ExtResource("cue")
+id = &"avisto"
+text = "Lo tengo. Se me pierde en el chubasco."
+audio = ExtResource("avisto")
+levels = "011000497345444686100000001555465101499999853476311123686211000110000000110"
+visemes = ""
+
+[sub_resource type="Resource" id="repetir"]
+script = ExtResource("cue")
+id = &"repetir"
+text = "Aguantame un segundo. Está abriendo."
+audio = ExtResource("repetir")
+levels = "01100289899642365478764210146877753333100000001210489985247889986666741000000110"
+visemes = ""
+
+[sub_resource type="Resource" id="duda"]
+script = ExtResource("cue")
+id = &"duda"
+text = "Gallegos, sin confirmar. Nos volvemos."
+audio = ExtResource("duda")
+levels = "0110024446999994100001222343100023233355310000000014531124356998643100000000000110"
+visemes = ""
+
+[sub_resource type="Resource" id="mercante"]
+script = ExtResource("cue")
+id = &"mercante"
+text = "Veo las grúas. Es un mercante. Pegamos la vuelta."
+audio = ExtResource("mercante")
+levels = "01100179998831133468983100000000001321233269621587764112220000000026996652114764569964102321000000110"
+visemes = ""
+
+[sub_resource type="Resource" id="cierre"]
+script = ExtResource("cue")
+id = &"cierre"
+text = "Te tengo, Dos. Vamos a casa."
+audio = ExtResource("cierre")
+levels = "011002993289978985213773110100000002897663147425841112211000000110"
+visemes = ""
+
+[resource]
+script = ExtResource("bank")
+cues = Array[ExtResource("cue")]([SubResource("partes"), SubResource("coordinacion"), SubResource("listos"), SubResource("respuesta"), SubResource("descenso"), SubResource("avisto"), SubResource("repetir"), SubResource("duda"), SubResource("mercante"), SubResource("cierre")])

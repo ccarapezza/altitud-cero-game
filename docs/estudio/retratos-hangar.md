@@ -1,5 +1,9 @@
 # Retratos de la reunión de Trueno
 
+La [hoja actual de Operaciones](../../assets/textures/hangar/oficial.png) se genera en Godot con el [modelo del oficial](../../assets/models/tripulacion/jefe.glb). Después de reimportar los modelos y materiales, ejecutá [Silueta.tscn](../../tools/Silueta.tscn) con F6. Se guardan cuatro celdas transparentes de 576 × 576 píxeles en orden de lectura, con la boca en reposo, entreabierta, abierta y un parpadeo. [Así se ve en el hangar con Tab](personal/trueno-silueta.jpg).
+
+## Retratos originales
+
 Se usó la herramienta integrada ImageGen para editar la [hoja de rostros ficticios del proyecto](../../assets/textures/personal.png) con el fondo transparente activado. El resultado de cada llamada se conservó con su canal alfa en `assets/textures/hangar/`. La [presentación en Godot](../../shaders/retrato_hangar.gdshader) conserva el contorno y usa las expresiones de la hoja para la boca y los párpados.
 
 ## Instrucción común
@@ -14,7 +18,7 @@ Strict layout: EXACT 2 by 2 equal square cells. Align eyes and mouths identicall
 Top left: eyes open, mouth closed at rest. Top right: eyes open, lips slightly parted, relaxed syllable. Bottom left: eyes open, mouth more open mid speech for a vowel, small glimpse of teeth, not shouting. Bottom right: both eyelids fully shut in a blink, lips closed. No other changes between frames. All 4 cells show the one identical character.
 ```
 
-## [Operaciones](../../assets/textures/hangar/jefe.png)
+## [Primera versión de Operaciones](../../assets/textures/hangar/jefe.png)
 
 ```text
 Edit only the top-left character, the 46-year-old Argentinian operations officer with short neatly combed back salt-and-pepper hair, receding temples, dark chevron mustache, weathered face and heavy eyebrows. His dark brown weathered leather flight jacket has a folded collar, brass zipper, simple small gold pilot wings and a dark wool underlayer. Small pale blue white pale blue Argentina flag on upper sleeve. He is stern, talking quietly with concern to his pilots.

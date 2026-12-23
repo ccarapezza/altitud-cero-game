@@ -16,6 +16,7 @@ var music := AudioStreamPlayer.new()
 var click := AudioStreamPlayer.new()
 var result: Dictionary
 var _history: Array[Array] = []
+var _crew_loader := preload("res://src/campaign/crew_loader.gd").new()
 var _last_view := FlightCamera.Mode.CHASE
 
 static func load_settings(path := CONFIG) -> Dictionary:
@@ -58,6 +59,9 @@ func select_mission(index: int) -> void:
 	if not candidate.airframe.loadouts.has(candidate.loadout):
 		push_error("Configuración no disponible para "+candidate.title)
 		return
+	if candidate.refuel and (not candidate.refuel.valid() or candidate.airframe.probe_m.is_zero_approx() or not candidate.airframe.flight is JetTuning):
+		push_error("Revisá el perfil de reabastecimiento y la sonda de "+candidate.title)
+		return
 	mission = candidate
 	GameState.selected_aircraft = mission.airframe.id
 	GameState.selected_pilot = mission.callsign
@@ -77,7 +81,11 @@ func _save() -> void:
 	if save.save(CONFIG) != OK:
 		push_warning("No se pudieron guardar las preferencias.")
 
+func _exit_tree() -> void:
+	_crew_loader.close()
+
 func _process(delta: float) -> void:
+	_crew_loader.collect()
 	var target := -10.0
 	if film:
 		target = -27.
@@ -96,6 +104,10 @@ func _tick(pressed: bool) -> void:
 	click.play()
 
 func _page(id: StringName, focus: StringName = &"") -> void:
+	if id==&"brief" and mission.briefing and mission.briefing.in_person:
+		_crew_loader.prepare(mission.roster)
+	else:
+		_crew_loader.clear()
 	menu.display(id,mission,settings,result,focus)
 
 func choose(action: StringName) -> void:
@@ -173,7 +185,7 @@ func _play_film(sequence: FilmSequence) -> void:
 		return
 	if run:
 		run.process_mode = PROCESS_MODE_DISABLED
-		run.sound.pause_streams(true)
+		run.pause_audio(true)
 		run.radio.clear()
 		run.hud.hide()
 		run.hide()
@@ -181,6 +193,8 @@ func _play_film(sequence: FilmSequence) -> void:
 	film = MissionFilm.new()
 	add_child(film)
 	film.finished.connect(_finish_film)
+	if sequence.in_person:
+		_crew_loader.collect(true)
 	film.begin(sequence,mission,south,settings,menu.use_pad)
 
 func _finish_film(cancel := false) -> void:
@@ -203,6 +217,7 @@ func _finish_film(cancel := false) -> void:
 		_start()
 
 func _start() -> void:
+	_crew_loader.clear()
 	_dispose()
 	menu.hide()
 	_history.clear()
@@ -221,7 +236,7 @@ func _pause(help := false) -> void:
 	if not run or run.director.leg == Sortie.Leg.DONE:
 		return
 	run.process_mode = Node.PROCESS_MODE_DISABLED
-	run.sound.pause_streams(true)
+	run.pause_audio(true)
 	run.radio.voice.stream_paused = true
 	run.hud.hide()
 	_page(&"help" if help else &"pause")
@@ -230,7 +245,7 @@ func _resume() -> void:
 	menu.hide()
 	run.hud.show()
 	run.process_mode = Node.PROCESS_MODE_INHERIT
-	run.sound.pause_streams(false)
+	run.pause_audio(false)
 	run.radio.voice.stream_paused = false
 
 func _dispose() -> void:

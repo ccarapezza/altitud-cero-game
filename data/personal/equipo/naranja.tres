@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="FlightKit" format=3]
+
+[ext_resource type="Script" path="res://src/mission/flight_kit.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+garment = 1
+cloth = Vector3(6.2, 0.91, 0.23)
+wear = 0.28
+evidence = "Protección antiexposición naranja. Referencia de Dagger en San Julián, fuera del reparto de Trueno."
+harness = true

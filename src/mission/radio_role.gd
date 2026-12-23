@@ -2,6 +2,7 @@ class_name RadioRole
 extends Resource
 ## Una identidad puede compartir modelo con otra o no tener rostro.
 @export var id: StringName
+@export var voice: StringName
 @export var badge: String
 @export var location: String
 @export var avatar: PackedScene

@@ -8,7 +8,9 @@ func prepare(mission: MissionDef, _camera: Camera3D) -> void:
 		plane.reduce_motion = true
 		plane.power = .54
 		add_child(plane)
-		if i==1:
+		if mission.roster:
+			plane.assign(mission.roster.aircraft(i))
+		elif i==1:
 			plane.set_numeral()
 		pair.append(plane)
 

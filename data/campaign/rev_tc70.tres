@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RefuelProfile" format=3]
+
+[ext_resource type="Script" path="res://src/mission/refuel_profile.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/KC130.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+tanker = ExtResource("2")
+registration = "TC-70"
+callsign = "LOCO"
+height_m = 3000.0
+speed_mps = 126.0
+join_s = 20.0
+precontact_m = 74.0
+transfer_s = 18.0
+initial_fuel = 0.7
+target_fuel = 0.98
+allotment = 0.65

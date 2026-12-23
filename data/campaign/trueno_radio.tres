@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://src/mission/radio_role.gd" id="role"]
 [ext_resource type="Script" path="res://src/mission/radio_cue.gd" id="cue"]
 [ext_resource type="PackedScene" path="res://scenes/radio/operaciones.tscn" id="jefe"]
-[ext_resource type="Texture2D" path="res://assets/textures/hangar/jefe.png" id="tierra_jefe"]
+[ext_resource type="Texture2D" path="res://assets/textures/hangar/oficial.png" id="tierra_jefe"]
 [ext_resource type="PackedScene" path="res://scenes/radio/torre.tscn" id="torre"]
 [ext_resource type="PackedScene" path="res://scenes/radio/piloto.tscn" id="uno"]
 [ext_resource type="Texture2D" path="res://assets/textures/hangar/uno.png" id="tierra_uno"]
@@ -38,6 +38,7 @@
 [sub_resource type="Resource" id="jefe"]
 script = ExtResource("role")
 id = &"jefe"
+voice = &"oficial"
 badge = "Operaciones"
 location = "Río Gallegos"
 avatar = ExtResource("jefe")
@@ -46,6 +47,7 @@ cutout = ExtResource("tierra_jefe")
 [sub_resource type="Resource" id="torre"]
 script = ExtResource("role")
 id = &"torre"
+voice = &"control"
 badge = "Gallegos"
 location = "Torre de control"
 avatar = ExtResource("torre")
@@ -53,6 +55,7 @@ avatar = ExtResource("torre")
 [sub_resource type="Resource" id="uno"]
 script = ExtResource("role")
 id = &"uno"
+voice = &"piloto_a"
 badge = "Trueno"
 location = "Guía   /   C-215"
 avatar = ExtResource("uno")
@@ -61,6 +64,7 @@ cutout = ExtResource("tierra_uno")
 [sub_resource type="Resource" id="dos"]
 script = ExtResource("role")
 id = &"dos"
+voice = &"piloto_b"
 badge = "Dos"
 location = "Numeral   /   C-212"
 avatar = ExtResource("dos")
@@ -70,13 +74,15 @@ cutout = ExtResource("tierra_dos")
 script = ExtResource("cue")
 id = &"previa"
 gesture = &"convocar"
+partner_window = Vector2(0.19, 0.52)
 track = &"plataforma"
 at = 0.55
 role = SubResource("jefe")
 side = 0
 text = "Muchachos, arrímense. Tenemos un buque al sur de las islas."
 audio = ExtResource("wav_previa")
-levels = "00000276235995236983220155478988764321122210000001789999995212555555311476542211344677666422113321112211111000000000"
+levels = "00000276235995236983220155478988764322122210000001789999996312555555311476542211344677666422113321112211111000000000"
+visemes = "....MMUUUSSAAASOOOSS...AALLIIMMEELSEEEES.........ELEEMMOOOSSUUMMUUUEEEAALSSUULLLEELAAASSIISSLAASS..................."
 
 [sub_resource type="Resource" id="line_partes"]
 script = ExtResource("cue")
@@ -88,48 +94,57 @@ role = SubResource("uno")
 side = 1
 text = "¿Es el que marcó la patrulla?"
 audio = ExtResource("wav_partes")
-levels = "000001564479831158888841026999930152123565332332000000000"
+levels = "000001564479831158888841026999931152123565332332000000000"
+visemes = ".....EEESSEEL..EEEEMMMAALLOOOOO.LLAMMAALLUUIIAA.........."
 
 [sub_resource type="Resource" id="line_duda_previa"]
 script = ExtResource("cue")
 id = &"duda_previa"
 gesture = &"indicar"
+focus = 1
 track = &"carta"
 at = 0.2
 role = SubResource("jefe")
 side = 0
 text = "Puede ser. Los partes no coinciden. Fíjense en la silueta."
 audio = ExtResource("wav_duda_previa")
-levels = "000000499984322552000000000025420004631003665577312565432224565432210000000167326963249999665322467788998201431000000000"
+levels = "000000499984323552000000000025420004631003665577312565432224565432210000000167326963249999665322467888998201431000000000"
+visemes = "....MMUUEELESSSEEE..........OOSS.MMAALL..SLOOOOIIILSSIIILEEEL..............FIIISSSEEELSSSEEEELLLLAASSIILLU.EELL........."
 
 [sub_resource type="Resource" id="line_plan"]
 script = ExtResource("cue")
 id = &"plan"
 gesture = &"recorrer"
+focus = 1
 track = &"carta"
 at = -1
 role = SubResource("jefe")
 side = 0
 text = "Después del reabastecimiento, bajan juntos. Si se cierra, no se metan de gusto."
 audio = ExtResource("wav_plan")
-levels = "00000143103898899765578997410002222577888852397310014422455311256421221111000001144346643335797346521000466643347888751389986699987310012210000000000"
+levels = "00000143103898899765578997410002223577888852397310014422455311256421221221000001144346644335797346521000466643347888751389986699987310012210000000000"
+visemes = ".....EESSMMUUEESLEELLAAEEAAA...LEESSIIMMIIEELLLOO....MMAAAASSAAALSSUULLLOO.....SSIIISSEESSIIEELLLAAA....LOOOSSEEMMEELLAAALLEEUUUSSLLL..O............."
 
 [sub_resource type="Resource" id="line_coordinacion"]
 script = ExtResource("cue")
 id = &"coordinacion"
 gesture = &"orientar"
+focus = 2
+chart_window = Vector2(0.405, 0.603)
 track = &"pareja"
 at = 0.1
 role = SubResource("uno")
 side = 0
 text = "Dos, quedate a mi izquierda. Yo miro el barco. Vos, afuera."
 audio = ExtResource("wav_coordinacion")
-levels = "00000156521000157872027977654331000146653343210000000015899999957866568841001210000001564211310289995542000000000000"
+levels = "00000156521000157872027977654331000146653333210000000025899999958866568841001210000001564211310289995542000000000000"
+visemes = "....LOOOOSS...EEAAAL.AEEAMMIIISSE..EEELLAAAASS........IOOOOMMIILOEELMMAAAL.OOO......MOOOSSAAFF.UEEEELAAA............"
 
 [sub_resource type="Resource" id="line_conforme"]
 script = ExtResource("cue")
 id = &"conforme"
 gesture = &"asentir"
+focus = 2
 track = &"pareja"
 at = -1
 role = SubResource("dos")
@@ -137,23 +152,27 @@ side = 1
 text = "Comprendido. Te cubro por arriba."
 audio = ExtResource("wav_conforme")
 levels = "000002699734899877888531000000131028989721656885345665310000000000"
+visemes = ".....OMMMMLEEELLLLIIILLO......LEE.UUMMLLOOOMOOOLLAALLIIMM........."
 
 [sub_resource type="Resource" id="line_orden"]
 script = ExtResource("cue")
 id = &"orden"
 gesture = &"recalcar"
+partner_window = Vector2(0.37, 0.74)
 track = &"salida"
 at = 0.15
 role = SubResource("jefe")
 side = 0
 text = "Si no lo distinguen, informan sin confirmar y pegan la vuelta. ¿Estamos?"
 audio = ExtResource("wav_orden")
-levels = "0000012477888999984200036899877886200023200167777655322245531366420133356677574116989877689977775410132100000012114889864222210000000000"
+levels = "0000012477888999984200036899877786200023200167777655322245531366420133356677564116989876689977775410132100000012114889864222210000000000"
+visemes = ".....SIIILOOOLLOOO.....IISSLLIILLEE....II..FOOLLMMEEELLSSIILLOOLFF.ILLMMAAALLIIIMMEELLAALLLLAAFFUUE.LLLA.......EESSLLAAAMMOOOS.........."
 
 [sub_resource type="Resource" id="line_listos"]
 script = ExtResource("cue")
 id = &"listos"
 gesture = &"asentir"
+partner_window = Vector2(0.42, 1)
 track = &"salida"
 at = -1
 role = SubResource("uno")
@@ -161,6 +180,7 @@ side = 1
 text = "Estamos. Vamos, Dos."
 audio = ExtResource("wav_listos")
 levels = "00000132016999885323321000000179986321026643321000000000"
+visemes = ".....ESS.LAAAAMMOOOSSS......MMAAAAMMOOSLOOOSSS.........."
 
 [sub_resource type="Resource" id="line_llamada"]
 script = ExtResource("cue")
@@ -171,7 +191,7 @@ role = SubResource("torre")
 side = 0
 text = "Trueno, de Gallegos. ¿Cómo me copia?"
 audio = ExtResource("wav_llamada")
-levels = "000001258986874201468974379831000000000000014678999314783012542100000000"
+levels = "011001257985774201468975379831000000000000014668999414783112542100000110"
 
 [sub_resource type="Resource" id="line_respuesta"]
 script = ExtResource("cue")
@@ -182,7 +202,7 @@ role = SubResource("uno")
 side = 0
 text = "Fuerte y claro, Gallegos. Los dos en vuelo."
 audio = ExtResource("wav_respuesta")
-levels = "0000001694125641013699768851000014533698410000000000000158874354112234434999964431000000000000"
+levels = "0110001694125641013699768951000014533698420000000000000148873354112234434899973431000000000110"
 
 [sub_resource type="Resource" id="line_formacion"]
 script = ExtResource("cue")
@@ -193,7 +213,7 @@ role = SubResource("dos")
 side = 0
 text = "Dos en posición. A tu izquierda, un poquito adelante."
 audio = ExtResource("wav_formacion")
-levels = "00000179314653276212442123676321000000025424533100269986996200001342136510243159999864465432100232000000000"
+levels = "01100179314642276211442113686321000000025424533100269986996200001342136510242159999864465432100232000000110"
 
 [sub_resource type="Resource" id="line_motor"]
 script = ExtResource("cue")
@@ -204,7 +224,7 @@ role = SubResource("dos")
 side = 0
 text = "Tenemos margen. Dale un poquito más de motor."
 audio = ExtResource("wav_motor")
-levels = "00000156666686223576311333100000000159999875115831242598898545877983158721000000000"
+levels = "01100156655685213576311333100000000159999775115831232498798535777983158721000000110"
 
 [sub_resource type="Resource" id="line_descenso"]
 script = ExtResource("cue")
@@ -215,7 +235,7 @@ role = SubResource("uno")
 side = 0
 text = "Ahí abrió un claro. Dos, bajamos. Ojo con el agua."
 audio = ExtResource("wav_descenso")
-levels = "00000146559987468899965531113577533310000000375201597356545421011110000001432242255668999534521000000000"
+levels = "01100145559987458899965531113577533310000000365201597356534421000000000001432242255668999534521000000110"
 
 [sub_resource type="Resource" id="line_cubro"]
 script = ExtResource("cue")
@@ -226,7 +246,7 @@ role = SubResource("dos")
 side = 0
 text = "Te sigo. Voy un poco más alto."
 audio = ExtResource("wav_cubro")
-levels = "00000027731113699897310000002899976312751376577410158864101331000000000"
+levels = "01100027731013699897310000002899965312752376577410158864101331000000110"
 
 [sub_resource type="Resource" id="line_contacto"]
 script = ExtResource("cue")
@@ -237,7 +257,7 @@ role = SubResource("dos")
 side = 0
 text = "Trueno, allá adelante. Un poco a la derecha."
 audio = ExtResource("wav_contacto")
-levels = "0000001688889852001545754565345554420133100000000035312862379976999889830111221000000000"
+levels = "0110001688878852101555854565445654420133100000000034312862379976999889930111221000000110"
 
 [sub_resource type="Resource" id="line_avisto"]
 script = ExtResource("cue")
@@ -248,7 +268,7 @@ role = SubResource("uno")
 side = 0
 text = "Lo tengo. Se me pierde en el chubasco."
 audio = ExtResource("wav_avisto")
-levels = "000000398345545685200000001554455101499999875566211123576211000111000000000"
+levels = "011000399345545685200000001554455101489999874466311123586211000111000000110"
 
 [sub_resource type="Resource" id="line_informe"]
 script = ExtResource("cue")
@@ -259,7 +279,7 @@ role = SubResource("torre")
 side = 0
 text = "Trueno, Gallegos. ¿Puede identificarlo?"
 audio = ExtResource("wav_informe")
-levels = "00000013576565310047666874100000000000003999997775312310014312699754751000000000"
+levels = "01100013575565310146656874100000000000003999997675312210014312699754752000000110"
 
 [sub_resource type="Resource" id="line_repetir"]
 script = ExtResource("cue")
@@ -270,7 +290,7 @@ role = SubResource("uno")
 side = 0
 text = "Aguantame un segundo. Está abriendo."
 audio = ExtResource("wav_repetir")
-levels = "00000169898542355467654210136777753222100000001100379997546779976655641000000000"
+levels = "01100269898542355467654210136777753222100000001110379997546679975555641000000110"
 
 [sub_resource type="Resource" id="line_confirmar"]
 script = ExtResource("cue")
@@ -281,7 +301,7 @@ role = SubResource("dos")
 side = 0
 text = "Fijate en las grúas. ¿Las ves?"
 audio = ExtResource("wav_confirmar")
-levels = "00000034325853898786324666797311000000000059962379941111000000000"
+levels = "01100034225853898786323666797310000000000159962279941000000000110"
 
 [sub_resource type="Resource" id="line_duda"]
 script = ExtResource("cue")
@@ -292,7 +312,7 @@ role = SubResource("uno")
 side = 0
 text = "Gallegos, sin confirmar. Nos volvemos."
 audio = ExtResource("wav_duda")
-levels = "0000013446899994100001222233100013223344310000000003431124469997543100000000000000"
+levels = "0110013445899994100001122233100013223344310000000003431124469997543100000000000110"
 
 [sub_resource type="Resource" id="line_mercante"]
 script = ExtResource("cue")
@@ -303,7 +323,7 @@ role = SubResource("uno")
 side = 0
 text = "Veo las grúas. Es un mercante. Pegamos la vuelta."
 audio = ExtResource("wav_mercante")
-levels = "00000169998841135468983100000000000321244469621477764102321000000015996673113764469964101321000000000"
+levels = "01100169998841135468983100000000000321144469621477764102321000000025995673113764469964101321000000110"
 
 [sub_resource type="Resource" id="line_recibido"]
 script = ExtResource("cue")
@@ -314,7 +334,7 @@ role = SubResource("torre")
 side = 0
 text = "Recibido, Trueno. Los esperamos en Gallegos."
 audio = ExtResource("wav_recibido")
-levels = "000001552001244689995101236998544210000000255111001468985431013555447966796320000000000000000"
+levels = "011001552001244679995101236998544210000000255111001468985431013554448966796321000000000000110"
 
 [sub_resource type="Resource" id="line_reunion"]
 script = ExtResource("cue")
@@ -325,7 +345,7 @@ role = SubResource("dos")
 side = 0
 text = "Acá Dos. Ya estoy en tu ala."
 audio = ExtResource("wav_reunion")
-levels = "000001237999731111000000014531002788643246799865421000000000"
+levels = "011001237999731100000000014531002788643246799865421000000110"
 
 [sub_resource type="Resource" id="line_cierre"]
 script = ExtResource("cue")
@@ -336,7 +356,7 @@ role = SubResource("uno")
 side = 0
 text = "Te tengo, Dos. Vamos a casa."
 audio = ExtResource("wav_cierre")
-levels = "000002893269988995213674111100000001798773248625851113321000000000"
+levels = "011002894269977995212674111100000001797663148625851013321000000110"
 
 [resource]
 script = ExtResource("bank")

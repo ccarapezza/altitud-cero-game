@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="FlightKit" format=3]
+
+[ext_resource type="Script" path="res://src/mission/flight_kit.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+garment = 1
+cloth = Vector3(0.56, 0.75, 0.68)
+wear = 0.22
+evidence = "Protección antiexposición verde. Aproximación basada en testimonios de San Julián, junio de 1982."
+harness = true

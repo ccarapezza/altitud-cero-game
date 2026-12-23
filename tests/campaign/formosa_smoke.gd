@@ -44,8 +44,26 @@ func _test() -> void:
 	await _ticks(3)
 	ship = game.run.merchant as DamageableShip
 	check(ship.damage == Vector3.ZERO and not ship.destroyed,"nuevo intento intacto")
-	var plane := game.run.player
-	game.run.controls.assisted = false
+	# Pasar por la cita real para probar los proyectiles con el desplazamiento
+	# de la ruta. Saltar al buque con la cita pendiente equivale a perderla.
+	var run := game.run
+	var plane := run.player
+	run.controls.assisted = true
+	run.controls.inverted = false
+	plane.position.x = (run.definition.descent_at-12.)/plane.tuning.meters_per_unit
+	run.wingman.deploy()
+	await _ticks(18)
+	for i in 14000:
+		if not game.run or run.director.leg!=Sortie.Leg.REFUEL:
+			break
+		preload("res://tests/campaign/refuel_pilot.gd").steer(run)
+		await get_tree().physics_frame
+	var ready := is_instance_valid(run) and run.director.leg==Sortie.Leg.DESCENT and run.director.route_offset.x>0.
+	check(ready,"tras reabastecer, el cañón vuelve a estar disponible en el tramo del Formosa")
+	if not ready:
+		get_tree().quit(1)
+		return
+	run.controls.assisted = false
 	var start := ship.position+Vector3(-110.,7.5,0.)
 	var path := Basis(Vector3.BACK,-.055)
 	plane.reset_state(start,path,45.,.5,.8)

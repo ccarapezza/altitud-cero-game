@@ -9,6 +9,7 @@ uniform vec2 frustum;
 uniform float tile_m;
 uniform float thickness_m;
 uniform float range_m;
+uniform float upper;
 uniform float weather;
 varying vec3 direction;
 
@@ -34,14 +35,14 @@ vec4 layer(vec3 ray, vec2 pixel) {
 	// bruma los reúne sin cambiar el patrón entre un cuadro y el siguiente.
 	vec2 cell = mod(floor(pixel),2.);
 	float phase = .5 + (cell.x - .5)*.25 + (abs(cell.x-cell.y) - .5)*.5;
-	float edge = .37-.14*weather;
+	float edge = .37-.14*weather-.185*upper;
 	float transmission = 1.;
 	vec3 total = vec3(0.);
 	// Cerca del horizonte, un metro de trepada desplaza cientos de metros
 	// la intersección con la base. Mantener fijas las distancias al ojo y
 	// recortar sólo los intervalos que cruzan los bordes. En vertical,
 	// aprovechar los 28 intervalos dentro de la capa.
-	float steep = smoothstep(.045,.195,abs(dy));
+	float steep = mix(smoothstep(.045,.195,abs(dy)),1.,upper);
 	float first = start*steep;
 	float span_m = mix(range_m,end,steep)-first;
 	float bend = .76*smoothstep(thickness_m,3500.,span_m);
@@ -62,8 +63,8 @@ vec4 layer(vec3 ray, vec2 pixel) {
 		float shape = mix(bank.r,bank.a,.24+.76*footprint);
 		if (shape < edge) { continue; }
 		float near = 1.-smoothstep(520.,1950.,distance_m);
-		float density = smoothstep(edge,.72-.09*weather,shape);
-		density *= 1.-smoothstep(2100.,range_m,distance_m);
+		float density = smoothstep(edge,.72-.09*weather-.19*upper,shape);
+		density *= 1.-smoothstep(mix(2100.,12500.,upper),range_m,distance_m);
 		float opacity = 1. - exp(-density*(b-a)*(.010+.007*near));
 		float weight = transmission * opacity;
 		// Iluminación y distancia media ponderadas por la contribución visible.

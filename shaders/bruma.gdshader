@@ -7,6 +7,7 @@ uniform sampler2D depth_map : hint_depth_texture, filter_nearest, repeat_disable
 uniform sampler2D banks : repeat_enable, filter_linear_mipmap;
 uniform sampler2D clouds : filter_linear, repeat_disable;
 uniform float cloud_range_m;
+uniform float upper;
 uniform float meters = 4.;
 uniform float weather : hint_range(0., 1.);
 uniform float drift;
@@ -68,7 +69,8 @@ void fragment() {
 	bank += vec3(1.,.63,.29)*lighting.y*lighting.y*(.51+.52*sun);
 	bank *= 1. + vec3(.39,.14,-.11)*sun;
 	bank *= 1. - .39*weather;
-	bank = mix(bank,mist,.63*smoothstep(800.,5000.,cloud_m));
+	bank += upper*vec3(.35,.34,.30)*(.29+lighting.x);
+	bank = mix(bank,mist,.63*smoothstep(mix(800.,3600.,upper),mix(5000.,20500.,upper),cloud_m));
 	ALPHA = fog + (1.-fog)*alpha;
 	ALBEDO = (mist*fog + bank*((1.-fog)*alpha)) / max(ALPHA,.0001);
 }

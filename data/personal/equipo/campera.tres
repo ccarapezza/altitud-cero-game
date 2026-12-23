@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="FlightKit" format=3]
+
+[ext_resource type="Script" path="res://src/mission/flight_kit.gd" id="script"]
+[ext_resource type="Texture2D" path="res://assets/textures/distintivos/brigadier.svg" id="grado"]
+[ext_resource type="Texture2D" path="res://assets/textures/distintivos/brevet.svg" id="brevet"]
+
+[resource]
+script = ExtResource("script")
+garment = 2
+cloth = Vector3(1, 1, 1)
+wear = 0.14
+shoulder_boards = ExtResource("grado")
+left_chest = ExtResource("brevet")
+evidence = "Campera de servicio de un brigadier aviador ficticio. RAG 5 (edición 2004) e insignias de la FAA como referencias visuales. Interpretación para 1982."

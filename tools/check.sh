@@ -120,6 +120,13 @@ if [ "$campaign_status" -ne 0 ] || ! grep -q 'CampaignSmoke: 0 fallo(s)' <<< "$c
 	bad "falló la salida de campaña"
 fi
 
+refuel_log="$(godot --fixed-fps 30 --quit-after "$audio_limit" res://tests/RefuelSmoke.tscn)"
+refuel_status=$?
+echo "$refuel_log" | sed 's/^/   /'
+if [ "$refuel_status" -ne 0 ] || ! grep -q "RefuelSmoke: 0 fallo(s)" <<< "$refuel_log" || grep -q "ERROR:" <<< "$refuel_log"; then
+	bad "falló el encuentro con el cisterna"
+fi
+
 formosa_log="$(godot --fixed-fps 60 --quit-after "$audio_limit" res://tests/FormosaSmoke.tscn)"
 formosa_status=$?
 echo "$formosa_log" | sed 's/^/   /'

@@ -13,21 +13,26 @@ from pathlib import Path
 
 import numpy as np
 
+import trueno_uno
 import vestuario
+import servicio
+import equipo_vuelo
 
 REVISION = '232321450cb8f1090efb30dd70465c6749dc94d6'
 SOURCES = {
     'mpfb.zip': 'd1f46f86b23b30cbbf7131773d0d849148491aa1a9ab5b09502a4c928aba7f12',
     'system.zip': 'b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107',
-    'bigotes.zip': '262bba42246f85b2a91f493dd920296b258a3b4544eb495c91c4d08e57c528fd'
+    'faceunits01.zip': 'd113107bd7eb59f3af4df6fc0ec29bfcc593f496d0b336aec14f086a80ce7146',
+    'visemes02.zip': 'a69ab6fb95ddd5f56f70acc7e859f5f9c6ae613c527d577ea1571eff2183d29e'
 }
 
 
 def unpack(folder, temp):
     root = f'mpfb2-{REVISION}/src/mpfb/data/'
     clothing = ('clothes/male_casualsuit01/', 'clothes/male_casualsuit05/', 'clothes/shoes03/',
-                'clothes/rehmanpolanski_moustache_viking/', 'hair/short0', 'eyebrows/eyebrow005/',
-                'eyes/low-poly/', 'eyes/materials/brown_eye.png', 'skins/young_caucasian_male',
+                'eyebrows/eyebrow005/',
+                'eyes/low-poly/', 'eyes/materials/brown_eye.png',
+                'skins/young_caucasian_male',
                 'skins/middleage_caucasian_male/')
     for name, digest in SOURCES.items():
         path = folder / name
@@ -39,7 +44,7 @@ def unpack(folder, temp):
                 if name == 'mpfb.zip':
                     if file.startswith((root+'3dobjs/', root+'targets/', root+'rigs/standard/')):
                         archive.extract(file, temp)
-                elif file.startswith(clothing):
+                elif file.startswith(clothing) or file.startswith(('targets/visemes/', 'targets/faceunits/')):
                     archive.extract(file, temp/'assets')
     return temp/root, temp/'assets'
 
@@ -72,7 +77,7 @@ class Human:
             self.points += strength*self.delta('macrodetails/caucasian-male-'+period)
             self.points += strength*muscle*self.delta('macrodetails/universal-male-'+period+'-maxmuscle-averageweight')
         for target, weight in details.items():
-            self.points += weight*self.delta(target.split('-')[0]+'/'+target)
+            self.points += weight*self.delta(target if '/' in target else target.split('-')[0]+'/'+target)
         rig = json.loads((DATA / 'rigs/standard/rig.game_engine.json').read_text())
         weights = json.loads((DATA / 'rigs/standard/weights.game_engine.json').read_text())['weights']
         self.bones = list(rig)
@@ -87,6 +92,7 @@ class Human:
         self.joints = np.array([self.points[sorted(cubes[bone['head']['cube_name']])].mean(0)
                                 for bone in rig.values()])
         self.role = role
+        self.jacket = False
 
     def delta(self, target):
         change = np.zeros_like(self.points)
@@ -116,7 +122,7 @@ class Human:
             return np.einsum('ij,ijk->ik', mapping[:,3:6], values[idx])
         v = transfer(self.points)+offset
         w = np.maximum(transfer(self.weights), 0.)
-        if asset.startswith(('eyes/', 'hair/', 'eyebrows/','teeth/', 'clothes/rehman')):
+        if asset.startswith(('eyes/', 'eyebrows/')):
             w[:] = 0.
             w[:,self.bones.index('head')] = 1.
         return v, uv, faces, w
@@ -128,15 +134,20 @@ class Human:
 
 class Glb:
     """glTF en metros, +Y arriba, +Z adelante. La pose neutra queda editable."""
-    def __init__(self, human):
+    def __init__(self, human=None):
         self.data = bytearray()
         self.textures = {}
-        self.nodes = [{} for _ in human.bones]
+        self.nodes = [{} for _ in human.bones] if human else []
         self.scene = []
         self.doc = dict(asset=dict(version='2.0', generator='Altitud Cero / MPFB hm08',
-                                   copyright='MakeHuman Team CC0, Rehman Polanski CC0'),
+                                   copyright='MPFB and MakeHuman Team CC0. Altitud Cero / Retratos y vestuario'),
                         bufferViews=[], accessors=[], images=[], textures=[], materials=[],
                         nodes=self.nodes, meshes=[], scene=0, scenes=[dict(nodes=self.scene)])
+        if human is None:
+            # Para el mismo accesorio apoyado en la mesa, sin rig ni piel.
+            self.doc['asset']['copyright'] = 'Altitud Cero'
+            del self.doc['images'], self.doc['textures']
+            return
         inverse = np.tile(np.eye(4), (len(self.nodes),1,1))
         inverse[:,3,:3] = -human.joints
         self.doc['skins'] = [dict(joints=list(range(len(self.nodes))),
@@ -185,7 +196,7 @@ class Glb:
         return self.textures[key]
 
     def mesh(self, name, geom, image, size, rgb=(1,1,1), cut=0, rough=.82, shapes=None,
-             uv2=None, metal=0., maps=None):
+             uv2=None, metal=0., maps=None, detail_uv=None):
         v, uv, f, w, *colors = geom
         idx, remap = np.unique(f.reshape(-1,2),axis=0,return_inverse=True)
         vert, tex = idx.T
@@ -198,20 +209,25 @@ class Glb:
                 np.add.at(sums, tris[:,i], n)
             sums /= np.maximum(np.linalg.norm(sums,axis=1,keepdims=True),1.e-12)
             return sums[vert]
-        ji = np.argsort(-w[vert],axis=1)[:,:4]
-        wt = np.take_along_axis(w[vert],ji,axis=1)
-        ji[wt == 0] = 0
-        assert wt.sum(axis=1).min() > .001 and len(idx)<65536
+        assert len(idx)<65536
         normal = normals(v)
         attributes = dict(POSITION=self.access(v[vert]), NORMAL=self.access(normal),
-                          TEXCOORD_0=self.access(uv[tex]*[1,-1]+[0,1]),
-                          JOINTS_0=self.access(ji,5121),
-                          WEIGHTS_0=self.access(wt/wt.sum(axis=1,keepdims=True)))
+                          TEXCOORD_0=self.access(uv[tex]*[1,-1]+[0,1]))
+        if w is not None:
+            ji = np.argsort(-w[vert],axis=1)[:,:4]
+            wt = np.take_along_axis(w[vert],ji,axis=1)
+            ji[wt == 0] = 0
+            assert wt.sum(axis=1).min() > .001
+            attributes.update(JOINTS_0=self.access(ji,5121),
+                              WEIGHTS_0=self.access(wt/wt.sum(axis=1,keepdims=True)))
         if uv2 is not None:
             # UV por esquina. El mismo par (posición, UV) comparte coordenada secundaria.
             detail = np.empty((len(idx),2))
             detail[remap.flatten()] = uv2.reshape(-1,2)
             attributes['TEXCOORD_1'] = self.access(detail*[1,-1]+[0,1])
+        if detail_uv is not None:
+            assert uv2 is None
+            attributes['TEXCOORD_1'] = self.access(np.asarray(detail_uv)[vert])
         if colors:
             assert colors[0].min()>=0 and colors[0].max()<=1
             attributes['COLOR_0'] = self.access(colors[0][vert])
@@ -237,7 +253,10 @@ class Glb:
         self.doc['materials'].append(material)
         self.doc['meshes'].append(mesh)
         self.scene.append(len(self.nodes))
-        self.nodes.append(dict(name=name, mesh=index, skin=0))
+        node = dict(name=name, mesh=index)
+        if w is not None:
+            node['skin'] = 0
+        self.nodes.append(node)
 
     def write(self, path):
         self.data.extend(bytes(-len(self.data)%4))
@@ -252,50 +271,55 @@ class Glb:
         print(path, len(self.data))
 
 
-def build(role, height, age, muscle, hair, skin, details):
+def build(role, height, age, muscle, hair, skin, details, jacket=False, whiskers=None, color=(.79,.66,.555)):
     human = Human(role, height, age, muscle, details)
+    human.jacket = jacket
     glb = Glb(human)
-    def piece(label, folder, tex, size, *options):
-        glb.mesh(label,human.garment(folder),folder+'/'+tex if tex else None,size,*options)
-    suit = 'male_casualsuit05' if role=='jefe' else 'male_casualsuit01'
+    suit = 'male_casualsuit05' if jacket else 'male_casualsuit01'
     pattern = 'clothes/'+suit+'/'+suit
-    jacket = role=='jefe'
-    outfit, uv2 = vestuario.fit(human,human.garment('clothes/'+suit))
-    cloth, metal = vestuario.tailor(human,outfit)
-    glb.mesh('Uniforme',outfit,vestuario.ATLAS,1254,rough=.53 if jacket else .87,uv2=uv2,maps=pattern)
-    glb.mesh('Equipo',cloth,vestuario.ATLAS,1254,rough=.76)
-    glb.mesh('Herrajes',metal,None,0,(.47,.405,.29),rough=.34,metal=.74)
-    piece('Borceguis','clothes/shoes03','shoes03_diffuse.png',256)
-    piece('Cabello','hair/'+hair,hair+'_diffuse.png',768,(.50,.40,.32) if role=='jefe' else (.76,.62,.49),.33)
-    piece('Cejas','eyebrows/eyebrow005','eyebrow005.png',256,(.36,.26,.20),.22)
-    glb.mesh('Ojos',human.garment('eyes/low-poly'),'eyes/materials/brown_eye.png',256,rough=.36)
-    if role=='jefe':
-        piece('Bigote','clothes/rehmanpolanski_moustache_viking','MoustacheViking.png',256,(.22,.18,.14),.105)
-    def unit(name):
-        return human.scale*human.delta('expression/units/caucasian/'+name)
-    expressions = {'Habla':.37*unit('mouth-open')+.13*unit('mouth-parling'),
-                   'Parpadeo':unit('eye-left-closure')+unit('eye-right-closure')}
-    image = next((PACK/'skins'/skin).glob('*diffuse*.png'))
-    glb.mesh('Piel',human.skin(),image.relative_to(PACK),2048,(.49,.405,.374) if role=="jefe" else (.88,.77,.65),shapes=expressions)
+    outfit, uv2, sleeves = vestuario.fit(human,human.garment('clothes/'+suit))
+    tailor = servicio.tailor if jacket else vestuario.tailor
+    cloth, metal, layers, patches = tailor(human,outfit)
+    glb.mesh('Uniforme',outfit,vestuario.ATLAS,1254,rough=.84 if jacket else .87,
+             uv2=uv2,maps=pattern,shapes=sleeves)
+    glb.mesh('Equipo',cloth.mesh(),vestuario.ATLAS,1254,rough=.76,
+             detail_uv=cloth.detail)
+    for name,item in layers.items():
+        if name in ('Hebillas','Tiradores'):
+            glb.mesh(name,item.mesh(),None,0,(.43,.40,.32),rough=.32,metal=.74)
+        else:
+            glb.mesh(name,item.mesh(),vestuario.ATLAS,1254,detail_uv=item.detail)
+    for name,item in patches.items():
+        v,_,f,w = item.mesh()[:4]
+        glb.mesh(name,(v,np.array(item.detail)*[1,-1]+[0,1],f,w),None,0)
+    glb.mesh('Herrajes',metal.mesh(),None,0,(.47,.405,.29),rough=.34,metal=.74)
+    boots = human.garment('clothes/shoes03')
+    vestuario.boots(human,boots)
+    glb.mesh('Borceguis',boots,'clothes/shoes03/shoes03_diffuse.png',512,rough=.59)
+    if not jacket:
+        equipo_vuelo.build(human,glb,outfit)
+    trueno_uno.portrait(human,glb,PACK,skin,hair,whiskers,color)
     glb.write(OUT/(role+'.glb'))
 
 
-def build_cast():
-    build('uno',1.795,.1,.27,'short01','young_caucasian_male',
-          {'chin-width-incr':.18,'nose-curve-convex':.19,'head-square':.18})
-    build('dos',1.755,0,.34,'short02','young_caucasian_male2',
-          {'head-oval':.23,'nose-greek-incr':.32,'chin-prominent-incr':.14})
-    build('jefe',1.785,.39,.32,'short04','middleage_caucasian_male',
-          {'head-rectangular':.38,'nose-hump-incr':.17,'chin-width-incr':.24,'head-fat-incr':.15})
+def build_cast(only_lead=False):
+    build('uno',1.795,.245,.42,None,'young_caucasian_male',trueno_uno.FEATURES)
+    if only_lead:
+        return
+    build('dos',1.755,.11,.34,'waves','young_caucasian_male2',
+          trueno_uno.NUMERAL,whiskers='trim',color=(.71,.57,.47))
+    build('jefe',1.785,.54,.37,'swept','middleage_caucasian_male',
+          trueno_uno.OFICIAL,jacket=True,color=(.536,.453,.409))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('paquetes', type=Path, help='Carpeta con mpfb.zip, system.zip y bigotes.zip')
-    parser.add_argument('salida', type=Path, help='Carpeta de destino de los tres modelos GLB')
+    parser.add_argument('paquetes', type=Path, help='Carpeta con '+', '.join(SOURCES))
+    parser.add_argument('salida', type=Path, help='Destino de los modelos GLB')
+    parser.add_argument('--solo-uno', action='store_true', help='Generar únicamente el guía de Trueno')
     args = parser.parse_args()
     OUT = args.salida
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         DATA, PACK = unpack(args.paquetes, Path(tmp))
-        build_cast()
+        build_cast(args.solo_uno)

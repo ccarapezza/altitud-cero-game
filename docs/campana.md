@@ -10,6 +10,8 @@ En la primera salida el jugador decide qué puede afirmar sobre un buque antes d
 |---|---|
 | [Campaign](../scenes/Campaign.tscn) | Portada, parte, vuelo, pausa, reintento, cierre y testimonios. El modelo de portada y el del vuelo se instancian del mismo recurso. |
 | [Hangar](../scenes/Hangar.tscn) | Escenario para la previa, con dos aviones, personal de tierra, mesa, carta y plataforma. |
+| [KC-130](../scenes/KC130.tscn) | Cisterna y dos mangueras. Se instancia sólo durante la cita. |
+| [Reabastecimiento](../tests/Reabastecimiento.tscn) | F6 empieza al final de la formación. Reintentar te devuelve al encuentro. |
 | [Tramo](../scenes/Tramo.tscn) | Escenario de la elipsis en vuelo. La sección atraviesa el entorno de mar de la campaña. |
 | [Training](../scenes/Training.tscn) | Tres actos del polígono con combate ficticio. Usa el mismo avión, modelo de vuelo y preferencias de pilotaje que Trueno. |
 | [Rasante](../scenes/Rasante.tscn) | Vuelo libre a partir de 5 m sobre el nivel medio del mar. La cabina, el tablero y los mandos son los de la campaña. H permite ocultar el tablero. |
@@ -22,6 +24,35 @@ En la primera salida el jugador decide qué puede afirmar sobre un buque antes d
 
 El retorno se resuelve con un punto de reunión desplazado desde la posición del informe, con ascenso y viraje. Se omite el resto del trayecto a la base. La costa es escenografía. El resultado depende del vuelo del jugador y del informe. En esta salida no se simulan el aterrizaje ni las colisiones con el terreno o entre aviones.
 
+## Reabastecimiento en vuelo
+
+[Ver la maniobra en Godot](gdd.html#reabastecimiento) · [Probar con F6](../tests/Reabastecimiento.tscn) · [Perfil de LOCO](../data/campaign/rev_tc70.tres)
+
+En una salida con carga, la secuencia es formación → encuentro → aproximación → transferencia → separación → descenso. El mismo intento conserva el avión, el tanque, la cámara y el reloj de misión. Una desconexión abre otra aproximación. Reintentar desde el menú empieza un nuevo intento.
+
+### Configurar otra salida
+
+1. La aeronave necesita un perfil de vuelo `JetTuning` y una sonda. Medí la punta desde el origen del modelo en metros y asigná ese vector a [Airframe.probe_m](../src/campaign/airframe.gd). El eje +X apunta al morro, +Y hacia arriba y +Z al ala derecha. El cero queda reservado para modelos sin sonda.
+2. Duplicá [rev_tc70.tres](../data/campaign/rev_tc70.tres) y asignalo a [MissionDef.refuel](../src/mission/mission_def.gd). En el inspector, `descent_at` indica en qué metro se inicia la cita. En una salida sin carga, dejá vacío `refuel` y ese mismo hito inicia el descenso desde el vuelo normal. Hoy se admite una cita por salida, antes del rasante.
+3. Ajustá el [perfil](../src/mission/refuel_profile.gd) y dejá margen en `timeout_s` y en el consumo de la misión. Las alturas y distancias están en metros, el tiempo en segundos y las fracciones de combustible se refieren a la capacidad total del receptor.
+4. Para otro cisterna, usá una escena con raíz [RefuelStage](../src/world/refuel_stage.gd) como [KC130.tscn](../scenes/KC130.tscn), asigná los centros de las hélices y calibrá la salida derecha y la caída de la manguera. La izquierda se construye por simetría. La representación actual supone dos mangueras y reserva la derecha para el jugador.
+
+| Parámetros | Uso en Trueno |
+|---|---|
+| `registration`, `callsign`, `height_m`, `speed_mps` | El TC-70, indicativo LOCO, vuela a 3.000 m y 126 m/s. La sección empieza a esa altura. |
+| `join_s`, `precontact_m` | 20 s de reunión guiada. La aproximación fina empieza a 74 m. |
+| `socket_m`, `trail_m` | Origen en el ala y desplazamiento hasta la canasta libre. Se suma el movimiento de la estela. |
+| `assistance`, `turbulence` | Ayuda de centrado y perturbaciones. El modo manual reduce la asistencia. |
+| `capture_m`, `max_closure_mps`, `breakaway_m` | Para conectar, la punta debe entrar a 47 cm del centro y cerrar como máximo a 1,2 m/s. Un desvío transversal de más de 1,5 m o salirse del recorrido longitudinal corta el flujo. |
+| `initial_fuel`, `target_fuel`, `allotment` | Partís con 70 %. El cisterna puede entregar hasta 65 puntos de capacidad y el tanque admite hasta el 98 % en esta maniobra. El motor consume durante todo el vuelo. |
+| `transfer_s`, `limit_s`, `attempts` | Se suman 18 s de contacto. El límite de 165 s incluye la reunión y la salida. Cero intentos configurados permite repetir mientras queden tiempo y combustible. |
+
+[RefuelFlight](../src/sim/flight/refuel_flight.gd) resuelve la posición relativa y el contacto a 120 Hz. El avión debe llegar al encuentro con rumbo de avance, estable y dentro de 500 m de la altura prevista. Durante la cita, los controles corrigen la posición respecto del Hércules y el gas regula la velocidad de cierre. El director recupera el modelo de vuelo libre tras la separación. `route_offset` desplaza los hitos siguientes por la distancia que recorrió la formación durante la carga. El buque queda 26,75 km por delante incluso si hizo falta un segundo intento.
+
+[Wingman](../src/sim/control/wingman.gd) sigue su propia secuencia por la izquierda. El escenario interpola las canastas sobre las puntas de las sondas y maneja las luces, las palas y el sonido. [CampaignRun](../src/campaign/campaign_run.gd) silencia la radio durante la cita y la recupera al bajar. El parte guarda la transferencia efectiva y los cortes aparte de la reserva final.
+
+Los modelos y sonidos se incluyen listos para importar. Para regenerarlos ejecutá `python3 tools/hercules.py` y `python3 tools/audio_rev.py` con NumPy, SciPy y Pillow. Volvé a importar el proyecto con Godot. [RefuelSmoke](../tests/campaign/refuel_smoke.gd) verifica el acople de ambas sondas, una desconexión, la pausa, la salida sin salto y un perfil de prueba a 2.650 m con un intento. También comprueba una misión sin cisterna. Para correr sólo ese bloque usá `godot --headless --path . --fixed-fps 30 res://tests/RefuelSmoke.tscn`.
+
 ## El escolta de Trueno
 
 [Wingman](../src/sim/control/wingman.gd) lee la posición, la velocidad, la actitud y la carga del líder y el tramo de la misión. A 120 Hz decide un rumbo, una altura y una velocidad. Integra su propia trayectoria con límites de aceleración, viraje y trepada. El alabeo sale del viraje y el cabeceo de la velocidad vertical. Es un modelo cinemático para acompañar una misión de observación. El escolta no usa el mando del jugador ni participa del combate del polígono.
@@ -32,6 +63,7 @@ El retorno se resuelve con un punto de reunión desplazado desde la posición de
 | Ruptura | Se abre ante una inversión, una maniobra brusca o una pérdida. Si el líder se aleja en la vertical, espera en viraje. |
 | Cobertura | Se adelanta, se abre y gana altura durante el reconocimiento o por debajo de 65 m. Para dejar la cobertura por altura, el líder debe superar los 85 m. |
 | Reunión | Tras una ruptura espera 0,85 s de vuelo estable. Regula la velocidad de cierre hasta acercarse a 16 m del puesto que le corresponde. |
+| Cisterna | Durante la cita busca la canasta de babor, completa su propio turno y espera al guía. Al separarse vuelve al estado de reunión. |
 | Evasión | Tiene prioridad si proyecta una separación menor a 19 m durante el próximo segundo. Vira hacia afuera y asciende. |
 
 La altura mínima de referencia del numeral es de 32 m sobre el mar. Las distancias, los umbrales y los tiempos se eligieron para el juego. Para ver las transiciones en Godot ejecutá `godot --headless --path . --fixed-fps 60 res://tests/WingmanSmoke.tscn -- --trace` después de importar.
@@ -57,6 +89,7 @@ En viraje nivelado a 407 nudos y 28,2° de inclinación medimos 1,44°/s. La pru
 
 ## Incorporar contenido
 
+- Para cambiar de piloto, equipo o puesta, consultá la [guía de personajes](personajes.md). El [visor de reparto y vestuario](figura-humana.html#reparto) muestra a los tres actores y los dos conjuntos de vuelo.
 - **Avión.** Duplicá [a4b.tres](../data/campaign/a4b.tres). Asigná otro identificador, nombre, escena exterior, perfil físico y configuraciones admitidas. Para ajustar otro perfil, duplicá también el recurso de vuelo que comparten Trueno y el polígono.
 - **Salida.** Duplicá [trueno.tres](../data/campaign/trueno.tres) y completá [MissionDef](../src/mission/mission_def.gd). Para el recorrido actual, mantené el descenso antes del pedido de informe y dejá margen hasta el buque para escuchar, esperar y responder. Agregá el recurso a `missions` en Campaign. La entrada elige el índice 0. Un futuro selector puede llamar a `select_mission(index)` antes de abrir el parte. Otro tipo de misión necesitará su propia lógica de objetivos.
 - **Carga.** La campaña valida que `loadout` esté entre las configuraciones de la aeronave. En Trueno se vuela en observación con el cañón disponible y orden de no abrir fuego. Un impacto en el [Formosa](formosa.md) interrumpe la misión. Para habilitar combate histórico hacen falta un montaje compatible y una revisión por avión y fecha. El polígono conserva la combinación arcade del POC.
@@ -65,7 +98,7 @@ En viraje nivelado a 407 nudos y 28,2° de inclinación medimos 1,44°/s. La pru
 
 ## Secuencias y radio
 
-Para recorrer un ejemplo, abrí [la misión](../data/campaign/trueno.tres), [el plan](../data/campaign/trueno_plan.tres) y [el banco de voces](../data/campaign/trueno_radio.tres). El primer plano usa el bloque `plataforma`. A los 0,55 s habla el jefe de Operaciones en la mesa. Trueno contesta al terminar la frase. El nombre y los subtítulos se muestran centrados al pie de la escena. [Verlo en movimiento](estudio/plan-godot.mp4).
+Para recorrer un ejemplo, abrí [la misión](../data/campaign/trueno.tres), [el plan](../data/campaign/trueno_plan.tres) y [el banco de voces](../data/campaign/trueno_radio.tres). El primer plano usa el bloque `plataforma`. A los 0,55 s habla el jefe de Operaciones en la mesa. Trueno contesta al terminar la frase. El nombre y los subtítulos se muestran centrados al pie de la escena. [Ver el plan completo](estudio/personal/trueno-hangar.mp4).
 
 ### Armar otra conversación
 
@@ -76,15 +109,31 @@ Para recorrer un ejemplo, abrí [la misión](../data/campaign/trueno.tres), [el 
 
 ### Conversación en tierra y radio en vuelo
 
-El mismo canal sirve para las dos situaciones. En la [previa](../data/campaign/trueno_plan.tres), activá `in_person` en la secuencia para centrar los subtítulos y retirar la tarjeta de radio. [MissionFilm](../src/campaign/mission_film.gd) llama a `FilmStage.perform(line, strength, progress, delta)` con la toma, intensidad y avance normalizado. En las pausas entre frases la toma es nula. [Hangar](../src/world/hangar.gd) resuelve al personaje por `line.role.id` y dirige las miradas. [HangarActor](../src/world/hangar_actor.gd) orienta el esqueleto hacia el interlocutor, coloca las manos y anima la boca y los párpados con los controles `Habla` y `Parpadeo` del GLB. Operaciones apoya las dos manos sobre la mesa. El [material de la piel](../shaders/piel_hangar.gdshader) usa las coordenadas UV de hm08 y ajusta el detalle, el tono y la rugosidad. Los dos aviones conservan el asiento y ocultan el nodo `Piloto` sólo en las instancias estacionadas.
+El mismo canal sirve para las dos situaciones. En la [previa](../data/campaign/trueno_plan.tres), activá `in_person` para centrar los subtítulos y retirar la tarjeta de radio. [MissionFilm](../src/campaign/mission_film.gd) llama a `FilmStage.perform(line, strength, progress, delta)` con la toma, intensidad y avance normalizado. En las pausas entre frases la toma es nula.
 
-En el [guion](../data/campaign/trueno_voces.json), el diccionario opcional `gestos` asocia cada clave de toma con una indicación. El hangar reconoce `convocar`, `preguntar`, `indicar`, `recorrer`, `orientar`, `asentir` y `recalcar`. Para que Dos asienta durante su respuesta, asociá `"conforme"` con `"asentir"`. El generador guarda la indicación en `RadioCue.gesture`. El gesto avanza según la duración de la toma, de modo que sigue funcionando cuando se cambia la voz.
+Si la misión usa [reparto](../data/campaign/trueno_reparto.tres), cada `RadioRole.id` identifica un puesto. `MissionDef.cast_dialogue()` resuelve su ficha, voz, retratos y matrícula para la previa y el vuelo. En el [guion](../data/campaign/trueno_voces.json), el diccionario `voces` identifica quién grabó cada papel. Al cambiar al ocupante de un puesto, asigná las nuevas tomas en la ficha. Un papel sin clave de voz conserva el comportamiento del banco original. Podés probar el [relevo](../tests/personal/relevo.gd) con **0** en [Personal.tscn](../tests/Personal.tscn).
 
-En la [muestra de actuación](estudio/personal/gestos.mp4) se ven los cambios de apoyo. Cada actor respira a su ritmo y dirige la mirada hacia la carta o su interlocutor. La cinemática inversa resuelve el codo después de mover el torso y las clavículas. Los dedos se flexionan sobre la mesa y la mano izquierda de Dos conserva el apoyo en el casco. La pausa congela la pose. «Reducir movimiento» mantiene las figuras quietas.
+[Hangar](../src/world/hangar.gd) ubica a los actores según las [marcas de la mesa](../src/world/crew_place.gd). Cada marca indica el interlocutor, el compañero y los apoyos. El diccionario opcional `miradas` permite elegir `carta`, `pareja` o `interlocutor` por intervención. Para ver cómo se miran los pilotos, buscá `coordinacion` y `conforme` en la [conversación de la sección](estudio/personal/trueno-reparto.mp4).
+
+Para pasar de un interlocutor al otro en una misma frase, agregá un intervalo a `mirada_a_pareja` en el [guion](../data/campaign/trueno_voces.json). En `orden`, la pareja `[0.37, 0.74]` dirige la mirada de Operaciones hacia Dos entre el 37 % y el 74 % de la toma. Después vuelve a Uno. En `listos` el intervalo llega a 1 y el guía sigue mirando a Dos durante el silencio. La marca del puesto debe tener `confidant`. El [compilador](../tools/locucion.py) valida que el intervalo esté ordenado dentro de la frase y que el foco base sea el interlocutor.
+
+Para que quien habla consulte la carta y vuelva al interlocutor, usá `mirada_a_carta`. En `coordinacion`, el intervalo `[0.405, 0.603]` hace que Uno baje la mirada al decir «Yo miro el barco». Dos sigue mirando a Uno. El foco habitual puede ser `pareja` o `interlocutor`. Ambos extremos del intervalo se expresan como fracciones de la duración de la frase, entre 0 y 1, en orden creciente y sin superponerse con `mirada_a_pareja`.
+
+El diccionario `gestos` asocia cada toma con una indicación. El [banco de animación](personajes.md#banco-de-animación) reúne las poses del orador, las reacciones de los oyentes y las acciones de salida. [CrewMotion](../src/world/crew_motion.gd) interpreta `convocar`, `preguntar`, `indicar`, `recorrer`, `orientar`, `asentir` y `recalcar`. Para que Dos asienta durante su respuesta, asociá `"conforme"` con `"asentir"`. La indicación en `RadioCue.gesture` avanza según la duración de la toma. Cada ficha indica la respiración, la demora de reacción, la mano preferida para descargar peso, la amplitud del asentimiento y el tiempo que anticipan los ojos al cuello.
+
+[CrewRig](../src/world/crew_rig.gd) resuelve los codos después del torso y las clavículas. El gesto de la frase desplaza la muñeca y gira la palma. El contacto con el tablero recupera su sombra al bajar la mano. Dos mantiene la izquierda sobre el casco mientras responde con la derecha. Cada manga interpola su propio pliegue según el ángulo del brazo.
+
+Para cerrar una reunión, asigná la acción `partir` a un [FilmShot](../src/mission/film_shot.gd) y definí las [pisadas de cada puesto](personajes.md#5-actuación-y-diálogo). El reloj de la acción arranca al entrar en el plano, incluso si se alargó una frase anterior. En Trueno el último plano dura 5,6 s. El encuadre alternativo de Tab muestra los aviones y las cabinas vacías. En el visor podés ir directo a la [salida](figura-humana.html#plan) con **S**.
+
+[El control facial](../src/world/hangar_face.gd) usa en los tres actores nueve formas de boca, mandíbula, cejas, párpados y ojos. Las ocho líneas de tierra llevan `visemas`. Marcá una letra por muestra de `levels` (unas 30 por segundo). Los espacios se ignoran. Usá las cinco vocales, `M` para el cierre de m, p o b, `F` para el labio bajo los dientes, `S` para las sibilantes, `L` para el contacto de la lengua con los dientes y `.` para reposo. Al cambiar una grabación revisá las marcas. El generador comprueba la cantidad y el alfabeto. Si omitís una pista, se usa la apertura por volumen de `Habla`.
+
+Los ojos buscan al interlocutor antes del giro de cabeza. El parpadeo interpola la forma intermedia `Arco`. Los gestos y los pliegues de la [piel](../shaders/piel_trueno.gdshader) siguen el reloj de actuación incluso al silenciar las voces. La pausa congela la pose y «Reducir movimiento» mantiene el reposo. La [prueba de campaña](../tests/campaign/film_smoke.gd) comprueba estas transiciones.
+
+Para cambiar de cámara al hablar, asigná a `FilmShot.reverse` otro encuadre e indicá en `reverse_cue` el identificador de la toma. En el [comienzo de Trueno](estudio/personal/trueno-hangar.mp4), la frase `partes` dispara el contraplano a los 4,74 s. El corte sigue el horario del banco de diálogo hasta el final del bloque. La vista de retratos conserva su propio encuadre de recurso.
 
 En el hangar, Tab o X alterna entre los actores y la presentación con retratos. Para habilitar la opción en otra escena presencial, asigná a `FilmStage.people` el nodo que reúne al elenco. En cada `FilmShot` podés indicar un `cutaway` con la posición, el objetivo y el campo de visión de la cámara alternativa. Si se omite, se mantiene el encuadre original. El reloj, el audio, los rótulos y las pausas pertenecen al plano principal.
 
-Para cada `RadioRole`, asigná a `cutout` una hoja transparente de 2 × 2 con boca cerrada, entreabierta, abierta y parpadeo. En el guion JSON, `retratos_tierra` relaciona cada personaje con el nombre del archivo sin extensión en [assets/textures/hangar](../assets/textures/hangar/). El [shader de la charla](../shaders/retrato_hangar.gdshader) mantiene quieta la silueta y cambia sólo la expresión. La posición se toma de `side`. Si falta una hoja, la línea conserva la voz y los subtítulos. La preferencia «Retratos de radio» afecta al vuelo.
+En la ficha de cada personaje, asigná a `portrait` una hoja transparente de 2 × 2 con boca cerrada, entreabierta, abierta y parpadeo. En un guion sin reparto, `RadioRole.cutout` guarda la hoja y `retratos_tierra` relaciona cada personaje con el nombre del archivo sin extensión en [assets/textures/hangar](../assets/textures/hangar/). El [shader de la charla](../shaders/retrato_hangar.gdshader) mantiene quieta la silueta y cambia sólo la expresión. La posición se toma de `side`. Si falta una hoja, la línea conserva la voz y los subtítulos. La preferencia «Retratos de radio» afecta al vuelo.
 
 En vuelo, [FlightRadio](../src/campaign/radio.gd) muestra un solo interlocutor. Para agregar una identidad, duplicá una [escena de retrato](../scenes/radio/piloto.tscn) y conservá [RadioPortrait](../src/campaign/radio_portrait.gd) en la raíz. En `sheet` asigná una hoja de 2 × 2 con mipmaps. En orden de lectura, los pilotos enmascarados usan reposo, concentración, mirada al tablero y parpadeo. Para Torre las tres primeras celdas corresponden a la boca cerrada, entreabierta y abierta. Activá `masked` para el primer comportamiento. El [shader VHS](../shaders/senal.gdshader) va sólo en el rectángulo del retrato. Usa el reloj local de la línea. La pausa congela la señal y «Reducir movimiento» conserva la primera pose sin desplazamiento ni ruido animado.
 
@@ -116,13 +165,15 @@ El [generador](../tools/locucion.py) convierte un archivo como [trueno_voces.jso
 
 Por compatibilidad, Trueno guarda sus tomas directamente en `assets/audio/radio/`. Si regenerás un recurso se reemplazan las ediciones manuales de ese archivo. Los archivos incluidos bastan para jugar. El generador queda fuera de la ejecución de Godot.
 
+Después de editar las líneas de Trueno, ejecutá `python3 tools/locucion.py --mision trueno --grabaciones` para reconstruir el banco de campaña con los audios existentes. Si cambian los papeles de los pilotos, ejecutá también `python3 tools/ensayo_reparto.py` para actualizar las 17 tomas de prueba en `tests/personal/tomas/`. El ensayo cambia la altura de la voz sintética, conserva la duración, vuelve a medir la envolvente y reutiliza las marcas de labios. Reimportá los recursos en Godot antes de ejecutar las pruebas.
+
 ### Armar una previa o abreviar un tramo
 
 Duplicá el [plan de cinco planos](../data/campaign/trueno_plan.tres) o el [cruce de dos planos](../data/campaign/trueno_tramo.tres). Asigná la nueva [FilmSequence](../src/mission/film_sequence.gd) a `briefing` o `passage` en la misión. Elegí una escena 3D, el ambiente y su volumen. En cada [FilmShot](../src/mission/film_shot.gd) definí la posición y el objetivo de la cámara al principio y al final, el campo de visión, el rótulo, la nota y los segundos. Los puntos coincidentes dejan la cámara fija. [MissionFilm](../src/campaign/mission_film.gd) extiende el plano si hace falta para terminar de hablar. Un plano sin bloque queda en silencio de radio.
 
 Una escena estática de raíz Node3D alcanza para un decorado. Para ubicar aviones según la misión o animar utilería, extendé [FilmStage](../src/campaign/film_stage.gd). Usá `prepare(mission, camera)` al entrar y `sample(t)` con los segundos desde el inicio de la secuencia. Las coordenadas locales están en metros. `over_sea` habilita el océano compartido y `speed_mps` controla el desplazamiento visual. «Reducir movimiento» usa el punto medio de cada plano y congela las poses.
 
-En Trueno, [Sortie](../src/mission/sortie.gd) ofrece el cruce una vez entre los km 11,4 y 14,6 tras un segundo con la palanca centrada y vuelo estable. La altura debe superar 40 m y llegar como máximo a 135 m, con menos de 10° de inclinación y 3 m/s de velocidad vertical en valor absoluto. El montaje representa un tramo omitido del viaje. Se conserva el estado de vuelo, incluidos el combustible y los segundos para decidir. Omitir o terminar la toma devuelve la vista que estaba en uso. El director de reconocimiento conserva sus propias condiciones de contacto, informe y regreso.
+En Trueno, [Sortie](../src/mission/sortie.gd) ofrece el cruce una vez entre los km 10,95 y 16,85 después de la separación tras un segundo con la palanca centrada y vuelo estable. La altura debe superar 40 m y llegar como máximo a 135 m, con menos de 10° de inclinación y 3 m/s de velocidad vertical en valor absoluto. El montaje representa un tramo omitido del viaje. Se conserva el estado de vuelo, incluidos el combustible y los segundos para decidir. Omitir o terminar la toma devuelve la vista que estaba en uso. El director de reconocimiento conserva sus propias condiciones de contacto, informe y regreso.
 
 ### Prácticas y decisión
 
@@ -166,9 +217,9 @@ python3 tools/nubes.py
 python3 tools/mar.py
 ```
 
-[Personal](../tools/personal.py) genera los mecánicos y los cascos que se usan en el hangar. Conservá las imágenes de [rostros](../assets/textures/personal.png) y [vestuario](../assets/textures/equipo.png). [Retratos](../tools/retratos.py) queda como fuente de los bustos de la prueba anterior.
+El [generador de cascos](../tools/casco_vuelo.py) comparte la copa y el visor entre la [mesa de operaciones](figura-humana.html#utileria) y el [equipo de vuelo](../tools/equipo_vuelo.py). [Personal](../tools/personal.py) conserva los cuerpos de la primera prueba. Los [mecánicos](../src/world/hangar_mechanic.gd) de la misión comparten el esqueleto de los pilotos y usan el [conjunto de tierra](../data/personal/equipo/tierra.tres). Conservá las imágenes de [rostros](../assets/textures/personal.png) y [vestuario](../assets/textures/equipo.png). [Retratos](../tools/retratos.py) queda como fuente de los bustos de la prueba anterior.
 
-La [tripulación](../assets/models/tripulacion/) se genera aparte con [MakeHuman y MPFB](estudio/procedencia.md#regenerar-los-modelos). El [vestuario](../tools/vestuario.py) y el [shader de las prendas](../shaders/indumentaria.gdshader) comparten el atlas de tela y cuero. Para [comparar la ropa](personal.html) en movimiento, ejecutá [Personal.tscn](../tests/Personal.tscn) con F6. V alterna el vestuario A y B sin cambiar la pose ni la cámara. La campaña carga sólo el vestuario B. Tab cambia entre modelos y retratos en ambas escenas.
+La [tripulación](../assets/models/tripulacion/) se genera aparte con [MakeHuman y MPFB](estudio/procedencia.md#regenerar-los-modelos). El [vestuario](../tools/vestuario.py) y el [shader de las prendas](../shaders/indumentaria.gdshader) comparten el atlas de tela y cuero. Para [comparar la ropa](figura-humana.html#uniforme) en movimiento, ejecutá [Personal.tscn](../tests/Personal.tscn) con F6. Para probar la actuación sin pistas, usá M para silenciar las voces y H para ocultar el texto. Con 7, 8 o 9 podés inspeccionar un cuerpo en reposo y pulsar U para revisar el uniforme, F para centrar la cara o R para volver al cuerpo entero. El 5 salta a la pregunta de Uno y el 6 permite revisar [la nuca y las patillas](estudio/personal/trueno-nuca.mp4) durante el mismo diálogo. V alterna los modelos de la primera prueba de MakeHuman y los de la campaña sin cambiar la pose ni la cámara. La [comparación de Uno](estudio/personal/trueno-detalle.mp4) muestra la pregunta, el parpadeo en cámara lenta y los pliegues de la manga. Tab cambia entre modelos y retratos en ambas escenas.
 
 El último comando requiere además FFmpeg. El tablero usa carátulas precalculadas. [FlightPanel](../src/ui/flight_panel.gd) dibuja las agujas, el horizonte, la rosa y la guía a partir de `HudState`. Los cinco instrumentos son una adaptación para leer en pantalla. Falta validar la variante de cabina y la pintura contra fotografías de un ejemplar concreto.
 
@@ -176,7 +227,7 @@ El último comando requiere además FFmpeg. El tablero usa carátulas precalcula
 
 El [cielo compartido](../shaders/cielo_austral.gdshaderinc) usa la misma pintura en el fondo, la cúpula y los reflejos del agua. La parte alta se proyecta sobre los ejes horizontales del mundo para que las nubes crucen el cenit sin converger en un punto. Detrás del avión se usa la zona gris de la pintura para conservar un solo sol.
 
-Los [bancos bajos](gdd.html#nubes) se pueden atravesar. En Trueno partís a 300 m. Esperá cuatro segundos y mantené S para [pasar de abajo hacia arriba](estudio/vuelo-godot.mp4#t=4). En el polígono partís a 1.000 m. La [capa](../src/world/cloud_layer.gd) abarca de 385 a 845 m sobre el nivel medio del mar. Con el chubasco a pleno se espesa y baja al intervalo de 95 a 555 m. Los bordes se disipan antes de esos límites y la altura visible varía dentro de cada banco. Son cotas de diseño inspiradas en [partes de Malvinas](estudio/procedencia.md#nubes-bajas). El efecto sólo modifica la presentación.
+Los [bancos bajos](gdd.html#nubes) se pueden atravesar. En Trueno partís a 3.000 m. Después de soltar la manguera, mantené W hasta el aviso de nivelación para [bajar entre las nubes](estudio/trueno-rev.mp4#t=58). En el polígono partís a 1.000 m. La [capa](../src/world/cloud_layer.gd) abarca de 385 a 845 m sobre el nivel medio del mar. Con el chubasco a pleno se espesa y baja al intervalo de 95 a 555 m. Los bordes se disipan antes de esos límites y la altura visible varía dentro de cada banco. Son cotas de diseño inspiradas en [partes de Malvinas](estudio/procedencia.md#nubes-bajas). El efecto sólo modifica la presentación.
 
 El [generador](../tools/nubes.py) guarda la densidad, la luz del cielo, la transmisión solar y una segunda versión suavizada de la densidad en los cuatro canales de una textura de 192 × 192 × 24. Al regenerarla, conservá [la importación 3D](../assets/textures/estratos.png.import) de ocho columnas por tres filas. El volumen se repite cada 6.144 m y sigue el reloj del agua. El shader del mar consulta la luz en el corte inferior del volumen para proyectar las sombras con el mismo viento.
 
@@ -195,8 +246,9 @@ Para [ver el efecto en movimiento](estudio/impacto-godot.mp4) elegí **Polígono
 | Altitud de referencia | Cuadrícula en uso | Triángulos del agua |
 |---|---:|---:|
 | 5 m · Pasada libre | 208 × 208 | 86.528 |
-| 300 m · Inicio de Trueno | 104 × 104 | 21.632 |
+| 300 m · En descenso | 104 × 104 | 21.632 |
 | 1.000 m · Inicio del polígono | 52 × 52 | 5.408 |
+| 3.000 m · Inicio de Trueno | 52 × 52 | 5.408 |
 
 La CPU evalúa el mismo perfil de ola en unos pocos puntos. El mercante sigue las ondas largas y cada abanico de [spray](../src/world/sea_spray.gd) nace a la altura local del agua. A velocidad de crucero el [sonido](../src/world/flight_audio.gd) se mezcla por debajo de 52 m de separación y los penachos aparecen progresivamente en los últimos 26 m. Las muestras se emiten cada 1,4 m de recorrido. Un solo `MultiMesh` recicla hasta 384 instancias. El [shader de la estela](../shaders/estela.gdshader) desplaza la nube y las gotas en el mundo. En cabina quedan unas [gotas periféricas](../shaders/parabrisas.gdshader) que se van al trepar. «Reducir movimiento» desactiva ambos efectos y el ajuste del encuadre en rasante.
 
@@ -215,6 +267,6 @@ Con los controles predeterminados, mantené **W** desde la pasada a cinco metros
 ## Cómo verificar
 
 1. Corré `bash tools/check.sh`. [FormosaSmoke](../tests/campaign/formosa_smoke.gd) comprueba que un tiro errado permita seguir, un impacto invalide el informe y una ráfaga pueda hundir el buque. También verifica el reintento. [CampaignSmoke](../tests/campaign/campaign_smoke.gd) inyecta acciones de piloto y botones, navega entre escenas, pausa y reinicia diez veces. Prueba dos informes válidos, silencio, salida del corredor y accidente. [WingmanSmoke](../tests/campaign/wingman_smoke.gd) comprueba la respuesta al tonel, rulo, picada y riesgo de cruce, la continuidad de la posición, la pausa y los materiales importados.
-2. [FilmSmoke](../tests/campaign/film_smoke.gd) comprueba el canal, las 24 tomas, la pausa, las poses y el paso del plan a los mandos. Para ver la trayectoria numérica usá `godot --headless --path . --fixed-fps 30 res://tests/CampaignSmoke.tscn -- --trace` después de importar. Comunicar la duda tomó 135,6 s con 43 % de reserva. Completar las tres prácticas y reconocer el mercante tomó 142,9 s con 39,7 %. La pasada manual identificó el buque en un vuelo de 146,4 s con 38,5 %. La misión aplica un factor de consumo de 0,60 a una copia del perfil para cubrir el recorrido ampliado. Los tiempos excluyen las secuencias. Son recorridos automatizados.
+2. [FilmSmoke](../tests/campaign/film_smoke.gd) comprueba el canal, las 24 tomas, la pausa, las poses y el paso del plan a los mandos. Para ver la trayectoria numérica usá `godot --headless --path . --fixed-fps 30 res://tests/CampaignSmoke.tscn -- --trace` después de importar. Comunicar la duda tomó 284,0 s con 47,3 % de reserva. Completar las tres prácticas y reconocer el mercante tomó 296,1 s con 43,2 %. La pasada manual identificó el buque en un vuelo de 304,1 s con 41,1 %. La misión aplica un factor de consumo de 0,44 a una copia del perfil para cubrir el recorrido ampliado. Los tiempos incluyen la carga y excluyen las secuencias. Son recorridos automatizados. [Parte al reconocer el mercante](estudio/trueno-parte.jpg).
 3. Para revisar composición, creá una carpeta y ejecutá `godot --path . --resolution 1280x720 --fixed-fps 60 res://tests/CampaignScreens.tscn -- /ruta/a/capturas` con dispositivo gráfico. Agregá `--airframe` después de la carpeta para revisar las alas, el vidrio y la tobera al 0, 50 y 100 %. Las [capturas](gdd.html#godot) salen de Godot con estados preparados para comparar encuadres.
 4. Antes de distribuir, probá sesiones con teclado y mando físico en la máquina objetivo. Medí tiempo por cuadro, tirones al comenzar cada tramo y mezcla por auriculares. Quedan pendientes la exportación de distribución, el presupuesto de producción del resto de la campaña y la revisión del material temporal.

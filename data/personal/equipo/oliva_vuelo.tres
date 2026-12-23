@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FlightKit" format=3]
+
+[ext_resource type="Script" path="res://src/mission/flight_kit.gd" id="script"]
+[ext_resource type="Texture2D" path="res://assets/textures/distintivos/grupo5.svg" id="grupo5"]
+[ext_resource type="Texture2D" path="res://assets/textures/distintivos/brevet.svg" id="brevet"]
+
+[resource]
+script = ExtResource("script")
+garment = 0
+cloth = Vector3(1, 1, 1)
+wear = 0.31
+evidence = "Mameluco verde oliva. Reconstrucción del Grupo 5 de Caza, mayo de 1982."
+harness = true
+right_arm = ExtResource("grupo5")
+left_chest = ExtResource("brevet")
+scarf = true
+shell = Color(1, 0.98, 0.91, 1)
+vest = true
+helmet = true
+mask = true
+gloves = true

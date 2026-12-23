@@ -4,7 +4,7 @@ extends Node3D
 ## velocidad, viraje y trepada. Los cálculos de separación se hacen en metros.
 ## El nodo interpola la pose entre ticks. La malla hija aporta la escala.
 
-enum State { FORMATION, BREAK_AWAY, COVER, REJOIN, AVOID }
+enum State { FORMATION, BREAK_AWAY, COVER, REJOIN, AVOID, TANKER }
 
 const SLOT := Vector3(47.0, -1.6, -20.0)
 const WATCH := Vector3(69.0, 9.0, -33.0)
@@ -29,6 +29,11 @@ var _holding := false
 var _course := 0.0
 var _turn_rate := 0.0
 var _cover := false
+var connected := false
+var loaded := false
+var _join_offset: Vector3
+var _join_velocity: Vector3
+var _join_basis: Basis
 
 func _ready() -> void:
 	process_physics_priority = -50 # después del piloto, antes de evaluar la misión
@@ -82,14 +87,64 @@ func _change(next: State, relative: Vector3) -> void:
 		_exit_heading = heading + _side * deg_to_rad(31.0 if urgent else 10.0)
 		_exit_height = maxf(position.y * _scale_m + (55.0 if urgent else 24.0), 90.0)
 
+func _port_hose(flight: RefuelFlight, dt: float) -> void:
+	# El numeral carga por babor con su propio turno. Aunque el guía tenga
+	# que reenganchar, Dos termina su carga y espera a distancia de seguridad.
+	var t := flight.elapsed
+	var profile := flight.profile
+	var carrier := flight.tanker_m()
+	var approach := profile.join_s + maxf(6.,profile.precontact_m / 2.3 + 1.)
+	if state != State.TANKER:
+		_change(State.TANKER,position-leader.position)
+		_join_velocity = _velocity()-Vector3.RIGHT*profile.speed_mps
+		_join_offset = position*_scale_m-carrier+_join_velocity*dt
+		_join_basis = basis
+	var side := -1.
+	var neutral := profile.socket_m+profile.trail_m
+	neutral.z = -neutral.z
+	var trim := Basis(Vector3.BACK,.019)
+	var station := neutral-trim*flight.probe_m
+	var ready := station+Vector3(-profile.precontact_m*.71,-1.5,-1.)
+	var offset: Vector3
+	var previous := position
+	var exit := t-approach-profile.transfer_s
+	connected = t >= approach and exit < 0.
+	loaded = exit >= 0.
+	if t < profile.join_s:
+		var u := t/profile.join_s
+		offset = _join_offset.lerp(ready,smoothstep(0.,1.,u))+_join_velocity*(profile.join_s*u*(1.-u)*(1.-u))
+		basis = _join_basis.slerp(trim,smoothstep(0.,1.,u))
+	else:
+		var sway := flight.free_basket(side)-carrier-neutral
+		var reach := smoothstep(profile.join_s,approach,t)
+		var back := smoothstep(0.,10.,exit)
+		var tip := station+sway*.74+Vector3.RIGHT*smoothstep(0.,2.,t-approach)
+		offset = ready.lerp(tip,reach).lerp(station+Vector3(-12.,-3.,-13.),back)
+		basis = trim*Basis(Vector3.RIGHT,.022*sin(t*.85)+.085*sin(back*TAU))
+	position = (carrier+offset)/_scale_m
+	var velocity := (position-previous)*(_scale_m/dt)
+	speed_mps = velocity.length()
+	heading = atan2(velocity.z,velocity.x)
+	climb_mps = velocity.y
+	_turn_rate = 0.
+	if jet_exterior:
+		jet_exterior.power = .34+.02*sin(t)
+
 func _physics_process(dt: float) -> void:
 	if sortie.leg == Sortie.Leg.DONE:
 		return
+	if sortie.leg == Sortie.Leg.REFUEL:
+		_port_hose(sortie.refueling,dt)
+		return
+	if state == State.TANKER:
+		connected = false
+		_change(State.REJOIN,position-leader.position)
 	_state_time += dt
 	var rel := (position - leader.position) * _scale_m
 	var v := leader.velocity * _scale_m
 	var horizontal := Vector2(v.x, v.z).length()
-	var hard := leader.orient.y.y < .48 or absf(v.y) > 64.0 or absf(leader.g_load()) > 5.0 or leader.is_stalled()
+	var descending := _descending() and v.y < -5. and v.y > -135. and leader.orient.y.y > .54
+	var hard := leader.orient.y.y < .48 or leader.is_stalled() or (not descending and (absf(v.y) > 64. or absf(leader.g_load()) > 5.))
 	_steady = 0.0 if hard else _steady + dt
 	if not hard and horizontal > 1.0:
 		_course = atan2(v.z, v.x)
@@ -147,6 +202,9 @@ func _physics_process(dt: float) -> void:
 			speed = Vector2(maxf(0.0,forward),climb_mps).length()
 	_steer(course, speed, height, vertical, dt)
 
+func _descending() -> bool:
+	return sortie.refueling != null and sortie.leg == Sortie.Leg.DESCENT and leader.altitude_m() > 95.
+
 func _steer(course: float, speed: float, height: float, vertical: float, dt: float) -> void:
 	var avoiding := state == State.AVOID
 	speed_mps = move_toward(speed_mps, clampf(speed, 105.0, 285.0), dt * 23.0)
@@ -158,10 +216,10 @@ func _steer(course: float, speed: float, height: float, vertical: float, dt: flo
 	bank = lerpf(bank, target_bank, 1.0 - exp(-dt * 5.5))
 
 	var alt := position.y * _scale_m
-	var climb := clampf(vertical + (height - alt) * 1.15, -40.0, 46.0)
+	var climb := clampf(vertical + (height - alt) * 1.15, -125. if _descending() else -40., 46.)
 	# Frenar el descenso antes de alcanzar la cota de resguardo.
 	var safe_sink := sqrt(2.0 * 24.0 * maxf(0.0, alt - MIN_HEIGHT))
-	climb_mps = move_toward(climb_mps, maxf(climb, -safe_sink), dt * 30.0)
+	climb_mps = move_toward(climb_mps, maxf(climb, -safe_sink), dt * (46. if sortie.refueling else 30.))
 	if jet_exterior:
 		# Aproximación visual del régimen según la demanda del propio numeral.
 		var demand := .5 + (speed - speed_mps) * .008 + climb_mps * .006

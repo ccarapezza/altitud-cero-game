@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="DialogueBank" format=3]
+
+[ext_resource type="Script" path="res://src/mission/dialogue_bank.gd" id="bank"]
+[ext_resource type="Script" path="res://src/mission/radio_cue.gd" id="cue"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/conforme.ogg" id="conforme"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/formacion.ogg" id="formacion"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/motor.ogg" id="motor"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/cubro.ogg" id="cubro"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/contacto.ogg" id="contacto"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/confirmar.ogg" id="confirmar"]
+[ext_resource type="AudioStream" path="res://tests/personal/tomas/reunion.ogg" id="reunion"]
+
+[sub_resource type="Resource" id="conforme"]
+script = ExtResource("cue")
+id = &"conforme"
+text = "Comprendido. Te cubro por arriba."
+audio = ExtResource("conforme")
+levels = "000001499734789757877631000000131017999721556774345655320000000000"
+visemes = ".....OMMMMLEEELLLLIIILLO......LEE.UUMMLLOOOMOOOLLAALLIIMM........."
+
+[sub_resource type="Resource" id="formacion"]
+script = ExtResource("cue")
+id = &"formacion"
+text = "Dos en posición. A tu izquierda, un poquito adelante."
+audio = ExtResource("formacion")
+levels = "01100157312432276211442113686321000000015424533100159996987300001342027620232149999974465443100232000000110"
+visemes = ""
+
+[sub_resource type="Resource" id="motor"]
+script = ExtResource("cue")
+id = &"motor"
+text = "Tenemos margen. Dale un poquito más de motor."
+audio = ExtResource("motor")
+levels = "01100156655686212477311232100000000159999875114841232498798535787983158831000000110"
+visemes = ""
+
+[sub_resource type="Resource" id="cubro"]
+script = ExtResource("cue")
+id = &"cubro"
+text = "Te sigo. Voy un poco más alto."
+audio = ExtResource("cubro")
+levels = "01100027831012457998310000002899876412762376577410159975201331000000110"
+visemes = ""
+
+[sub_resource type="Resource" id="contacto"]
+script = ExtResource("cue")
+id = &"contacto"
+text = "Trueno, allá adelante. Un poco a la derecha."
+audio = ExtResource("contacto")
+levels = "0110001689878852001456864565335655420123100000000034312772369966999879831111221000000110"
+visemes = ""
+
+[sub_resource type="Resource" id="confirmar"]
+script = ExtResource("cue")
+id = &"confirmar"
+text = "Fijate en las grúas. ¿Las ves?"
+audio = ExtResource("confirmar")
+levels = "01100023225963898887324567798311000000000149972258941000000000110"
+visemes = ""
+
+[sub_resource type="Resource" id="reunion"]
+script = ExtResource("cue")
+id = &"reunion"
+text = "Acá Dos. Ya estoy en tu ala."
+audio = ExtResource("reunion")
+levels = "011001236999831000000000003531002688743235689965421000000110"
+visemes = ""
+
+[resource]
+script = ExtResource("bank")
+cues = Array[ExtResource("cue")]([SubResource("conforme"), SubResource("formacion"), SubResource("motor"), SubResource("cubro"), SubResource("contacto"), SubResource("confirmar"), SubResource("reunion")])

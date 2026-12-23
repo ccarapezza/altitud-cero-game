@@ -136,6 +136,11 @@ func _exercise(action: StringName, hold: int, ticks: int) -> void:
 	game.choose(&"launch")
 	var w := game.run.wingman
 	var p := game.run.player
+	# La prueba de cobertura necesita empezar cerca del mar, incluso si
+	# la misión incluye antes una cita en altura.
+	if action == &"pitch_up":
+		p.reset_state(Vector3.UP*300./p.tuning.meters_per_unit,Basis.IDENTITY,45.,.5,.7)
+		w.deploy()
 	var seen := {}
 	var last := w.position
 	var gap := INF

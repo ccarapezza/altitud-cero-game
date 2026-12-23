@@ -107,6 +107,13 @@ var inverted := false
 var assisted := false
 var vertical_mps := 0.0
 var release_pitch := false
+var refuel_phase := 0
+var refuel_error := Vector3.ZERO
+var closure_mps := 0.
+var refuel_fraction := 0.
+var refuel_call := ""
+var basket_radius := 0.
+var tanker_ahead := false
 
 ## La proyección horizontal cambia de sentido al pasar por la vertical.
 func off_horizon() -> bool:

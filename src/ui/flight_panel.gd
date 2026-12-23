@@ -77,7 +77,7 @@ func _draw() -> void:
 	draw_set_transform(origin,0,Vector2.ONE*scale_factor)
 	draw_texture_rect(BASE,Rect2(0,0,1152,264),false)
 	var feet := state.alt_m / .3048
-	draw_string(NUM,Vector2(784,171),"%04d" % (roundi(feet)%10000),HORIZONTAL_ALIGNMENT_CENTER,68,24,WHITE)
+	draw_string(NUM,Vector2(784,171),"%04d" % roundi(feet),HORIZONTAL_ALIGNMENT_CENTER,68,20 if feet>=9999.5 else 24,WHITE)
 	_needle(Vector2(128,166),state.fuel_pct*2.7-135,75)
 	_needle(Vector2(334,143),clampf(state.speed_kn,0,600)*.5-150,93)
 	_needle(Vector2(818,143),feet*.36,92)
@@ -124,7 +124,10 @@ func _guidance(feet: float) -> void:
 	if state.use_pad:
 		pull = "Stick ↑" if state.inverted else "Stick ↓"
 		push = "Stick ↓" if state.inverted else "Stick ↑"
-	var title := "INGRESO"
+	if state.sortie_leg == Sortie.Leg.REFUEL:
+		_refuel(pull,push)
+		return
+	var title := "FORMACIÓN" if state.tanker_ahead else "INGRESO"
 	var hint := "Mantené el rumbo"
 	var leg := state.sortie_leg
 	match leg:
@@ -222,3 +225,92 @@ func _guidance(feet: float) -> void:
 	if warning != "":
 		draw_rect(Rect2(left,196,493,60),Color("#812e20"))
 		draw_string(FACE,Vector2(left,236),warning,HORIZONTAL_ALIGNMENT_CENTER,493,29,WHITE)
+
+func _refuel(pull: String, push: String) -> void:
+	var e := state.refuel_error
+	var phase := state.refuel_phase
+	var gas := state.throttle_pct
+	var increase := "RT" if state.use_pad else "E"
+	var reduce := "LT" if state.use_pad else "Q"
+	var side := ("Stick ←" if e.z<0. else "Stick →") if state.use_pad else ("A" if e.z<0. else "D")
+	var align := Vector2(e.z,-e.y)
+	var shift := align.length()
+	var status := "APROXIMACIÓN"
+	var cue := "Sostené el rumbo"
+	var tone := AMBER
+	var lamp := 0
+	match phase:
+		RefuelFlight.Phase.JOIN:
+			status = "MANGUERA DERECHA"
+			cue = "Formá detrás del Hércules"
+			if state.target_dist_m < 260.:
+				cue = "Centrá la cruz con el stick" if state.use_pad else "Centrá la cruz con WASD"
+		RefuelFlight.Phase.APPROACH:
+			if gas < 38:
+				cue = increase+"   Subí a medio gas"
+			elif gas > 65:
+				cue = reduce+"   Bajá a medio gas"
+			elif shift > state.basket_radius*.83:
+				cue = (pull+"   Subí un poco" if e.y>0. else push+"   Bajá un poco") if absf(e.y)>absf(e.z) else side+("   A la izquierda" if e.z<0. else "   A la derecha")
+			else:
+				cue = "Centrada. Avanzá suave"
+		RefuelFlight.Phase.TRANSFER:
+			status = "CARGANDO"
+			tone = Color("#92ebb4")
+			lamp = 1
+			cue = "Mantené la posición"
+			if gas < 36 or gas > 68:
+				cue = (increase if gas<36 else reduce)+"   Volvé a medio gas"
+			elif shift > state.basket_radius*1.5:
+				cue = ((pull if e.y>0 else push) if absf(e.y)>absf(e.z) else side)+"   Corregí suave"
+		RefuelFlight.Phase.RECOVER:
+			status = "SIN CONTACTO"
+			lamp = 2
+			tone = Color("#ff9a83")
+			cue = "Soltá y volvé a alinear"
+		RefuelFlight.Phase.FULL:
+			status = "CARGA COMPLETA"
+			lamp = 2
+			cue = reduce+"   Reducí para salir"
+		RefuelFlight.Phase.DEPART:
+			status = "SEPARACIÓN"
+			lamp = 2
+			cue = "Prepará el descenso" if gas>=45 else increase+"   Volvé a medio gas"
+	if phase == RefuelFlight.Phase.JOIN or phase == RefuelFlight.Phase.RECOVER:
+		if gas > 65 or gas < 38:
+			cue = (increase if gas<38 else reduce)+"   Gas al 50 %"
+	# Agujas cruzadas. Cada una indica hacia dónde mover el morro. El
+	# círculo corresponde a la tolerancia de captura de este perfil.
+	var origin := Vector2(size.x-615.,41.)
+	draw_set_transform(origin)
+	draw_rect(Rect2(0,0,566,181),INK)
+	draw_rect(Rect2(3,3,560,175),Color("#303a40"))
+	draw_rect(Rect2(6,6,554,169),DARK)
+	var c := Vector2(92.,90.)
+	draw_circle(c,76,Color("#647077"),true,-1,true)
+	draw_circle(c,73,INK,true,-1,true)
+	draw_circle(c,66,Color("#222b2d"),true,-1,true)
+	for i in 24:
+		var v := Vector2.UP.rotated(i*TAU/24.)
+		draw_line(c+v*64.,c+v*(52. if i%6==0 else 59.),WHITE,2.,true)
+	draw_circle(c,17.,Color("#c1bca6"),false,2.,true)
+	var aim := align.limit_length(1.6*state.basket_radius)*17./state.basket_radius
+	aim += align.normalized()*24.*smoothstep(state.basket_radius*1.6,4.,shift)
+	draw_line(c+Vector2(aim.x,-43.),c+Vector2(aim.x,43.),tone,3.,true)
+	draw_line(c+Vector2(-43.,aim.y),c+Vector2(43.,aim.y),tone,3.,true)
+	draw_circle(c,3.,WHITE)
+	draw_string(NUM,Vector2(188,41),state.refuel_call+"   /   "+status,HORIZONTAL_ALIGNMENT_LEFT,359,21,tone)
+	draw_string(FACE,Vector2(188,89),cue,HORIZONTAL_ALIGNMENT_LEFT,-1,25,WHITE)
+	var meters := "%.1f m" % maxf(0.,e.x) if e.x<10. else "%d m" % roundi(e.x)
+	var data := "GAS %02d %%  %s  %+.1f m/s" % [gas,meters,state.closure_mps]
+	if phase in [RefuelFlight.Phase.FULL,RefuelFlight.Phase.TRANSFER,RefuelFlight.Phase.RECOVER,RefuelFlight.Phase.DEPART]:
+		data = "GAS %02d %%     CARGA %d %%" % [gas,floori(state.refuel_fraction*100.)]
+	draw_string(NUM,Vector2(188,131),data,HORIZONTAL_ALIGNMENT_LEFT,-1,21,Color("#d0ddd9"))
+	for k in 3:
+		var pos := Vector2(198+24*k,154)
+		var lens: Color = [AMBER,Color("#71f794"),Color("#ff6648")][k]
+		draw_circle(pos,9.,Color("#454744"),true,-1,true)
+		draw_circle(pos,7.,lens if k==lamp else lens.darkened(.81),true,-1,true)
+	draw_rect(Rect2(271,151,264,6),Color("#455565"))
+	draw_rect(Rect2(271,151,264*state.refuel_fraction,6),WHITE)
+	draw_set_transform(Vector2.ZERO)

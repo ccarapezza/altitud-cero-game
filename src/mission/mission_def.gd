@@ -15,13 +15,16 @@ extends Resource
 @export var cannon: CombatTuning
 @export var vessel: PackedScene
 @export var dialogue: DialogueBank
+@export var roster: CrewRoster
 @export var briefing: FilmSequence
+@export var refuel: RefuelProfile
 @export var passage: FilmSequence
 @export var lessons: Array[FlightLesson] = []
 @export_multiline var record: String
 @export_multiline var testimony: String
 @export var source: String
 @export var archive_title: String
+@export_multiline var historical_note: String
 @export var memories: Array[AircrewMemory] = []
 @export_group("Recorrido")
 @export var start_height := 300.0
@@ -40,3 +43,6 @@ extends Resource
 @export var contact_lead_m := 0.
 @export var passage_at := 0.
 @export_range(.1,10.,.1) var passage_stable_s := 1.
+
+func cast_dialogue() -> DialogueBank:
+	return roster.bind(dialogue) if roster else dialogue

@@ -17,12 +17,41 @@ var power := .5
 var reduce_motion := false
 var _age := 0.0
 
+# Filas disponibles en la hoja de matrículas de este modelo.
+const REGISTRATIONS := ["C-215","C-212"]
+
+func assign(post: CrewAssignment, parked := false) -> void:
+	if not post:
+		return
+	var row := REGISTRATIONS.find(post.registration)
+	if row>=0:
+		_mark(row)
+	else:
+		push_warning("Falta la calca de %s" % post.registration)
+	var occupant := get_node_or_null("Piloto") as MeshInstance3D
+	if not occupant:
+		return
+	occupant.visible = not parked
+	if parked or not post.flight:
+		return
+	var kit := post.flight
+	# Sólo se ven cuatro materiales en el doble exterior del A-4B.
+	for i in occupant.mesh.get_surface_count():
+		match occupant.mesh.surface_get_name(i):
+			"Tejido":
+				CrewModel.tint(occupant,i,CrewModel.fabric_color(kit))
+			"Casco":
+				CrewModel.tint(occupant,i,kit.shell)
+
 func set_numeral() -> void:
+	_mark(1)
+
+func _mark(row: int) -> void:
 	# La segunda matrícula ocupa la mitad inferior de la hoja de calcas.
 	var markings := get_node_or_null("Matriculas") as MeshInstance3D
 	if markings:
 		var paint := markings.get_active_material(0).duplicate() as StandardMaterial3D
-		paint.uv1_offset.y = .5
+		paint.uv1_offset.y = row*.5
 		markings.material_override = paint
 
 func _process(delta: float) -> void:

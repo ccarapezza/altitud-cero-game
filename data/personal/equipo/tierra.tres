@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="FlightKit" format=3]
+
+[ext_resource type="Script" path="res://src/mission/flight_kit.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+garment = 3
+cloth = Vector3(0.69, 0.8, 0.76)
+wear = 0.6
+evidence = "Mecánico de plataforma. Reconstrucción ambiental."

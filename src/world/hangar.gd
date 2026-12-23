@@ -3,17 +3,14 @@ extends FilmStage
 const CHART := preload("res://src/world/planning_chart.gd")
 const HEAD := preload("res://assets/fonts/NotoSansDisplay-ExtraCondensedBlack.ttf")
 const Actor := preload("res://src/world/hangar_actor.gd")
-const PEOPLE := {
-	&"jefe":preload("res://assets/models/tripulacion/jefe.glb"),
-	&"uno":preload("res://assets/models/tripulacion/uno.glb"),
-	&"dos":preload("res://assets/models/tripulacion/dos.glb"),
-	&"mecanico":preload("res://assets/models/personal_mecanico.glb")
-}
+const DEFAULT_CAST := preload("res://data/campaign/trueno_reparto.tres")
+const Mechanic := preload("res://src/world/hangar_mechanic.gd")
+@onready var table: Node3D = $Mesa
 const HELMET := preload("res://assets/models/casco.glb")
 var crew: Dictionary[StringName, Actor] = {}
-var _skin := ShaderMaterial.new()
 var _age := 0.
-var _look := &"jefe"
+var mechanics: Array[Mechanic] = []
+var apron_crew := Node3D.new()
 
 func prepare(mission: MissionDef, camera: Camera3D) -> void:
 	var env := get_world_3d().environment.duplicate() as Environment
@@ -36,7 +33,9 @@ func prepare(mission: MissionDef, camera: Camera3D) -> void:
 		plane.reduce_motion = true
 		plane.position = Vector3(0,2.,0) if i==0 else Vector3(-4,2.,-9)
 		add_child(plane)
-		if i==1:
+		if mission.roster:
+			plane.assign(mission.roster.aircraft(i),true)
+		elif i==1:
 			plane.set_numeral()
 	var apron := MeshInstance3D.new()
 	var floor_plane := PlaneMesh.new()
@@ -62,7 +61,13 @@ func prepare(mission: MissionDef, camera: Camera3D) -> void:
 	var bulb := StandardMaterial3D.new()
 	bulb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bulb.albedo_color = Color("#fff1cb")
+	# Dibujar el difusor en una sola pasada, con alfa 1. La pasada previa de
+	# profundidad puede dejar puntos negros en las luces vistas de costado.
+	bulb.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var fixture := CylinderMesh.new()
+	fixture.radial_segments = 12
+	fixture.rings = 0
+	fixture.cap_top = false
 	fixture.top_radius = .29
 	fixture.bottom_radius = .28
 	fixture.height = .092
@@ -71,6 +76,7 @@ func prepare(mission: MissionDef, camera: Camera3D) -> void:
 		for z in [-10,-3,4,11]:
 			var lamp := MeshInstance3D.new()
 			lamp.mesh = fixture
+			lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			lamp.position = Vector3(x,7.13,z)
 			add_child(lamp)
 			if x in [-10,2] and z in [-10,4]:
@@ -81,46 +87,75 @@ func prepare(mission: MissionDef, camera: Camera3D) -> void:
 				light.light_energy = 1.4
 				light.omni_attenuation = .5
 				add_child(light)
+	var steel := ShaderMaterial.new()
+	steel.shader = preload("res://shaders/armarios.gdshader")
+	steel.set_shader_parameter(&"pintura",preload("res://assets/textures/esmalte_casco.png"))
+	$Estructura/Vestuario.material_override = steel
+	for obj: String in ["Operaciones","Tablero","Jarro"]:
+		get_node("Estructura/"+obj).reparent(table,false)
 	_table(mission)
-	_gather()
+	_gather(mission.roster if mission.roster else DEFAULT_CAST)
 
-func _actor(id: StringName, x: float, z: float, turn: float) -> void:
+func _actor(mark: CrewPlace, post: CrewAssignment) -> void:
+	if not post or not post.member or not post.ground or not ResourceLoader.exists(post.member.body):
+		push_warning("Falta el cuerpo o vestuario de %s" % mark.slot)
+		return
 	var actor := Actor.new()
 	people.add_child(actor)
-	actor.position = Vector3(x,0,z)
-	actor.rotation.y = turn
-	actor.setup(id,PEOPLE[id])
-	crew[id] = actor
+	actor.transform = mark.transform
+	var compatible := actor.setup(post,mark)
+	for part in actor.issues:
+		push_warning("Falta %s para %s" % [part,mark.slot])
+	if not compatible:
+		actor.queue_free()
+		return
+	crew[mark.slot] = actor
+	if mark.helmet and not post.ground.helmet:
+		var helmet := HELMET.instantiate() as Node3D
+		mark.helmet.add_child(helmet)
+		actor.helmet = helmet
+		CrewModel.finish_helmet(helmet,post.ground.shell)
+		var contact := MeshInstance3D.new()
+		var shape := PlaneMesh.new()
+		shape.size = Vector2(.48,.50)
+		contact.mesh = shape
+		contact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var shade := ShaderMaterial.new()
+		shade.shader = preload("res://shaders/apoyo_casco.gdshader")
+		contact.material_override = shade
+		contact.position.y = .0023
+		mark.helmet.add_child(contact)
+		actor.helmet_contact = contact
 
-func _mechanic(place: Vector3) -> void:
-	var figure := PEOPLE[&"mecanico"].instantiate() as Node3D
-	people.add_child(figure)
-	figure.position = Vector3(place.x,0,place.y)
-	figure.rotation.y = place.z
-	var face := figure.get_node("Cabeza") as MeshInstance3D
-	face.material_override = _skin
-	face.position = Vector3(0,1.608,.048)
-	face.scale = Vector3.ONE*1.057
-	figure.get_node("Pelo").reparent(face,false)
-	face.rotation.x = .16
+func _mechanic(task: Mechanic.Job, location: Vector3, start := 0., steps := 0, period := .5) -> void:
+	var post := DEFAULT_CAST.aircraft(mechanics.size()%2)
+	var actor := Mechanic.new()
+	apron_crew.add_child(actor)
+	actor.setup(load(post.member.body),task,location,mechanics.size(),start,steps,period)
+	mechanics.append(actor)
 
-func _gather() -> void:
+func _gather(roster: CrewRoster) -> void:
 	people = Node3D.new()
 	people.name = "Personal"
-	add_child(people)
-	_skin.shader = preload("res://shaders/rostro.gdshader")
-	_skin.set_shader_parameter(&"rostro",preload("res://assets/textures/personal.png"))
-	_actor(&"jefe",6.21,4.895,.07)
-	_actor(&"uno",7.18,7.63,-2.68)
-	_actor(&"dos",5.74,7.63,2.66)
-	for mark in [Vector3(5.26,1.062,7.189), Vector3(7.942,1.062,7.145)]:
-		var helmet := HELMET.instantiate() as Node3D
-		add_child(helmet)
-		helmet.position = mark
-		helmet.rotation.y = 2.52 if mark.x<6. else -2.19
-	for place in [Vector3(1.36,-2.53,-1.6),Vector3(-5.,4.65,2.2),Vector3(-5.3,-4.6,1.38),
-			Vector3(7.8,-8.,-1.1),Vector3(14.,6.,1.65)]:
-		_mechanic(place)
+	table.add_child(people)
+	for mark in table.get_children():
+		if mark is CrewPlace:
+			_actor(mark,roster.at(mark.slot))
+	add_child(apron_crew)
+	people.visibility_changed.connect(_show_apron)
+	_mechanic(Mechanic.Job.LADDER,Vector3(3.,-2.01,0.))
+	_mechanic(Mechanic.Job.CART,Vector3(-4.87,4.29,-90.))
+	_mechanic(Mechanic.Job.CROSS,Vector3(-5.,-6.38,91.),-.84,15,.54)
+	_mechanic(Mechanic.Job.CROSS,Vector3(12.2,-7.,-86.),21.,27,.51)
+	_mechanic(Mechanic.Job.CROSS,Vector3(11.2,12.57,-90.),15.65,24,.50)
+	# Luz difusa de la hilera del fondo. Mantener suaves los contrastes detrás de las caras.
+	var bounce := OmniLight3D.new()
+	bounce.position = Vector3(6.7,3.,12.74)
+	bounce.light_color = Color("#ffeed6")
+	bounce.light_energy = 1.42
+	bounce.omni_attenuation = 1.48
+	bounce.omni_range = 5.15
+	add_child(bounce)
 	# Rebote de la lámpara sobre el papel y luz de cielo por el portón.
 	for i in 2:
 		var fill := OmniLight3D.new()
@@ -129,36 +164,77 @@ func _gather() -> void:
 		fill.light_energy = .84 if i==0 else 2.34
 		fill.omni_range = 4.83
 		fill.omni_attenuation = 1.58
-		add_child(fill)
+		table.add_child(fill)
+
+func _show_apron() -> void:
+	apron_crew.visible = people.visible
+	for actor: Actor in crew.values():
+		if actor.helmet:
+			actor.helmet.visible = people.visible or actor.departure==0.
+			actor.helmet_contact.visible = actor.helmet.visible and actor.departure<.94
 
 func sample(time: float) -> void:
 	_age = time
+	for actor: Actor in crew.values():
+		actor.depart(action_time if action==&"partir" else 0.)
+		if actor.helmet:
+			actor.helmet.visible = people.visible or actor.departure==0.
+			actor.helmet_contact.visible = actor.helmet.visible and actor.departure<.94
+	if not people.visible:
+		return
+	for mechanic in mechanics:
+		mechanic.sample(time)
 
 func perform(line: RadioCue, strength: float, progress: float, delta: float) -> void:
+	if not people.visible and action!=&"partir":
+		return
 	var who := line.role.id if line and line.role else &""
-	if crew.has(who):
-		_look = who
-	var map := line and line.track==&"carta"
-	var talk := line and line.track==&"pareja"
 	var t := _age
-	var factor := 1. - exp(-delta*6.)
+	var chart: Vector3 = $Mesa/Carta.position
 	for id in crew:
 		var body := crew[id]
-		var other := _look if _look!=id else (&"uno" if id!=&"uno" else &"dos" if talk else &"jefe")
-		var target := crew[other].position + Vector3.UP*1.62
-		var glance := fmod(t+(.7 if id==&"uno" else 3.2),7.4)
-		if map or (id!=&"jefe" and _look==&"jefe" and glance>5.6):
-			target = Vector3(6.45,1.08,6.3)
-		var focus := body.to_local(to_global(target))-Vector3(0,1.61,body.lean*.53)
-		var yaw := clampf(atan2(focus.x,focus.z),-.97,.97)
-		var pitch := clampf(-atan2(focus.y,Vector2(focus.x,focus.z).length()),-.19,.48)
-		var phase := body.position.x*3.5
-		var level := strength if who==id else 0.
-		yaw = lerpf(body.gaze.x,yaw+.016*sin(1.38*t+phase),factor)
-		pitch = lerpf(body.gaze.y,pitch+.013*sin(2.23*t+phase),factor)
-		var blink := 1.-smoothstep(.014,.093,absf(fposmod(t+body.position.x*1.7,4.12)-1.1))
-		var gesture := line.gesture if who==id else &""
-		body.pose(yaw,pitch,level,blink,t,gesture,progress)
+		var motion := body.motion
+		var speaking := who==id
+		motion.attend(body.member,body.place,line,who,progress)
+		var target := chart
+		if (not motion.reading or motion.glancing) and crew.has(motion.subject):
+			var listener := crew[motion.subject]
+			var eyes := listener.expression.eye_position() if listener.expression else listener._joint("head")
+			target = listener.transform*eyes
+			if motion.glancing:
+				# Mirar el sector de la carta que queda del lado del compañero.
+				target = chart.lerp(target,.32)
+				target.y = chart.y
+		if body.expression:
+			body.expression.reading = motion.reading
+			body.expression.direct(line,speaking,motion.progress,delta)
+		var local_target := body.transform.affine_inverse()*target
+		var here := body.expression.eye_position() if body.expression else body._joint("head")
+		if body.departure>0. and body.helmet:
+			var ahead := Vector3(.1,1.43,3.4)
+			var pickup := body._pickup.origin+Vector3.UP*.18
+			# Los ojos buscan el casco, después el pasillo. La cabeza
+			# anticipa el giro del primer paso y se estabiliza al caminar.
+			var u := body.departure
+			ahead.x += 2.4*sin(PI*smoothstep(.68,2.18,u))
+			local_target = local_target.lerp(pickup,smoothstep(0.,.61,u)).lerp(
+					ahead,smoothstep(.67,1.52,u))
+		var focus := local_target-here
+		# Reservar parte del recorrido para los ojos. El cuello no queda
+		# clavado en el tope al mirar de costado ni copia el parpadeo.
+		var yaw := clampf(.82*atan2(focus.x,focus.z),-.90,.90)
+		var pitch := clampf(.84*-atan2(focus.y,Vector2(focus.x,focus.z).length()),-.15,.44)
+		var phase := body.member.phase
+		var level := strength if speaking else 0.
+		var turn := motion.turn(body.member,body.gaze,Vector2(yaw,pitch),delta)
+		var blink := 1.-smoothstep(.014,.093,absf(fposmod(t+phase,4.12)-1.1))
+		if body.expression:
+			blink = maxf(motion.turn_blink,body.expression.blink_at(t+phase*1.81))
+		motion.sample(body.member,line,speaking,level,delta)
+		body.pose(turn.x,turn.y,level,blink,t)
+		if body.expression:
+			body.expression.perform(local_target,line if speaking else null,
+					progress,level,blink,delta)
 
 func _sign(text: String, pos: Vector3, yaw: float, scale_m: float) -> void:
 	var signboard := Label3D.new()
@@ -173,6 +249,15 @@ func _sign(text: String, pos: Vector3, yaw: float, scale_m: float) -> void:
 	add_child(signboard)
 
 func _table(mission: MissionDef) -> void:
+	var wood := ShaderMaterial.new()
+	wood.shader = preload("res://shaders/tablero.gdshader")
+	wood.set_shader_parameter(&"madera",preload("res://assets/textures/tablero.png"))
+	$Mesa/Tablero.material_override = wood
+	var enamel := StandardMaterial3D.new()
+	enamel.vertex_color_use_as_albedo = true
+	enamel.roughness = .26
+	enamel.cull_mode = BaseMaterial3D.CULL_DISABLED
+	$Mesa/Jarro.material_override = enamel
 	var chart := SubViewport.new()
 	chart.size = Vector2i(1536,896)
 	chart.disable_3d = true
@@ -195,4 +280,4 @@ func _table(mission: MissionDef) -> void:
 	# El tablero termina a 1,06 m. La carta pasa bajo las yemas al señalar.
 	surface.position = Vector3(6.56,1.0605,6.26)
 	surface.rotation.y = -.044
-	add_child(surface)
+	table.add_child(surface)

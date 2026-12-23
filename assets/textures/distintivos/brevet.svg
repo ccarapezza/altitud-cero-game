@@ -1,0 +1,13 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="640" height="216" viewBox="0 0 320 108">
+ <g stroke="#49372a" stroke-width="1.4" fill="#d5a54a">
+  <circle cx="160" cy="54" r="50" fill="#77aed0"/><circle cx="160" cy="54" r="42" fill="#f5f1d9"/><circle cx="160" cy="54" r="34" fill="#77aed0"/>
+  <g id="ala">
+   <path d="M3 36L154 37V79H126L116 75Q101 75 96 70Q80 71 74 65Q54 65 48 59Q33 58 28 52Q13 51 11 45Q4 42 3 36Z"/>
+   <path d="M10 44H131M26 51H130M44 58H134M73 65H134M95 71H134M112 75H137" stroke="#71502f"/>
+   <path fill="#f0cc68" d="M93 33L141 34 151 70Q137 67 132 60L115 54 126 54 104 45 119 46Z"/>
+  </g>
+  <use xlink:href="#ala" transform="translate(320 0) scale(-1 1)"/>
+  <circle cx="160" cy="29" r="10"/><ellipse cx="160" cy="56" rx="15" ry="24" fill="#f2d574"/>
+  <path fill="none" d="M153 50Q160 31 165 50H160V70M145 64L160 56 175 64M140 40Q132 79 166 85M180 40Q188 79 154 85"/>
+ </g>
+</svg>

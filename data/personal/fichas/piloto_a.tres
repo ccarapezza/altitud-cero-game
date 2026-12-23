@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="CrewMember" format=3]
+
+[ext_resource type="Script" path="res://src/mission/crew_member.gd" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/radio/piloto.tscn" id="radio"]
+[ext_resource type="Texture2D" path="res://assets/textures/hangar/uno.png" id="face"]
+
+[ext_resource type="Texture2D" path="res://assets/textures/uno_matiz.png" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/textures/uno_relieve.png" id="relief"]
+
+[resource]
+script = ExtResource("script")
+identity = &"piloto_a"
+voice = &"piloto_a"
+avatar = ExtResource("radio")
+body = "res://assets/models/tripulacion/uno.glb"
+portrait = ExtResource("face")
+skin_detail = ExtResource("skin")
+skin_relief = ExtResource("relief")
+beard = 0.62
+phase = 2.7
+breath_rate = 1.64
+emphasis = 1.0
+reaction = 0.12
+hand_bias = 0.63
+nod_scale = 0.89
+eyes_lead = 0.095
+palm_offset = 0.0005
+arm_swing = 0.91
+weight_transfer = 0.86
+forward_lean = 0.45

@@ -213,13 +213,22 @@ func _sample() -> void:
 	s.in_cockpit = camera.is_cockpit() if camera else false
 	if sortie:
 		s.sortie_leg = sortie.leg
+		s.tanker_ahead = sortie.definition.refuel != null and sortie.leg==Sortie.Leg.INBOUND
+		if sortie.leg == Sortie.Leg.REFUEL:
+			var f := sortie.refueling
+			s.refuel_phase = f.phase
+			s.refuel_error = f.error_m
+			s.refuel_fraction = f.progress()
+			s.closure_mps = f.relative_mps.x
+			s.refuel_call = f.profile.callsign
+			s.basket_radius = f.profile.capture_m
 		s.lesson = sortie.lesson
 		s.lesson_progress = sortie.lesson_progress
 		s.banked = sortie.banked
 		s.sight = sortie.sight
 		s.observing = camera.observation_target != null
 		s.boresight_on_screen = false
-		if sortie.definition.cannon:
+		if sortie.definition.cannon and sortie.leg != Sortie.Leg.REFUEL:
 			var pose := aircraft.view_transform()
 			var distance := pose.origin.distance_to(sortie.contact_position())
 			var aim := pose.origin + pose.basis.x.normalized() * maxf(10.,distance)
@@ -229,14 +238,14 @@ func _sample() -> void:
 		s.can_look = sortie.can_look()
 		s.can_identify = sortie.can_identify()
 		s.mission_time_s = sortie.elapsed
-		s.target_dist_m = sortie.distance_m
+		s.target_dist_m = maxf(.0,sortie.definition.descent_at-aircraft.position.x*aircraft.tuning.meters_per_unit) if s.tanker_ahead else sortie.distance_m
 		s.target_bearing_deg = sortie.deviation_deg
 		s.observe_ft = floori(sortie.definition.observation_height / .3048)
 		s.home_ft = ceili(sortie.definition.return_height / .3048)
 		if aircraft.jet and s.assisted:
 			var target := sortie.definition.observation_height * .75
-			s.release_pitch = s.vertical_mps < -3.0 and (aircraft.intent.pitch >= 0.0
-				or s.alt_m <= target + aircraft.jet.pullout_margin_m(aircraft, .48))
+			s.release_pitch = s.vertical_mps < -3.0 and ((aircraft.intent.pitch >= 0.0 and not sortie.refueling)
+				or s.alt_m <= target + aircraft.jet.pullout_margin_m(aircraft, .79 if sortie.refueling else .48))
 		else:
 			s.release_pitch = false
 		return

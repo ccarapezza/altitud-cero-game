@@ -1,9 +1,69 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://src/world/hangar.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/models/hangar.glb" id="2"]
+[ext_resource type="Script" path="res://src/world/crew_place.gd" id="place"]
 
 [node name="Hangar" type="Node3D"]
 script = ExtResource("1")
 
 [node name="Estructura" parent="." instance=ExtResource("2")]
+
+[node name="Mesa" type="Node3D" parent="."]
+
+[node name="Carta" type="Marker3D" parent="Mesa"]
+position = Vector3(6.45, 1.08, 6.3)
+
+[node name="CascoA" type="Marker3D" parent="Mesa"]
+position = Vector3(7.636, 1.059, 7.202)
+rotation = Vector3(0, -2.19, 0)
+
+[node name="CascoB" type="Marker3D" parent="Mesa"]
+position = Vector3(5.26, 1.059, 7.189)
+rotation = Vector3(0, 2.52, 0)
+
+[node name="Instructor" type="Marker3D" parent="Mesa"]
+position = Vector3(6.21, 0, 4.895)
+rotation = Vector3(0, 0.07, 0)
+script = ExtResource("place")
+slot = &"jefe"
+listener = &"uno"
+confidant = &"dos"
+lean = 0.236
+right = Vector3(-0.181, 1.099, 0.427)
+left = Vector3(0.26, 1.099, 0.396)
+right_direction = Vector3(0.42, 0, 1)
+left_direction = Vector3(-0.06, 0, 1)
+finger_curl = Vector2(0.77, 0.04)
+footprints = PackedVector3Array(5.96, 4.56, -18, 6.27, 4.48, -14)
+left_first = false
+delay = 0.52
+
+[node name="Guia" type="Marker3D" parent="Mesa" node_paths=PackedStringArray("helmet")]
+position = Vector3(7.18, 0, 7.63)
+rotation = Vector3(0, -2.68, 0)
+script = ExtResource("place")
+slot = &"uno"
+listener = &"jefe"
+confidant = &"dos"
+helmet = NodePath("../CascoA")
+footprints = PackedVector3Array(7.01, 8.14, -112, 6.67, 8.075, -96, 6.10, 8.238, -89, 5.48, 8.125, -90, 4.85, 8.224, -94, 4.26, 8.02, -102, 3.68, 7.94, -117, 3.32, 7.46, -136, 3.075, 7.045, -155, 3.135, 6.95, -159)
+step_seconds = 0.47
+delay = 0.22
+
+[node name="Numeral" type="Marker3D" parent="Mesa" node_paths=PackedStringArray("helmet")]
+position = Vector3(5.74, 0, 7.63)
+rotation = Vector3(0, 2.66, 0)
+script = ExtResource("place")
+slot = &"dos"
+listener = &"uno"
+lean = 0.135
+right = Vector3(-0.175, 1.099, 0.399)
+right_direction = Vector3(0.24, 0, 1)
+finger_curl = Vector2(0.28, 0)
+left = Vector3(0.536, 1.331, 0.183)
+left_direction = Vector3(1, -0.01, -0.07)
+on_helmet = true
+helmet = NodePath("../CascoB")
+footprints = PackedVector3Array(5.39, 8.055, 234, 5.04, 7.896, 265, 4.50, 7.994, 263, 4.06, 7.66, 243, 3.52, 7.378, 222, 3.34, 6.82, 211, 2.945, 6.36, 205, 2.82, 5.747, 199, 2.54, 5.18, 194, 2.546, 4.657, 192, 2.38, 4.59, 185)
+step_seconds = 0.48

@@ -1,8 +1,9 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, depth_draw_never, fog_disabled;
 
-// Falanges distales en metros, con origen en el tablero bajo la muñeca.
+// Centros de las yemas en metros, con origen en el tablero bajo la muñeca.
 uniform vec3 dedos[5];
+uniform float apoyo = 1.;
 varying vec2 point;
 
 void vertex() {
@@ -21,10 +22,12 @@ void fragment() {
 	float fingers = 0.0;
 	for (int i = 0; i < 5; i++) {
 		vec2 tip = dedos[i].xz;
-		float contact = 1.0 - smoothstep(.014, .029, dedos[i].y);
+		float contact = 1.0 - smoothstep(.009, .021, dedos[i].y);
 		vec2 knuckle = mix(middle * .45, tip * .63, .80);
-		fingers = max(fingers, contact * shadow(knuckle, tip + normalize(tip) * .014, .027));
+		float pad = 1.0-smoothstep(.004,.019,length(point-tip));
+		float finger = shadow(knuckle,tip,.025);
+		fingers = max(fingers, .33*finger + contact*(.47*finger+.55*pad));
 	}
 	ALBEDO = vec3(.008, .005, .004);
-	ALPHA = (.46 * palm + .41 * fingers) * smoothstep(-.032, .015, point.y);
+	ALPHA = apoyo * (.41 * palm + .47 * fingers) * smoothstep(-.032, .015, point.y);
 }

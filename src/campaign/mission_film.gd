@@ -14,6 +14,7 @@ var paused := false
 var portraits_only := false
 var _shot_time := 0.
 var _duration := 0.
+var _reverse_at := INF
 var _reduced := false
 var _sea: SouthAtlantic
 var _overlay := Control.new()
@@ -45,9 +46,14 @@ func begin(data: FilmSequence, mission: MissionDef, sea: SouthAtlantic, settings
 	var layer := CanvasLayer.new()
 	layer.layer = 9
 	add_child(layer)
-	radio.bank = mission.dialogue
+	if mission.roster:
+		for issue in mission.roster.issues(mission.dialogue):
+			push_warning(issue)
+	radio.bank = mission.cast_dialogue()
 	radio.cinematic = true
 	radio.in_person = sequence.in_person
+	# Muestrear la voz antes de aplicar la actuación en el mismo cuadro.
+	radio.process_priority = process_priority-1
 	radio.configure(settings)
 	layer.add_child(radio)
 	radio.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -58,6 +64,12 @@ func begin(data: FilmSequence, mission: MissionDef, sea: SouthAtlantic, settings
 	_next()
 	_process(0.)
 
+func shot_length(shot: FilmShot) -> float:
+	var length := maxf(.2,shot.seconds)
+	if not shot.track.is_empty() and radio.bank:
+		length = maxf(length,radio.bank.duration(shot.track)+.42)
+	return length
+
 func _next() -> void:
 	shot_index += 1
 	_shot_time = 0.
@@ -65,9 +77,14 @@ func _next() -> void:
 		finished.emit()
 		return
 	var shot := sequence.shots[shot_index]
-	_duration = maxf(.2,shot.seconds)
+	_duration = shot_length(shot)
+	_reverse_at = INF
 	if not shot.track.is_empty() and radio.bank:
-		_duration = maxf(_duration,radio.bank.duration(shot.track)+.42)
+		if shot.reverse and not shot.reverse_cue.is_empty():
+			for entry in radio.bank.schedule(shot.track):
+				if entry.cue.id == shot.reverse_cue:
+					_reverse_at = entry.start
+					break
 		radio.play(shot.track)
 	else:
 		radio.clear()
@@ -93,7 +110,9 @@ func toggle_portraits() -> void:
 
 func camera_shot() -> FilmShot:
 	var shot := sequence.shots[shot_index]
-	return shot.cutaway if portraits_only and shot.cutaway else shot
+	if portraits_only and shot.cutaway:
+		return shot.cutaway
+	return shot.reverse if _shot_time >= _reverse_at else shot
 
 func stop() -> void:
 	set_process(false)
@@ -111,6 +130,8 @@ func _process(delta: float) -> void:
 			return
 	_frame_shot()
 	if stage is FilmStage:
+		stage.action = &"" if _reduced else sequence.shots[shot_index].action
+		stage.action_time = 0. if _reduced else _shot_time
 		stage.sample(0. if _reduced else elapsed)
 		if sequence.in_person and not _reduced:
 			stage.perform(radio.current,radio.strength(),radio.progress(),delta)
@@ -121,7 +142,8 @@ func _process(delta: float) -> void:
 
 func _frame_shot() -> void:
 	var shot := camera_shot()
-	var u := .5 if _reduced else _shot_time/_duration
+	var start := _reverse_at if shot == sequence.shots[shot_index].reverse else 0.
+	var u := .5 if _reduced else clampf((_shot_time-start)/maxf(.01,_duration-start),0.,1.)
 	var blend := lerpf(u,smoothstep(0.,1.,u),.36)
 	camera.position = shot.eye.lerp(shot.end_eye,blend)
 	var direction := shot.target.lerp(shot.end_target,blend)-camera.position

@@ -21,6 +21,10 @@ func _init(data: JetTuning) -> void:
 
 func reset(plane: Aircraft) -> void:
 	reset_count += 1
+	trim_for_flight(plane)
+
+## Retomar el vuelo desde el marco de viento sin reiniciar el mundo ni la cámara.
+func trim_for_flight(plane: Aircraft) -> void:
 	roll_rate = 0.0
 	bank_hold = 0.0
 	alpha_rate = 0.0

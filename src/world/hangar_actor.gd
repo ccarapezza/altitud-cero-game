@@ -1,48 +1,109 @@
-extends Node3D
+extends "res://src/world/crew_rig.gd"
 ## Personal del hangar con el esqueleto game_engine de MPFB. Metros, frente +Z.
 ## Los huesos del GLB comparten los ejes del modelo en reposo.
 
+const TWILL := CrewModel.TWILL
+const Clip := preload("res://src/world/crew_clips.gd")
+const Face := preload("res://src/world/hangar_face.gd")
+
 var id: StringName
-var rig: Skeleton3D
+var member: CrewMember
+var place: CrewPlace
+var issues := PackedStringArray()
 var face: MeshInstance3D
+var expression: Face
+var _mouth := -1
+var _blink := -1
 var _shadows: Dictionary[String, MeshInstance3D] = {}
 var lean := 0.
 var gaze := Vector2(0.,.30)
+var motion := CrewMotion.new()
 var _phase := 0.
 var _breath_rate := 0.
+var departure := 0.
+# Centro de giro de la copa de 24,1 cm. La mano apoya en la parte alta.
+const HELMET_CENTER := .121
+const HELMET_WRIST := .151
+var helmet: Node3D
+var helmet_contact: MeshInstance3D
+var _load: Clip
+var _pickup := Transform3D.IDENTITY
 
-func setup(role: StringName, asset: PackedScene) -> void:
-	id = role
+func _validate_body(model: Node) -> bool:
+	rig = model.get_node_or_null("Skeleton3D") as Skeleton3D
+	if not rig:
+		issues.append("Skeleton3D")
+		return false
+	for part in ["Piel","Uniforme","Ojos","Borceguis"]:
+		var mesh := rig.get_node_or_null(part) as MeshInstance3D
+		if not mesh or not mesh.mesh or mesh.mesh.get_surface_count()==0 or not mesh.get_active_material(0) is StandardMaterial3D:
+			issues.append(part)
+	for bone in ["spine_01","spine_02","spine_03","neck_01","head"]:
+		if rig.find_bone(bone)<0:
+			issues.append(bone)
+	for side in ["l","r"]:
+		for segment in ["clavicle","upperarm","lowerarm","hand","thigh","calf","foot","ball"]:
+			if rig.find_bone(segment+"_"+side)<0:
+				issues.append(segment+"_"+side)
+		for finger in ["thumb","index","middle","ring","pinky"]:
+			for n in 3:
+				var joint := "%s_0%d_%s" % [finger,n+1,side]
+				if rig.find_bone(joint)<0:
+					issues.append(joint)
+	return issues.is_empty()
+
+func setup(post: CrewAssignment, mark: CrewPlace, base: PackedScene = null) -> bool:
+	id = post.slot
+	member = post.member
+	place = mark
+	var asset := base if base else load(member.body) as PackedScene
+	if not asset:
+		issues.append("Modelo")
+		return false
 	var model := asset.instantiate()
 	add_child(model)
-	rig = model.get_node("Skeleton3D")
+	if not _validate_body(model):
+		return false
+	_bind_body(place.on_helmet)
+	if not mark.footprints.is_empty():
+		walk = Walk.new(rig,mark.transform,mark.footprints,mark.left_first,mark.step_seconds)
+		walk.arm_swing = member.arm_swing
+		walk.weight_transfer = member.weight_transfer
+		walk.forward_lean = member.forward_lean
+	if place.helmet:
+		_load = Clip.new(&"casco_l" if place.on_helmet else &"casco_r")
+		_pickup = mark.transform.affine_inverse()*place.helmet.transform
 	face = rig.get_node("Piel")
+	_blink = face.find_blend_shape_by_name(&"Parpadeo")
+	_mouth = face.find_blend_shape_by_name(&"Habla")
 	var skin := face.get_active_material(0) as StandardMaterial3D
 	var complexion := ShaderMaterial.new()
-	complexion.shader = preload("res://shaders/piel_hangar.gdshader")
+	var detailed := face.find_blend_shape_by_name(&"Boca_A")>=0 and rig.has_node("Dientes") \
+			and rig.has_node("Cejas") and rig.has_node("Ojos")
+	complexion.shader = preload("res://shaders/piel_trueno.gdshader") if detailed else preload("res://shaders/piel_hangar.gdshader")
 	complexion.set_shader_parameter(&"albedo",skin.albedo_texture)
 	complexion.set_shader_parameter(&"tono",skin.albedo_color)
-	complexion.set_shader_parameter(&"barba",.81 if id==&"jefe" else .62 if id==&"uno" else .37)
 	face.material_override = complexion
-	var eyes := rig.get_node("Ojos") as MeshInstance3D
-	var cornea := eyes.get_active_material(0).duplicate() as StandardMaterial3D
-	cornea.roughness = .23
-	cornea.metallic_specular = .61
-	eyes.material_override = cornea
-	var suit := rig.get_node("Uniforme") as MeshInstance3D
-	var fabric := suit.get_active_material(0) as StandardMaterial3D
-	if fabric.ao_texture and fabric.normal_texture:
-		var material := ShaderMaterial.new()
-		material.shader = preload("res://shaders/indumentaria.gdshader")
-		material.set_shader_parameter(&"tejido",fabric.albedo_texture)
-		material.set_shader_parameter(&"pliegues",fabric.normal_texture)
-		material.set_shader_parameter(&"oclusion",fabric.ao_texture)
-		suit.material_override = material
-	lean = .27 if id==&"jefe" else .19 if id==&"uno" else .135
-	_phase = .3 if id==&"jefe" else 2.7 if id==&"uno" else 4.4
-	_breath_rate = 1.36 if id==&"jefe" else 1.64 if id==&"uno" else 1.48
+	if detailed:
+		expression = Face.new(rig,member)
+	else:
+		complexion.set_shader_parameter(&"barba",member.beard)
+		var eyes := rig.get_node("Ojos") as MeshInstance3D
+		var cornea := eyes.get_active_material(0).duplicate() as StandardMaterial3D
+		cornea.roughness = .23
+		cornea.metallic_specular = .61
+		eyes.material_override = cornea
+	_suit = rig.get_node("Uniforme") as MeshInstance3D
+	for side: String in ["l","r"]:
+		var channel := _suit.find_blend_shape_by_name("Codo_"+side)
+		if channel>=0:
+			_folds[side] = channel
+	issues = CrewModel.dress(rig,FlightKit.new() if base else post.ground)
+	lean = place.lean
+	_phase = member.phase
+	_breath_rate = member.breath_rate
 	for side in ["r","l"]:
-		if id==&"dos" and side=="l":
+		if place.on_helmet and side=="l":
 			continue
 		var patch := PlaneMesh.new()
 		patch.size = Vector2(.34,.30)
@@ -55,151 +116,142 @@ func setup(role: StringName, asset: PackedScene) -> void:
 		shadow.material_override = shade
 		add_child(shadow)
 		_shadows[side] = shadow
+	if _mouth<0:
+		issues.append("Habla")
+	if _blink<0:
+		issues.append("Parpadeo")
 	pose(gaze.x,gaze.y,0.,0.)
+	return true
+
+func depart(seconds: float) -> void:
+	if not walk:
+		return
+	departure = maxf(0.,seconds-place.delay)
+	transform = walk.sample(departure-(1.15 if helmet else .48))
+	if helmet_contact:
+		helmet_contact.transparency = smoothstep(.64,.94,departure)
+	if helmet and departure==0.:
+		helmet.transform = Transform3D.IDENTITY
 
 func contact_shadows() -> void:
 	for side in _shadows:
 		var patch := _shadows[side]
 		var wrist := _joint("hand_"+side)
-		patch.position = Vector3(wrist.x,1.061,wrist.z)
-		var tips := PackedVector3Array()
-		for digit in ["thumb","index","middle","ring","pinky"]:
-			tips.append(_joint(digit+"_03_"+side)-patch.position)
+		var above := wrist.y-place.right.y
+		patch.visible = above<.078 and above>-.004 and departure<.86
+		if not patch.visible:
+			continue
+		patch.position = Vector3(wrist.x,place.right.y-.038,wrist.z)
 		var shade := patch.material_override as ShaderMaterial
-		shade.set_shader_parameter(&"dedos",tips)
+		shade.set_shader_parameter(&"apoyo",1.-smoothstep(.002,.078,above))
+		shade.set_shader_parameter(&"dedos",_hands[side].pads(rig,patch.position))
 
-func _rest(bone: String) -> Vector3:
-	return rig.get_bone_global_rest(rig.find_bone(bone)).origin
+func _carry(side: String, wrist: Vector3, direction: Vector3, curl: float) -> void:
+	# Se toma primero la copa y después se acuna el casco contra el costado.
+	# Conservar el mismo punto de contacto durante toda la rotación.
+	var s := 1. if side=="l" else -1.
+	var take := smoothstep(.05,.68,departure)
+	var turn := smoothstep(.71,1.63,departure)
+	var raise := smoothstep(.66,1.,departure)
+	var home := _pickup.origin+Vector3.UP*HELMET_CENTER
+	var top := place.left if place.on_helmet else home+Vector3(-.094*s,HELMET_WRIST,.014)
+	var angle := atan2(place.left_direction.x,place.left_direction.z) if place.on_helmet else -1.63
+	var initial := Basis(Vector3.UP,angle)
+	var cradle := Basis.from_euler(Vector3(.28,0.,-s*1.99))
+	var rotation := initial.slerp(cradle,turn)*initial.transposed()
+	var chest := _joint("spine_03")
+	var center := home.lerp(Vector3(.286*s,chest.y-.043,.227),turn)
+	# Al volcar el casco el visor sobresale por debajo de la copa.
+	# Bajarlo al costado recién después de franquear el tablero.
+	var clear := smoothstep(1.59,2.29,departure)
+	center.y = lerpf(home.y+.144*raise,center.y,clear)
+	# El peso de la copa retrasa la mano. Aplicar la oscilación a ambos
+	# antes de calcular la muñeca para no perder la presa.
+	center += walk.layer(_load,&"centro")*clear
+	rotation = Basis.from_euler(walk.layer(_load,&"giro")*clear)*rotation
+	var position_local := center+rotation*(top-home)
+	var hand := wrist.lerp(position_local,take)
+	if not place.on_helmet:
+		hand.y += .111*pow(sin(PI*take),2.)+.088*sin(PI*take)
+	var yaw := lerp_angle(atan2(direction.x,direction.z),angle,take)
+	_arm(side,hand,Vector3(sin(yaw),0.,cos(yaw)),curl,0.,Vector3.ZERO,0.,take,rotation)
+	var pose_local := Transform3D(rotation*_pickup.basis,center-rotation.y*HELMET_CENTER)
+	helmet.transform = place.helmet.transform.affine_inverse()*transform*pose_local
 
-func _joint(bone: String) -> Vector3:
-	return rig.get_bone_global_pose(rig.find_bone(bone)).origin
+func _gesture(side: String, wrist: Vector3, direction: Vector3, curl: float,
+		release: float, angles: Vector3) -> void:
+	if departure>0. and helmet and place.on_helmet==(side=="l"):
+		_carry(side,wrist,direction,curl)
+		return
+	if departure>0.:
+		# Retirar las yemas por encima del canto antes de dejar caer el brazo.
+		var start := (.27 if helmet else .02)+(.077 if side=="l" else 0.)
+		var withdraw := smoothstep(start,start+.61,departure)
+		var lower := smoothstep(start+.35,start+1.08,departure)
+		var close := Vector3(.273 if side=="l" else -.273,1.218,.073)
+		wrist = wrist.lerp(close,withdraw).lerp(_swing(side),lower)
+		angles.x += .21*withdraw
+		_arm(side,wrist,direction,curl,release,angles,lower)
+	else:
+		_arm(side,wrist,direction,curl,release,angles)
+		if not (place.on_helmet and side=="l"):
+			var height := motion.right_hand.y if side=="r" else motion.left_hand.y
+			_hands[side].animate(rig,motion.digits,motion.finger_phase,smoothstep(.024,.087,height))
 
-func _turn(bone: String, orientation: Basis) -> void:
-	var i := rig.find_bone(bone)
-	var parent := rig.get_bone_global_pose(rig.get_bone_parent(i)).basis
-	rig.set_bone_pose_rotation(i,(parent.transposed()*orientation).orthonormalized().get_rotation_quaternion())
-
-func _axes(forward: Vector3, up: Vector3) -> Basis:
-	var z := forward.normalized()
-	var x := up.cross(z).normalized()
-	return Basis(x,z.cross(x),z)
-
-func _arm(side: String, wrist: Vector3, direction: Vector3, curl: float, release: float) -> void:
-	# IK de dos segmentos. El codo sale hacia el costado sin alargar el brazo.
-	var upper := "upperarm_"+side
-	var lower := "lowerarm_"+side
-	var hand := "hand_"+side
-	var sign_x := 1. if side=="l" else -1.
-	var u0 := _rest(lower)-_rest(upper)
-	var v0 := _rest(hand)-_rest(lower)
-	var shoulder := _joint(upper)
-	var span := wrist-shoulder
-	var d := minf(span.length(),u0.length()+v0.length()-.003)
-	var along := (d*d+u0.length_squared()-v0.length_squared())/(2.*d)
-	var out := sqrt(maxf(0.,u0.length_squared()-along*along))
-	var reach := span.normalized()
-	var pole := Vector3(.36*sign_x,-1.,-.54)
-	var u := reach*along+pole.slide(reach).normalized()*out
-	var v := reach*d-u
-	var plane := u.cross(v)
-	var rest_plane := u0.cross(v0)
-	_turn(upper,_axes(u,plane)*_axes(u0,rest_plane).transposed())
-	var fingers := _rest("middle_01_"+side)-_rest(hand)
-	var across := (_rest("pinky_01_"+side)-_rest("index_01_"+side))*sign_x
-	var axes := _axes(fingers,fingers.cross(across))
-	var palm := _axes(direction,Vector3.UP)*axes.transposed()
-	var elbow := _axes(v,plane)*_axes(v0,rest_plane).transposed()
-	var twist := _axes(v,palm*rest_plane)*_axes(v0,rest_plane).transposed()
-	_turn(lower,elbow.slerp(twist,.68))
-	_turn(hand,palm)
-	_fingers(side,sign_x,axes,curl,release)
-
-func _fingers(side: String, sign_x: float, axes: Basis, curl: float, release: float) -> void:
-	# La mano izquierda del numeral descansa sobre el casco.
-	var helmet := id==&"dos" and side=="l"
-	var thumb := -.113 if helmet else -.52
-	var thumb_rot := Quaternion(axes.z,thumb*sign_x)*Quaternion(axes.x,-.14)
-	rig.set_bone_pose_rotation(rig.find_bone("thumb_01_"+side),thumb_rot)
-	for i in 4:
-		var finger: String = ["index","middle","ring","pinky"][i]
-		var spread: float = [.084,-.045,-.141,-.2][i]*sign_x
-		var align: float = [.061,.025,-.041,-.012][i] if not helmet else 0.
-		# El índice se despega primero. El canto de la palma sigue en contacto.
-		var lift := smoothstep(.11*i,1.,release)*(.18-.047*i)
-		for n in 3:
-			var bone := rig.find_bone(finger+"_0"+str(1+n)+"_"+side)
-			var amount: float = curl*[.65,.94,.46][n]
-			amount += lift*[-1.,.53,.26][n]
-			var q := Quaternion(axes.x,amount)
-			if n==0:
-				q = Quaternion(axes.y,spread)*Quaternion(axes.x,-align)*q
-			rig.set_bone_pose_rotation(bone,q)
-
-## Preparación, acento y reposo en el tiempo normalizado de la frase.
-func _beat(p: float, start: float, peak: float, end: float) -> float:
-	return smoothstep(start,peak,p)*(1.-smoothstep(peak,end,p))
-
-func pose(yaw: float, pitch: float, voice: float, blink: float, time := 0.,
-		gesture: StringName = &"", progress := 0.) -> void:
+func pose(yaw: float, pitch: float, voice: float, blink: float, time := 0.) -> void:
 	gaze = Vector2(yaw,pitch)
 	# El reloj del plano también se detiene en pausa. Las manos permanecen
 	# cargadas entre gestos, sin deslizarse al ritmo de la respiración.
 	var cycle := time*_breath_rate+_phase+.16*sin(.74*time+_phase)
 	var breath := .84*sin(cycle)+.16*sin(2.*cycle-.6)
-	var shift := .017*sin(.73*time+_phase)+.009*sin(1.17*time+2.*_phase)
-	var right := 0.
-	var left := 0.
-	var reach := 0.
-	var nod := 0.
-	var p := progress
-	match gesture:
-		&"convocar":
-			right = _beat(p,.04,.26,.71)
-			nod = .48*_beat(p,.19,.29,.44)
-		&"preguntar":
-			left = .72*_beat(p,.09,.51,.96)
-			nod = -.53*_beat(p,.28,.72,.98)
-		&"indicar":
-			right = _beat(p,.39,.67,.99)
-			reach = _beat(p,.45,.76,1.)
-		&"recorrer":
-			left = _beat(p,.08,.42,.92)
-			reach = .76*_beat(p,.15,.59,.94)
-		&"orientar":
-			right = _beat(p,.01,.24,.56)
-			left = .63*_beat(p,.56,.74,.98)
-		&"recalcar":
-			right = .87*_beat(p,.17,.35,.67)
-			left = .72*_beat(p,.69,.82,.99)
-			nod = .79*_beat(p,.68,.84,.98)
-		&"asentir":
-			nod = _beat(p,.03,.22,.47)-.22*_beat(p,.3,.53,.71)
-			right = .65*_beat(p,.12,.49,.95)
-			left = .42*_beat(p,.31,.62,.96)
+	var shift := .008*breath-.005*member.hand_bias+motion.shoulders.z
+	var right := motion.response.x
+	var left := motion.response.y
+	var reach := motion.response.z
+	var nod := motion.response.w
 	# Repartir el peso entre los brazos antes de resolver los codos.
-	shift += .022*(left-right)
-	var bend := lean+.013*breath+.044*reach+.040*(pitch-.16)+.016*nod
-	_turn("spine_01",Basis.from_euler(Vector3(bend*.38,yaw*.022,shift*.62)))
-	_turn("spine_02",Basis.from_euler(Vector3(bend*.71,yaw*.045,shift*.87)))
-	_turn("spine_03",Basis.from_euler(Vector3(bend,yaw*.082,shift)))
-	var raise := .019*breath
-	rig.set_bone_pose_rotation(rig.find_bone("clavicle_l"),Quaternion(Vector3.BACK,raise+.022*left))
-	rig.set_bone_pose_rotation(rig.find_bone("clavicle_r"),Quaternion(Vector3.BACK,-raise-.022*right))
-	pitch += .116*nod
-	_turn("neck_01",Basis.from_euler(Vector3(bend*.7+pitch*.38,yaw*.46,shift*.64)))
-	_turn("head",Basis.from_euler(Vector3(pitch,yaw,shift*.33-.025*yaw)))
-	face.set_blend_shape_value(0,voice)
-	face.set_blend_shape_value(1,blink)
-	var wrist_y := 1.0995 if id==&"uno" else 1.0988 if id==&"dos" else 1.0979
-	var r := Vector3(-.22,wrist_y,.394 if id==&"uno" else .426)
-	r += Vector3(.021*right,0.,right*(.033*reach-.006))
-	var tip := .43*_beat(fposmod(time+_phase*2.,8.7),1.2,1.55,2.16)
-	_arm("r",r,Vector3(.21,-.072,1).rotated(Vector3.UP,.115*right),-.19,maxf(right,tip))
-	if id==&"dos":
-		_arm("l",Vector3(.526,1.3815,.183),Vector3(1,-.01,-.07),.08,left)
+	shift += .016*(left-right)+.018*motion.weight_shift
+	var twist := .174*motion.torso.x+motion.shoulders.y
+	var bend := lean+motion.shoulders.x+.012*breath+.042*reach+.037*(motion.torso.y-.16)+.012*nod+.13*absf(twist)
+	if departure>0.:
+		var rise := smoothstep(.17,1.03,departure)
+		twist = lerpf(twist,walk.chest.y,rise)
+		shift = lerpf(shift,walk.chest.z,rise)
+		bend = lerpf(bend,walk.chest.x,rise)
+		if helmet:
+			shift += (.018 if place.on_helmet else -.018)*walk.moving
+		# Inclinar el hombro antes de recoger el casco.
+		if helmet and not place.on_helmet:
+			shift += .096*sin(PI*smoothstep(.04,1.2,departure))
+	_spine(Vector3(bend,twist,shift),walk.moving if walk else 0.)
+	if departure>0.:
+		yaw += walk.head.y
+		pitch += walk.head.x
+	var raise := .017*breath-.009*reach
+	rig.set_bone_pose_rotation(_indices[&"clavicle_l"],Quaternion(Vector3.BACK,raise+.022*left+.016*motion.fingers.y))
+	rig.set_bone_pose_rotation(_indices[&"clavicle_r"],Quaternion(Vector3.BACK,-raise-.022*right-.016*motion.fingers.x))
+	var tilt := motion.bank+(expression.tilt_angle if expression else 0.)
+	if departure>0.:
+		tilt += walk.head.z-.24*shift*walk.moving
+	var neck := Vector3(bend*.61+pitch*.35+.026*nod,.46*yaw+.51*twist,.54*shift+.35*tilt)
+	_turn("neck_01",Basis.from_euler(neck))
+	_turn("head",Basis.from_euler(Vector3(pitch+.127*nod+.005*breath,yaw,.24*shift-.023*yaw+tilt)))
+	if not expression and _mouth>=0:
+		face.set_blend_shape_value(_mouth,voice)
+	if _blink>=0:
+		face.set_blend_shape_value(_blink,blink)
+	# La mano que descarga el peso se arquea. Adelantar la otra apenas
+	# al señalar la carta y dejar el pulgar quieto cuando sube el índice.
+	var r := place.right+Vector3(.014*right,member.palm_offset,right*(.024*reach-.009))
+	var arc := .44*motion.fingers.x+.77*motion.pointing
+	var curl_r := clampf(place.finger_curl.x+arc+.18*motion.weight_shift,0.,2.)
+	_gesture("r",r+motion.right_hand,place.right_direction.rotated(Vector3.UP,.047*right),
+			curl_r,motion.release.x,motion.right_palm)
+	if place.on_helmet:
+		_gesture("l",place.left,place.left_direction,.18+.78*motion.fingers.y,0.,Vector3.ZERO)
 	else:
-		var l := Vector3(.238,wrist_y,.442) if id==&"jefe" else Vector3(.18,wrist_y,.439)
-		l += Vector3(-.018*left,0.,left*(.034*reach-.009))
-		var direction := Vector3(-.18 if id==&"jefe" else -.15,-.072,1)
-		_arm("l",l,direction.rotated(Vector3.UP,-.092*left),-.19,left)
+		var l := place.left+Vector3(-.009*left,member.palm_offset,left*(.03*reach-.007))
+		var curl_l := clampf(place.finger_curl.y+.37*motion.fingers.y-.21*motion.weight_shift,0.,2.)
+		_gesture("l",l+motion.left_hand,place.left_direction.rotated(Vector3.UP,-.055*left),
+				curl_l,motion.release.y,motion.left_palm)
 	contact_shadows()

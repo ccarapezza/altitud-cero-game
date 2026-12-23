@@ -7,3 +7,5 @@ extends Resource
 @export var exterior: PackedScene
 @export var flight: FlightTuning
 @export var loadouts: Array[StringName] = []
+## Punta de la lanza en las coordenadas locales del modelo en metros.
+@export var probe_m := Vector3.ZERO
