@@ -32,12 +32,14 @@ Las capturas de Godot con sonido a 30 cuadros por segundo permiten revisar [el p
 
 ## 1. Separar a la persona del puesto
 
-El [reparto de Trueno](../data/campaign/trueno_reparto.tres) es un recurso opcional de [MissionDef](../src/mission/mission_def.gd). Una misión que omite `roster` conserva su banco de diálogo. En una misión con reparto se prepara una copia de las intervenciones asignadas para esa salida. El guion original queda disponible para otros repartos.
+El [reparto de Trueno](../data/campaign/trueno_1982_reparto.tres) es un recurso opcional de [MissionDef](../src/mission/mission_def.gd). Una misión que omite `roster` conserva su banco de diálogo. En una misión con reparto se prepara una copia de las intervenciones asignadas para esa salida. El guion original queda disponible para otros repartos.
 
 | Puesto | Ficha | Función y matrícula en Trueno | Tierra | Vuelo |
 |---|---|---|---|---|
 | `uno` | [piloto_a](../data/personal/fichas/piloto_a.tres) | Guía, C-215 | Oliva | Oliva equipado |
 | `dos` | [piloto_b](../data/personal/fichas/piloto_b.tres) | Numeral, C-212 | Verde frío | Verde equipado |
+| `tres` | [piloto_c](../data/personal/fichas/piloto_c.tres) · [Dos franjas](../assets/textures/trueno_tres.png) | Numeral, C-225 | Fuera de cuadro | Verde equipado |
+| `cuatro` | [piloto_d](../data/personal/fichas/piloto_d.tres) · [Visera](../assets/textures/trueno_cuatro.png) | Numeral, C-240 | Fuera de cuadro | Verde equipado |
 | `jefe` | [oficial](../data/personal/fichas/oficial.tres) | Operaciones, Río Gallegos | [Campera de servicio](../data/personal/equipo/campera.tres) | — |
 | `torre` | [control](../data/personal/fichas/control.tres) | Torre, Gallegos | — | Voz y retrato |
 
@@ -105,7 +107,7 @@ Para preparar otro [puesto](../src/world/crew_place.gd), ubicá las muñecas con
 
 El personaje conserva `hand_bias` (preferencia de mano al cambiar de apoyo), `nod_scale` (amplitud de la cabeza) y `eyes_lead` (segundos de ventaja de los ojos). El puesto aporta los interlocutores y la posición de los apoyos. El [guion de la orden](campana.md) indica cuándo mirar al segundo interlocutor. Al intercambiar a los pilotos con **0**, comprobá el asentimiento y el agarre del casco en el plano **3**.
 
-En el [plano de salida](../data/campaign/trueno_plan.tres), la acción `partir` da paso a la marcha. Cada puesto de [Hangar](../scenes/Hangar.tscn) trae una lista `footprints`. Cada terna indica X y Z en metros dentro del nodo Mesa y el rumbo del pie en grados. Usá `left_first` para elegir qué pie sale primero, `step_seconds` para el tiempo entre pisadas y `delay` para escalonar a los actores. El piloto recoge el casco antes de avanzar. Operaciones deja libre la mesa con dos pasos atrás.
+En el [plano de salida](../data/campaign/trueno_1982_plan.tres), la acción `partir` da paso a la marcha. Cada puesto de [Hangar](../scenes/Hangar.tscn) trae una lista `footprints`. Cada terna indica X y Z en metros dentro del nodo Mesa y el rumbo del pie en grados. Usá `left_first` para elegir qué pie sale primero, `step_seconds` para el tiempo entre pisadas y `delay` para escalonar a los actores. El piloto recoge el casco antes de avanzar. Operaciones deja libre la mesa con dos pasos atrás.
 
 [La marcha](../src/world/crew_walk.gd) interpola la posición de la pelvis entre huellas. El talón y la punta se relevan como pivotes del pie de apoyo. La flexión depende del avance entre las marcas. La rodilla se calcula con el largo de la pierna de cada modelo. El brazo libre acompaña a la pierna contraria y la mano que lleva el casco gira con él. Los [mecánicos](../src/world/hangar_mechanic.gd) comparten el cálculo de brazos y piernas. Tres cruzan el hangar en distintos momentos, uno trabaja en el carro y otro en la escalera.
 

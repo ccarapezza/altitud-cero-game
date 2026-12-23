@@ -2,7 +2,7 @@
 
 Juego de vuelo y combate aéreo en el Atlántico Sur en 1982. Primera salida de campaña para PC en **Godot 4.6.3, Forward+ y GDScript**.
 
-[**Trueno · La charla en el hangar · 38 s con sonido**](docs/estudio/personal/trueno-hangar.mp4) · [**Reabastecimiento y descenso · 77 s**](docs/estudio/trueno-rev.mp4) · [Plan de vuelo](docs/gdd.html#m1) · [Guion y 24 tomas](docs/guiones.html#m1) · [Primera prueba del paso al vuelo](docs/estudio/plan-godot.mp4)
+[**Trueno en Godot · Resumen con desenlace · 2 min 53 s**](docs/estudio/trueno-historia.mp4) · [Plan de vuelo](docs/gdd.html#m1) · [Guion y 34 tomas](docs/guiones.html#m1) · [Reabastecimiento y descenso](docs/estudio/trueno-rev.mp4) · [Hangar del tutorial](docs/estudio/personal/trueno-hangar.mp4)
 
 [A-4B en detalle · 16 s](docs/estudio/detalle-godot.mp4) · [Comparar los acabados](docs/gdd.html#acabados) · [Vuelo en formación · 13 s](docs/estudio/escolta-godot.mp4) · [Maniobras en Godot · 23 s](docs/estudio/vuelo-godot.mp4) · [Portada en 3D](docs/estudio/godot-portada.png) · [Vuelo y radio](docs/estudio/godot-trueno.png) · [Polígono](docs/estudio/godot-poligono.png)
 
@@ -10,11 +10,15 @@ Juego de vuelo y combate aéreo en el Atlántico Sur en 1982. Primera salida de 
 
 Abrí `project.godot` en Godot, esperá la importación y ejecutá con **F5**. La entrada es [Campaign.tscn](scenes/Campaign.tscn). Los modelos y sonidos ya están incluidos.
 
+**Polígono de vuelo → Armamento · A-4B** abre la práctica de 75 segundos. También podés abrir [Armamento.tscn](tests/Armamento.tscn) y pulsar **F6**. Mantené **Espacio o X** para mirar bajo el avión. Tocá **B o LB** y seguí la caída de las tres bombas inertes. Soltá la vista para volver al avión. Mantené **F o RB** para disparar los dos cañones. **Enter o A** cierra la práctica y muestra el parte. La réplica queda a flote. [Video con sonido · 17 s](docs/estudio/armamento-godot.mp4) · [Cargas para otras misiones](docs/campana.md#armamento-por-salida)
+
 **Polígono de vuelo → Pasada rasante · 5 m** te deja a unos 350 nudos sobre el mar, sin blancos. Con mandos asistidos, soltá la palanca para mantener el rasante. Cambiá de cámara con C o Y. H o Back oculta y recupera los instrumentos. Enter o Start repite la pasada. [Video con sonido · 16 s](docs/estudio/rasante-godot.mp4) · [Comparar el oleaje](docs/gdd.html#oleaje)
 
 **Para probar el impacto**, en la pasada rasante mantené **W** con los controles predeterminados. El avión se rompe al tocar una ola. La cámara se aleja durante 2,8 s y después volvés a volar. Enter o Start adelanta el reinicio. [Ver el descenso, el spray y el choque · 10 s con sonido](docs/estudio/impacto-godot.mp4)
 
-**Iniciar misión → Ver el plan y volar** abre *Trueno* en el hangar de Río Gallegos. El [plan de 38 segundos](docs/estudio/personal/trueno-hangar.mp4) sigue a los pilotos desde la reunión sobre la carta hasta que recogen los cascos y caminan hacia los aviones. En el aire, las caras de quienes hablan por radio llevan un filtro de cinta VHS. **Ir directo al vuelo** y los reintentos arrancan en el aire. Arrancás a 3.000 m en formación. Calculá de cinco a seis minutos con el plan, la carga, el descenso entre nubes, el rasante, el informe y la vuelta.
+**Iniciar misión → Ver el plan y volar** abre *Trueno* en el hangar de Río Gallegos. Salís al frente de cuatro A-4B. Después de la falla de Cuatro, cargás con el Hércules y conducís a Dos y Tres hacia las islas. **Ir directo al vuelo** y los reintentos arrancan a 3.000 m en formación. Calculá unos siete minutos con la previa, el reabastecimiento, las dos pasadas y el regreso.
+
+**Para probar las dos pasadas**, abrí [Trueno.tscn](tests/Trueno.tscn) y pulsá **F6**. Empezás en rasante poco antes del primer aviso. Podés soltar en la ida y hacer una ráfaga a la vuelta. También podés pasar de largo en cualquiera de las dos. Seguí la guía al este, mirá el viraje y, después de la segunda pasada, recuperá altura y seguí al oeste. El parte distingue tu vuelo del episodio histórico. **Enter** omite la escena en curso.
 
 **Para practicar la carga**, abrí [Reabastecimiento.tscn](tests/Reabastecimiento.tscn) y pulsá **F6**. Entrás en la misma misión al encontrarte con el Hércules. Dos ocupa la manguera izquierda. Apuntá a la derecha, dejá el gas cerca del **50 %** con E/Q o RT/LT y seguí las agujas con toques de A/D y W/S o con la palanca izquierda. Con la luz verde, mantené la posición durante **18 s** en total. Si te soltás, recuperá el centro y probá de nuevo. Conservás lo que cargaste. Cuando termine la carga y se encienda la luz roja, reducí con **Q o LT** hasta separarte y volvé al 50 %. Con **C o Y** podés ver la sonda desde cabina. [Video y guía](docs/gdd.html#reabastecimiento) · [Cómo reutilizarlo en otra misión](docs/campana.md#reabastecimiento-en-vuelo)
 
@@ -30,7 +34,7 @@ Además de la carga obligatoria, la guía de la derecha propone tres prácticas 
 
 **Para atravesar las nubes**, después de soltar la manguera en Trueno, mantené **W** hasta que la guía te pida nivelar. Seguí el horizonte artificial mientras perdés de vista el agua. En **Polígono de vuelo → Entrar al polígono** los ves desde arriba, a 1.000 m. [Ver el descenso en Godot](docs/estudio/trueno-rev.mp4#t=58) · [Comparar el cielo](docs/gdd.html#nubes)
 
-**Para probar al escolta**, empezá Trueno con asistencia y mantené D unos dos segundos. Soltá al completar el tonel y seguí derecho. El C-212 se abre, puede salir del encuadre y vuelve por la izquierda. Durante el reconocimiento vuela más alto para cubrirte.
+**Para probar al escolta**, empezá Trueno con asistencia y mantené D unos dos segundos. Soltá al completar el tonel y seguí derecho. El C-212 se abre, puede salir del encuadre y vuelve por la izquierda. En el rasante gana altura para cubrirte.
 
 | Acción | Teclado | Mando tipo Xbox |
 |---|---|---|
@@ -41,15 +45,16 @@ Además de la carga obligatoria, la guía de la derecha propone tres prácticas 
 | Bajar / subir el morro | W / S | Stick ↑ / ↓ |
 | Inclinar y virar | A / D | Stick ← / → |
 | Aumentar / reducir gas | E / Q | RT / LT |
-| Responder a Torre | 1 / 2 | A / B |
-| Observar el buque al esperar | Mantener Espacio | Mantener X |
-| Cañón en Trueno · fuego prohibido | F | RB |
+| Responder a Torre en el tutorial | 1 / 2 | A / B |
+| Observar el buque en las dos pasadas | Mantener Espacio | Mantener X |
+| Soltar la carga en la primera pasada | B | LB |
+| Ráfaga en la segunda pasada | F | RB |
 | Cambiar vista | C | Y |
 | Ayuda / pausa de campaña | H / Esc | Back / Start |
 
-Cuando Torre te pida el informe, **1** comunica «Sin confirmar» y **2** espera a que abra el chubasco. Si esperás, mantené el rumbo y la altura. Con **Espacio** podés buscar las grúas en la [vista ampliada](docs/estudio/observacion-godot.jpg) mientras seguís volando. Cuando se complete la observación, **2** informa «Mercante». En ambos casos, subí y seguí la guía de rumbo hasta reunirte con la sección. Si pasás de largo sin responder, el informe queda pendiente.
+**Polígono de vuelo → Observación · Tutorial** conserva el entrenamiento de radio. Con **1** comunicás «Sin confirmar» y con **2** esperás a que abra el chubasco. Sostené el rumbo y la altura. Mantené **Espacio** para buscar las grúas en la [vista ampliada](docs/estudio/observacion-godot.jpg). Cuando se complete la observación, **2** informa «Mercante». En este ejercicio un impacto sobre el buque hace fallar la salida por fuego amigo.
 
-**ELMA Formosa** · En Trueno, el primer impacto contra el mercante hace fallar la misión por fuego amigo. Para inspeccionarlo sin volar, abrí [Formosa.tscn](tests/Formosa.tscn) con F6. Girá con las flechas, acercate con la rueda, hacé clic para probar daños y pulsá R para reponer el barco. [Modelo y controles](docs/formosa.md) · [Vista en Godot](docs/estudio/formosa.png) · [Daños simulados](docs/estudio/formosa-dano.png)
+**ELMA Formosa** · En la reconstrucción histórica el buque sigue a flote. Para inspeccionarlo sin volar, abrí [Formosa.tscn](tests/Formosa.tscn) con F6. Girá con las flechas, acercate con la rueda, hacé clic para probar daños y pulsá R para reponer el barco. [Modelo y controles](docs/formosa.md) · [Vista en Godot](docs/estudio/formosa.png) · [Daños simulados](docs/estudio/formosa-dano.png)
 
 **Para probar las maniobras**, entrá al polígono. Con los mandos predeterminados, mantené **S** para hacer un rulo o **A / D** para dar una vuelta de alabeo. Para virar, tocá **A / D** y enseguida tirá con **S**. Probá con pulsaciones cortas antes de bajar al ras.
 
@@ -66,6 +71,6 @@ Cuando Torre te pida el informe, **1** comunica «Sin confirmar» y **2** espera
 
 ## Verificación
 
-Ejecutá `bash tools/check.sh` desde la raíz. Usá Godot 4.6.3 en el PATH o definí `GODOT` con la ruta al ejecutable. La batería incluye compilación, capas, trazas de vuelo, interpolación, herramientas, combate, misión de entrenamiento, campaña, respuesta del A-4B, escolta, nubes y pasada rasante.
+Ejecutá `bash tools/check.sh` desde la raíz. Usá Godot 4.6.3 en el PATH o definí `GODOT` con la ruta al ejecutable. La batería incluye compilación, capas, trazas de vuelo, interpolación, herramientas, combate, armamento por salida, misión de entrenamiento, campaña, respuesta del A-4B, escolta, nubes y pasada rasante.
 
 El directorio `docs/` queda fuera de la importación por `.gdignore`. Los materiales de prueba seleccionados para el juego viven en `assets/`. Consultá la [procedencia y los créditos](docs/estudio/procedencia.md) antes de preparar una distribución.

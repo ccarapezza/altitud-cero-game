@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Altitud Cero — Armamento</title>
 <link rel="stylesheet" href="assets/altitud.css">
+<link rel="stylesheet" href="assets/trueno.css">
+<script src="assets/trueno.js" defer></script>
 </head>
 <body>
 <div id="prog"></div>
@@ -24,14 +26,173 @@
   <a href="guiones.html">Guiones</a>
 </div></nav>
 
-<header class="hero"><div class="wrap">
-  <div class="tag">Arsenal propio · y el muro británico</div>
-  <h1>ARMAMENTO</h1>
-  <div class="sub">Lo que tirás · lo que te tiran</div>
-  <div class="hook">Tu ofensiva es corta y brutal: un puñado de bombas, un cañón, y —si tenés suerte— un Exocet. Enfrente, una de las defensas antiaéreas navales más densas de la historia.</div>
+<header class="hero arm-cover"><div class="wrap">
+  <div class="tag">Cuaderno de campaña &nbsp; / &nbsp; Misión 01</div>
+  <h1>Armamento</h1>
+  <div class="sub">Grupo 5 de Caza &nbsp; · &nbsp; 1 de mayo de 1982</div>
+  <nav aria-label="Índice de armamento" class="arm-index">
+    <a href="#trueno">Trueno</a><a href="#practica">Volar en Godot</a><a href="#mandos">Mandos de cabina</a><a href="#pasadas">El ataque</a>
+    <a href="#criterio">Diseño de misión</a><a href="#propio">Otras armas</a><a href="#britanico">Defensas</a>
+  </nav>
 </div></header>
 
 <div class="wrap">
+
+<section id="trueno" class="dossier">
+  <div class="kicker">Río Gallegos &nbsp; / &nbsp; Orden de vuelo 1110</div>
+  <h2>Trueno · Tres bombas y dos cañones</h2>
+  <p class="lead">Cada A-4B salió con tres bombas de 250 kg frenadas por paracaídas y dos cañones de 20 mm. En la palanca, el piloto tenía un pulsador para la suelta y un gatillo para la ráfaga. Probá la diferencia en esta maqueta.</p>
+
+  <figure class="sheet" id="ensayo" data-view="frente" aria-label="Comparación de la carga del C-215">
+    <div class="plate">
+      <div class="sheet-head"><span>A-4B / C-215</span>
+        <div class="angles" role="group" aria-label="Vista del modelo">
+          <button type="button" data-angle="frente" aria-pressed="true">Frente</button>
+          <button type="button" data-angle="perfil" aria-pressed="false">Perfil</button>
+        </div>
+      </div>
+      <div class="plane">
+        <img id="skyhawk" src="estudio/trueno-frente-carga.webp" width="1920" height="864" alt="A-4B visto de frente. Tres bombas bajo el fuselaje, dos cañones en las raíces alares y un tanque bajo cada ala.">
+        <svg viewBox="0 0 1000 450" aria-hidden="true" class="guides">
+          <g class="front">
+            <path d="M398 213 299 108H80"/><circle cx="408" cy="222" r="14"/><circle cx="592" cy="222" r="14"/>
+            <text x="80" y="94">2 × 20 MM</text>
+            <path d="M303 345 245 405H72"/><circle cx="303" cy="345" r="4"/>
+            <text x="72" y="390">TANQUE</text>
+            <g class="stores">
+              <path d="M540 378 577 414H925"/><circle cx="540" cy="378" r="4"/>
+              <text x="925" y="399" text-anchor="end" class="store-name">3 × BRP</text>
+            </g>
+          </g>
+          <g class="profile">
+            <path d="M620 192 661 68H900"/><circle cx="615" cy="205" r="14"/>
+            <text x="900" y="54" text-anchor="end">20 MM</text>
+            <path d="M632 324 732 387H925"/><circle cx="632" cy="324" r="4"/>
+            <text x="925" y="373" text-anchor="end">TANQUE</text>
+            <g class="stores">
+              <path d="M422 320 295 409H68"/><circle cx="422" cy="320" r="4"/>
+              <text x="68" y="395" class="store-name">3 × BRP</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="switchboard">
+      <div class="sheet-head">Ensayo de mandos <span class="test-light" aria-hidden="true"></span></div>
+      <button type="button" id="release" aria-keyshortcuts="B">
+        <kbd>B</kbd><span><b>Soltar carga</b><small>Tocá una vez</small></span>
+      </button>
+      <button type="button" id="burst" aria-keyshortcuts="F">
+        <kbd>F</kbd><span><b>Disparar cañones</b><small>Mantené y soltá</small></span>
+      </button>
+      <div class="readouts">
+        <span id="load-state">3 a bordo</span>
+        <span id="gun-state">En reposo</span>
+      </div>
+      <div class="panel-options">
+        <label><input type="checkbox" id="sound"> Sonido</label>
+        <button type="button" id="reload">Reponer carga</button>
+      </div>
+      <audio id="cannon" preload="none" loop src="../assets/audio/canon.wav"></audio>
+      <span id="announce" class="assistive" role="status"></span>
+    </div>
+    <figcaption><strong>Prototipo para el GDD.</strong> Usá el teclado o los botones de la lámina. Una pulsación representa la suelta del conjunto. La ráfaga dura hasta que soltás el mando. El audio sintético es el del juego. <a href="#practica">Ver la práctica en Godot</a>.</figcaption>
+  </figure>
+  <noscript>Para comparar las dos vistas y probar los controles, activá JavaScript. <a href="estudio/trueno-perfil-carga.webp">Ver el perfil con carga</a>.</noscript>
+
+  <div class="evidence">
+    <div>
+      <h3>La carga documentada</h3>
+      <p>La <a href="https://www.asociacionatta.com.ar/Libros/La-Fuerza-Aerea-en-Malvinas-Tomo-I.pdf#page=275">historia de la FAA, tomo I, cap. 8, OF 1110</a> registra tres BRP de <strong>250 kg cada una</strong> y cañones. El <a href="https://www.argentina.gob.ar/sites/default/files/ar_faa_mlv_c90_001.pdf#page=121">registro del archivo de la FAA</a> también identifica el frenado por paracaídas. Corregimos la ficha anterior, que mezclaba libras y kilos. La carga nominal de bombas sumaba 750 kg por avión.</p>
+      <p>La <a href="https://asociacionpilotosdecaza.com.ar/multimedia/aviones-escudos-y-panuelos/#:~:text=A-4B%20Skyhawk">Asociación de Pilotos de Caza</a> identifica dos <strong>Colt Mk 12 de 20 mm</strong>, con capacidad de 100 proyectiles por arma. Los 200 proyectiles corresponden a la dotación de referencia del modelo. Las fuentes consultadas no precisan cuántos se dispararon esa tarde.</p>
+    </div>
+    <div>
+      <h3>Cómo reconstruimos el exterior</h3>
+      <p>El <a href="https://www.asociacionatta.com.ar/Libros/La-Fuerza-Aerea-en-Malvinas-Tomo-III.pdf#page=209">tomo III, cap. 17, apartado A-4B</a> describe una configuración habitual con dos depósitos externos y un adaptador triple <strong>TER</strong> para tres bombas. La lámina conserva los tanques claros bajo las alas y coloca las tres cargas juntas bajo el fuselaje.</p>
+      <p>Es una reconstrucción del <a href="aviones.html#a4b">C-215</a> con el modelo de Godot. Faltan una foto fechada de su vientre ese día y la planilla de carga para cerrar detalles de pintura, soporte y fabricante. <a href="estudio/lamina_trueno.gd">Ver cómo se generaron las vistas</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="dossier" id="practica">
+  <div class="kicker">Godot &nbsp; / &nbsp; Práctica jugable</div>
+  <h2>La suelta desde el avión</h2>
+  <p>Abrí <strong>Polígono de vuelo → Armamento · A-4B</strong> con F5 o ejecutá <a href="../tests/Armamento.tscn">Armamento.tscn</a> con F6. Arrancás con tres bombas inertes y 200 proyectiles. La réplica del buque permanece a flote.</p>
+  <figure class="study">
+    <video controls playsinline preload="none" poster="estudio/armamento-godot.jpg" src="estudio/armamento-godot.mp4" aria-label="Práctica del A-4B en Godot con ráfaga, cámara bajo el fuselaje y caída de tres bombas con paracaídas"></video>
+    <figcaption><a href="estudio/armamento-godot.mp4">Ver la pasada con sonido · 17 s</a>. El contador baja de a dos. Las tres luces se apagan al soltar las bombas. El soporte y los tanques quedan en el avión.</figcaption>
+  </figure>
+  <p>Mantené <strong>Espacio o X</strong> para ver la carga. Tocá <strong>B o LB</strong> una vez y seguí los paracaídas. Soltá la vista para volver a la cabina o al seguimiento habitual. El avión sigue bajo tu control. Mantené <strong>F o RB</strong> para disparar ambos cañones.</p>
+  <p>Con <strong>Enter o A</strong> cerrás el ejercicio antes de los 75 segundos. El parte distingue lo que soltaste, lo que cayó al agua y lo que alcanzó al buque. Los impactos futuros quedan fuera del recuento. <a href="campana.md#armamento-por-salida">Cómo equipar otra salida</a>.</p>
+</section>
+
+<section class="dossier" id="mandos">
+  <div class="kicker">Cabina &nbsp; / &nbsp; Testimonios y referencias</div>
+  <h2>Qué hacía el piloto</h2>
+  <div class="reading">
+    <div>
+      <p>El piloto elegía el armamento en un panel de llaves. En la empuñadura de la palanca tenía mandos separados para el cañón y para la suelta. Podía seguir volando con la vista afuera. Carballo recuerda ver crecer la silueta del buque en la mira.</p>
+      <h3>Bombas · Pulsador</h3>
+      <p>El pulsador ordenaba el desprendimiento de la carga. El <a href="https://es.scribd.com/document/25597493/Con-Dios-en-el-Alma-y-un-Halcon-en-el-Corazon-Comodoro-R-Pablo-Carballo">libro de Pablo Carballo <i>Con Dios en el alma y un halcón en el corazón</i></a> distingue el panel del pulsador en las notas del relato de Mariel, piloto de A-4B, del 24 de mayo. Para el día 1 conocemos la carga y el lanzamiento. Quedan abiertos el número de pulsaciones y el intervalo entre las sueltas.</p>
+      <h3>Cañones · Disparador</h3>
+      <p>Al sostener el gatillo, el piloto prolongaba la ráfaga. Los cañones eran fijos y apuntaban con el avión. El relato de Isaac sobre el 25 de mayo, en el mismo libro, describe el tableteo en un A-4C. Tomamos esa experiencia de otra variante como referencia de sonido y vibración.</p>
+    </div>
+    <figure>
+      <a href="estudio/a4b-cupula.jpg"><img src="estudio/a4b-cupula.jpg" width="1280" height="720" loading="lazy" alt="Detalle del piloto y la cúpula del C-215 en la maqueta de Godot"></a>
+      <figcaption>El C-215 del juego. Para comparar con material de época, <a href="https://www.skyhawk.org/page/skyhawk-cockpit">fotos de paneles A-4B en The Skyhawk Association</a> y <a href="https://manuals.plus/m/aea99034112ef8da381fe82ccaeb8bdc3bebf253debab0b51ad1b27b65fb8e63.pdf#page=9">detalle de la empuñadura en <i>A-4 Skyhawk in Action</i></a>. La segunda referencia, de Lou Drendel, describe la familia Skyhawk. Queda por validar la disposición exacta en el avión argentino.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="dossier" id="pasadas">
+  <div class="kicker">1 de mayo &nbsp; / &nbsp; Del despegue al parte</div>
+  <h2>Volvió a ver el barco</h2>
+  <p class="lead">Carballo llegó hasta Puerto Argentino después de soltar las bombas. Recién al invertir el rumbo volvió a ver el buque. Seguía navegando.</p>
+  <div class="reading">
+    <ol class="record">
+      <li><strong>16 h · Río Gallegos</strong>Despegaron Carballo, Rinke, Cachón y Carmona. Este último volvió por un problema técnico. La <a href="https://www.asociacionatta.com.ar/Libros/La-Fuerza-Aerea-en-Malvinas-Tomo-I.pdf#page=275">orden de interdicción marítima</a> autorizaba atacar a los buques que encontraran en el sector. A los pilotos les habían asegurado que allí no había barcos propios.</li>
+      <li><strong>Primer encuentro · Bombas</strong>Tras el reabastecimiento y el rasante, vieron una silueta al sur de bahía Enriqueta. Entre la llovizna y la luz del atardecer, la estructura de hierro le recordó al guía las fotos de un petrolero británico. Lanzaron las bombas y siguieron de largo.</li>
+      <li><strong>Regreso sobre la zona · Cañones</strong>El guía hizo una ráfaga por encima de las chimeneas. En <a href="https://es.scribd.com/document/25597493/Con-Dios-en-el-Alma-y-un-Halcon-en-el-Corazon-Comodoro-R-Pablo-Carballo">su relato del 1 de mayo</a>, Carballo dice que quería que los tripulantes se pusieran a cubierto y que vio trazantes rebotar a bordo. Desde el puente, el capitán Juan Gregorio recordó una pasada tan cercana que se cruzaron las miradas.</li>
+      <li><strong>19.30 h · Aterrizaje</strong>El guía volvió preocupado. El barco no había respondido al ataque. Ya en tierra les confirmaron que habían atacado al mercante argentino ELMA <i>Formosa</i>. Una bomba había quedado sin explotar en una bodega. El buque sobrevivió y no hubo bajas.</li>
+    </ol>
+    <figure>
+      <a href="estudio/formosa-puente.png"><img src="estudio/formosa-puente.png" width="1600" height="900" loading="lazy" alt="Puente, chimenea con la franja celeste y blanca y grúas del modelo del Formosa"></a>
+      <figcaption>Vista del <a href="formosa.md">mercante en Godot</a>. El color de la chimenea y las grúas cobran otro sentido al revisar la pasada desde el puente.</figcaption>
+    </figure>
+  </div>
+  <aside class="sources" id="fuentes-trueno">
+    <h3>En qué difieren los relatos</h3>
+    <p><strong>Cuándo lo reconoció.</strong> En su <a href="https://www.laprensa.com.ar/En-Malvinas-lo-decisivo-fue-el-amor-a-la-patria-453652.note.aspx">entrevista con <i>La Prensa</i></a>, Carballo recuerda la confirmación en la base. En su libro sitúa la comunicación del brigadier al día siguiente. La <a href="https://fundacionmalvinas.org/1-de-mayo/#:~:text=Nos%20miramos%20claramente">crónica que recoge el testimonio del capitán Gregorio</a> interpreta que la bandera y la chimenea le hicieron interrumpir el fuego en vuelo. Mostrar los colores en la pasada y reservar la confirmación para el regreso deja abierta esa duda.</p>
+    <p><strong>Qué llegó al buque.</strong> El <a href="https://mna.ar/notas/genesis_1945_1960.pdf#page=347">relato sobre Pedro Miranda</a> describe cuatro bombas en el episodio. Tres terminaron en el agua y otra en la bodega. Ese recuento desde el buque cubre el ataque de la escuadrilla. La crónica del capitán menciona 500 kg para la de la bodega. Para cada avión adoptamos las tres BRP de 250 kg que la FAA atribuye a la OF 1110. No podemos asignar cada bomba a un piloto, establecer la causa de la falta de detonación ni contar impactos de cañón con estas fuentes.</p>
+    <p><strong>El desenlace.</strong> La <a href="https://www.argentina.gob.ar/fuerzaaerea/direccion-de-estudios-historicos/mayo#:~:text=ELMA%20Formosa">Dirección de Estudios Históricos de la FAA</a> registra la intervención de Pedro Prudencio Miranda a bordo. La bomba que quedó en la bodega permite cerrar el episodio desde el punto de vista de los tripulantes.</p>
+  </aside>
+</section>
+
+<section class="dossier" id="criterio">
+  <div class="kicker">Decisiones de diseño &nbsp; / &nbsp; Trueno en Godot</div>
+  <h2>Dos pasadas sobre el mismo buque</h2>
+  <p><strong>F5 → Iniciar misión</strong> abre la salida completa. Para tomar los mandos justo antes del primer contacto, pulsá F6 sobre <a href="../tests/Trueno.tscn">Trueno.tscn</a>. La versión de observación con fuego prohibido se conserva en el polígono.</p>
+  <h3>Lo que sabe la escuadrilla</h3>
+  <ol>
+    <li>En el hangar les aseguran que en el sector no hay buques propios. El guía pregunta expresamente por ellos. Cuatro vuelve por una falla antes del encuentro con el Hércules. Dos y Tres siguen con vos.</li>
+    <li>En la primera pasada, <strong>B o LB</strong> libera las tres cargas juntas y deja el soporte y los depósitos en el avión. La suelta conjunta simplifica el mando. Los numerales toman su propio turno, aunque conserves tus bombas.</li>
+    <li>Tras el paso por la costa, el buque reaparece durante el regreso. <strong>F o RB</strong> acciona los cañones. La referencia óptica indica la dirección del morro. Podés pasar de largo en ambos encuentros.</li>
+    <li>El buque sigue a flote. Después de unos segundos de silencio, los numerales festejan que vuelven con vida. El guía se queda callado.</li>
+    <li>En tierra se confirma el fuego amigo. La escena del día siguiente sigue las memorias del guía. Tu parte separa suelta, contactos y disparos del registro histórico. La simulación omite la detonación de las bombas y evita asignar a un piloto la que quedó en la bodega.</li>
+  </ol>
+  <h3>Qué se percibe desde el avión</h3>
+  <p>En la primera pasada, un golpe breve bajo el piso y el silencio posterior distinguen la suelta del tableteo sostenido de los cañones. Desde la cámara exterior se ven abrirse los paracaídas detrás del avión. Mantener la cámara de vuelo permite que el jugador descubra por su cuenta qué pasó con el buque.</p>
+  <p>En la segunda pasada la vibración de cabina y el sonido acompañan la ráfaga. Al soltar el mando vuelve a dominar el motor. Se ven trazantes y salpicaduras. El recuento de impactos queda para el parte.</p>
+  <p><a href="misiones.html#m1">Ver la composición de Trueno</a> · <a href="gdd.html#m1">Ver el recorrido en Godot</a>.</p>
+  <details>
+    <summary>Qué reutiliza cada misión</summary>
+    <p><a href="../data/campaign/a4b.tres">El A-4B</a> admite los perfiles <code>observacion</code> y <code>trueno</code>. El hangar y la elipsis usan las mismas piezas del avión jugable. <a href="../src/weapons/armament.gd">Armament</a> lleva la cuenta por piloto. En el mando, LB queda para las bombas de campaña y B para la radio. En el polígono clásico, LB cambia el blanco.</p>
+    <p><a href="../src/weapons/weapon_record.gd">WeaponRecord</a> distingue suelta, contacto y detonación. La <a href="../src/mission/mission_def.gd">misión</a> determina si hay daño y si se interrumpe el vuelo. El ejercicio usa cargas inertes y una réplica. El tutorial conserva el <a href="../tests/campaign/formosa_smoke.gd">fallo por fuego amigo</a>.</p>
+    <p><a href="../tests/campaign/armament_smoke.gd">Pruebas de integración</a> y <a href="campana.md#armamento-por-salida">guía para definir una carga nueva</a>.</p>
+  </details>
+  <p><a href="#ensayo">Volver a probar los mandos ↑</a></p>
+</section>
 
 <section id="propio">
   <div class="kicker">Tu arsenal</div>
@@ -49,12 +210,12 @@
   </div>
 
   <h3>Armas convencionales</h3>
-  <p>En <a href="gdd.html#formosa">Trueno</a> la orden es observar. El A-4B puede disparar el cañón con F o RB. Alcanzar al mercante provoca un fallo por fuego amigo. Las bombas, el bloqueo de blancos y el Exocet están disponibles en el polígono con su carga ficticia.</p>
+  <p><a href="gdd.html#m1">Trueno</a> habilita la suelta en la primera pasada y los cañones en la segunda. La identificación del contacto es visual. El polígono clásico conserva sus propias armas y mandos.</p>
   <table class="tbl">
     <thead><tr><th>Arma</th><th>Plataforma</th><th>Uso</th></tr></thead>
     <tbody>
-      <tr><td class="hl">Bombas BRP-250 / 500 lb</td><td>A-4 Skyhawk</td><td>El golpe a los buques. Lanzamiento rasante; el fuzing a baja altura fue un problema real (bombas que no explotaban).</td></tr>
-      <tr><td class="hl">Cañón 20 mm</td><td>A-4 Skyhawk</td><td>Ametrallar cubierta y suprimir AA.</td></tr>
+      <tr><td class="hl">Bombas BRP de 250 kg</td><td>A-4B Skyhawk</td><td>Frenadas por paracaídas. <a href="#trueno">Tres por avión en la configuración de Trueno</a>.</td></tr>
+      <tr><td class="hl">Cañones Colt Mk 12</td><td>A-4B Skyhawk</td><td>Dos de 20 mm. <a href="#pasadas">La ráfaga del guía en Trueno</a>.</td></tr>
       <tr><td class="hl">Cañón 30 mm</td><td>Super Étendard · MB-339 · Pucará</td><td>Pasadas de ataque.</td></tr>
       <tr><td class="hl">Cohetes Zuni 127 mm</td><td>MB-339 (Crippa)</td><td>Pasada de Crippa contra el Argonaut.</td></tr>
       <tr><td class="hl">Napalm + cohetes</td><td>Pucará</td><td>Contra tropas en Goose Green (M4).</td></tr>

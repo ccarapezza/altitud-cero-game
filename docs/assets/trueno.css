@@ -1,0 +1,146 @@
+/* La lámina usa las tipografías del tablero, incluidas en el proyecto. */
+@font-face{font-family:Tablero;src:url("../../assets/fonts/NotoSansDisplay-ExtraCondensedBlack.ttf") format("truetype");font-display:swap}
+@font-face{font-family:Indicativo;src:url("../../assets/fonts/NotoSansMono-Medium.ttf") format("truetype");font-display:swap}
+.arm-cover,.dossier{
+  --ink:#0e1a24;--deck:#162f3d;--ivory:#f4f0dc;--sky:#91cde8;--brass:#efb762;--steel:#adc0c9;
+  --head:Tablero,sans-serif;--mono:Indicativo,monospace;--ice:var(--ivory);
+  --cyan:var(--sky);--orange:var(--brass)
+}
+header.arm-cover{
+  padding:32px 0 16px;
+  background:linear-gradient(90deg,#07141ff7 6%,#0e1a24eb 28%,#0e1a2422 72%),
+             linear-gradient(0deg,#07141fff,transparent 53%),
+             url(../estudio/a4b-toma.jpg) 58% 49%/cover
+}
+.arm-cover .tag{color:var(--brass);letter-spacing:2px}
+.arm-cover h1{color:var(--ivory);font-size:clamp(54px,6vw,82px);text-shadow:none;letter-spacing:.04em}
+.arm-cover .sub{font:14px/1.6 var(--mono);color:var(--steel);letter-spacing:1px;margin-top:14px}
+.arm-index{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:24px;font-weight:600;font-size:14px}
+.arm-index a,.dossier a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#91cde857}
+.arm-index a:hover,.dossier a:hover{color:var(--brass);text-decoration-color:currentColor}
+.dossier{padding:34px 0;color:#c1d3db}
+.dossier h2{font-size:clamp(31px,4vw,46px);line-height:1.12;margin:9px 0 13px}
+.dossier h3{font-size:24px;line-height:1.18}
+.dossier .kicker{letter-spacing:2px}
+.dossier .lead{max-width:92ch}
+.dossier :is(button,input,summary):focus-visible,.dossier a:focus-visible,.arm-index a:focus-visible{
+  outline:3px solid var(--brass);outline-offset:4px
+}
+.sheet{
+  display:grid;grid-template-columns:minmax(0,1fr) 286px;
+  margin:24px 0 0;isolation:isolate
+}
+.plate,.switchboard{border:1px solid #425564}
+.plate{
+  background:
+    linear-gradient(#b3e0fb0b 1px,transparent 1px) center/32px 32px,
+    linear-gradient(90deg,#b3e0fb0b 1px,transparent 1px) center/32px 32px,
+    radial-gradient(ellipse at center,#305061 1%,var(--deck) 59%,var(--ink));
+  position:relative;display:flex;align-items:center;padding-top:36px
+}
+.sheet-head,.readouts{font:12px/1.42 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--steel)}
+.sheet-head,.readouts,.panel-options{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.plate .sheet-head{position:absolute;top:11px;left:18px;right:12px;z-index:1}
+.plane{width:100%;position:relative}
+.plane img{display:block;width:100%;height:auto;filter:drop-shadow(0 12px 10px #060d1673)}
+.guides{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.guides path,.guides circle{stroke:#bfe0ee;stroke-width:1.7;fill:none}
+.guides text{font:20px var(--mono);letter-spacing:1px;fill:#cfe6f1}
+.guides .stores :is(path,circle){stroke:var(--brass)}
+.guides .stores text{fill:#ffcf85}
+[data-view="perfil"] .front,[data-view="frente"] .profile,.empty .stores{display:none}
+.firing .guides circle[r="14"]{fill:#ffbf67;stroke:#fff6d2;filter:drop-shadow(0 0 10px #f09740)}
+.sheet button,.panel-options label{
+  font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;
+  background:none;border:0;padding:0;user-select:none
+}
+.angles{display:flex;gap:2px}
+.angles button{font:12px/1.5 var(--mono);padding:6px 10px;min-width:69px;border:1px solid #536b77;background:var(--ink)}
+.angles button[aria-pressed="true"]{color:var(--ink);background:var(--sky);border-color:var(--sky)}
+.switchboard{
+  background:linear-gradient(145deg,#1c2c35,#0e1922);padding:22px;
+  display:flex;flex-direction:column;justify-content:center;gap:18px;
+  box-shadow:inset 0 1px #ffffff18,inset 0 -4px #0002
+}
+.switchboard .sheet-head{color:var(--brass)}
+.test-light{width:12px;height:12px;border-radius:50%;background:#332d26;border:1px solid #806246;box-shadow:0 0 0 3px #0d1419}
+.firing .test-light{background:#ffc171;box-shadow:0 0 10px #ff9839b5}
+.switchboard button[aria-keyshortcuts]{
+  display:flex;align-items:center;gap:14px;text-align:left;padding:10px 12px;
+  background:linear-gradient(#304550,#223440);border:1px solid #516673;
+  border-radius:5px;box-shadow:0 4px 0 #070e14;touch-action:none;-webkit-touch-callout:none
+}
+.switchboard kbd{
+  font:21px/36px var(--mono);width:38px;text-align:center;border:1px solid #c1d3db;background:var(--ink);
+  border-radius:4px;color:var(--ivory)
+}
+.switchboard b,.switchboard small{display:block}
+.switchboard b{font:21px/1.2 var(--head);letter-spacing:.04em;color:var(--ivory);text-transform:uppercase}
+.switchboard small{font-size:13px;margin-top:3px}
+.sheet button:hover:not(:disabled){border-color:var(--ivory);color:var(--ivory)}
+.angles button[aria-pressed="true"]:hover:not(:disabled){color:var(--ink)}
+.switchboard button:disabled{cursor:default;opacity:.57}
+.switchboard button[aria-keyshortcuts]:active:not(:disabled),.firing #burst{transform:translateY(3px);box-shadow:0 1px 0 #070e14;border-color:var(--brass)}
+.firing #burst kbd{color:var(--ink);background:var(--brass);border-color:var(--brass)}
+.readouts{color:var(--sky);border-block:1px solid #40545f;font-size:11.5px;min-height:36px;letter-spacing:.02em}
+.firing #gun-state,.empty #load-state{color:var(--brass)}
+.panel-options{font-size:13px}
+.panel-options label{display:flex;align-items:center;gap:7px}
+.panel-options input{accent-color:var(--brass);margin:0;width:16px;height:16px}
+.panel-options button{text-decoration:underline;text-underline-offset:3px}
+.assistive{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sheet figcaption{grid-column:1/-1;padding-top:12px}
+.dossier figcaption{color:var(--steel);font-size:14px;line-height:1.55}
+.evidence,.reading{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.reading{grid-template-columns:1.12fr 1fr;align-items:start}
+.reading figure{margin:14px 0 0}
+.reading img{display:block;width:100%;height:auto;margin-bottom:12px}
+.record{list-style:none;padding:0}
+.record li{border-left:2px solid #536b77;margin:0;padding:0 0 17px 19px;position:relative}
+.record li:last-child{padding-bottom:0}
+.record li::before{content:"";width:10px;height:10px;border-radius:50%;position:absolute;top:4px;left:-6px;background:var(--brass)}
+.record strong{display:block;font:14px/1.5 var(--mono);margin-bottom:5px}
+.sources{border-block:1px solid #425564;background:#162f3d77;padding:16px 22px 12px;margin-top:13px}
+.sources h3{margin-top:0}
+.dossier :is(li,p){max-width:96ch}
+.dossier li+li{margin-top:10px}
+.dossier .record li+li{margin-top:0}
+.dossier details{border-block:1px solid #425564;margin:22px 0;padding:14px 0}
+.dossier summary{font-weight:600;cursor:pointer;color:var(--sky)}
+@media(max-width:850px){
+  .sheet{grid-template-columns:1fr}
+  .switchboard{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:15px}
+  .switchboard .sheet-head{grid-column:1/-1}
+  .switchboard .panel-options{font-size:14px}
+  .evidence,.reading{grid-template-columns:1fr;gap:0}
+  .reading figure{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:18px}
+}
+@media(max-width:580px){
+  .arm-cover .tag,.arm-cover .sub,.dossier .kicker{font-size:11px;letter-spacing:1px}
+  .arm-index{gap:10px 18px}
+  .arm-cover h1{font-size:48px}
+  .plate{padding:46px 0 10px}
+  .plate .sheet-head{left:10px;right:10px;font-size:11px}
+  .guides text{font-size:27px}
+  .angles button{min-width:0;padding:5px 9px}
+  .switchboard{padding:13px;gap:12px}
+  .switchboard button[aria-keyshortcuts]{padding:10px 7px;gap:7px}
+  .switchboard kbd{font-size:16px;line-height:28px;width:25px;flex:none}
+  .switchboard b{font-size:17px;letter-spacing:.01em}
+  .switchboard small{font-size:12px;line-height:1.3}
+  .readouts,.switchboard .panel-options{grid-column:1/-1}
+  .reading figure{display:block}
+  .sources{padding:15px 12px}
+}
+@media(max-width:360px){
+  .plate .sheet-head{font-size:10px;letter-spacing:0;white-space:nowrap}
+  .angles button{font-size:11px;padding:6px 8px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .switchboard button[aria-keyshortcuts]:active:not(:disabled),.firing #burst{transform:none}
+}
+@media print{
+  .sheet{display:block;break-inside:avoid}
+  .switchboard,.angles,.arm-index{display:none}
+}

@@ -2,31 +2,31 @@
 
 [Galería en el GDD](gdd.html#formosa) · [Vista en Godot](estudio/formosa.png) · [Puente y chimenea](estudio/formosa-puente.png) · [Proa](estudio/formosa-proa.png) · [Hélice](estudio/formosa-helice.png) · [Daños simulados](estudio/formosa-dano.png) · [Escena de inspección](../tests/Formosa.tscn)
 
-La orden sigue siendo observar, informar y volver. En campaña, F o RB acciona el cañón. El círculo ámbar indica la dirección del morro a la distancia del contacto. Espacio o X mantiene la vista ampliada al esperar. La cámara ampliada sigue al buque, pero el avión conserva el control de puntería. El polígono conserva sus propios mandos.
+La [reconstrucción de Trueno](campana.md#dos-pasadas-y-regreso) usa la carga del 1 de mayo. B o LB permite soltar en la primera pasada y F o RB permite una ráfaga en la segunda. Con Espacio o X se distingue la cubierta. Los contactos se registran sin interrumpir el vuelo. El buque sigue a flote hasta el regreso, incluso si lo alcanza el jugador. El resultado histórico se presenta por separado.
 
-El primer impacto en el Formosa cierra el informe con el resultado de fuego amigo, incluso durante el regreso. Un disparo que pasa de largo permite continuar. La ráfaga puede seguir hasta 0,95 s antes del cambio de cámara. Si se destruye el buque o el avión toca el agua, la cámara cambia antes. Si solo hay averías, el parte aparece a partir de los cuatro segundos del primer impacto, una vez que ya no quedan proyectiles que puedan acercarse al barco. La toma exterior permite ver la avería o el hundimiento. El parte conserva el tiempo y la reserva del primer impacto.
+En **Polígono de vuelo → Observación**, el primer impacto en el Formosa cierra el informe con el resultado de fuego amigo, incluso durante el regreso. Un disparo que pasa de largo permite continuar. La ráfaga puede seguir hasta 0,95 s antes del cambio de cámara. Si se destruye el buque o el avión toca el agua, la cámara cambia antes. Si solo hay averías, el parte aparece a partir de los cuatro segundos del primer impacto, una vez que ya no quedan proyectiles que puedan acercarse al barco. La toma exterior permite ver la avería o el hundimiento. El parte conserva el tiempo y la reserva del primer impacto.
 
 ## Inspección con F6
 
 Abrí `tests/Formosa.tscn` y pulsá F6. B encuadra el puente, P la proa y H la hélice. La vista de la hélice oculta el mar durante la inspección. Repetí la tecla para volver a la vista general. Las flechas giran la cámara, la rueda cambia la distancia y el clic izquierdo simula un impacto en el punto señalado. Probá dos clics en una misma sección para ver el incendio. Con cinco impactos en total empieza el hundimiento. R repone el modelo. En esta escena podés probar el daño sin alterar la campaña.
 
-## Del disparo al parte
+## Del disparo al parte del tutorial
 
-1. [Trueno](../data/campaign/trueno.tres) asigna la escena a `MissionDef.vessel` y el recurso de combate a `MissionDef.cannon`. [CampaignController](../src/sim/control/campaign_controller.gd) lee la acción `campaign_cannon`. El polígono mantiene `fire_cannon`.
-2. [CampaignRun](../src/campaign/campaign_run.gd) crea un [Projectile](../src/combat/projectile.gd) con la orientación del A-4B. El proyectil comprueba el segmento recorrido en cada paso de física hasta el nivel medio del mar. El primer triángulo que cruza determina el punto de impacto.
+1. El [tutorial de observación](../data/campaign/observacion.tres) asigna la escena a `MissionDef.vessel` y la carga de [observación](../data/weapons/observacion.tres) a `MissionDef.loadout`. [CampaignController](../src/sim/control/campaign_controller.gd) lee la acción `campaign_cannon`. El polígono mantiene `fire_cannon`.
+2. [CampaignRun](../src/campaign/campaign_run.gd) recibe los disparos de [Armament](../src/weapons/armament.gd) y crea un [Projectile](../src/combat/projectile.gd) por cañón. El proyectil comprueba el segmento recorrido en cada paso de física hasta el contacto con la superficie de las olas. El primer triángulo que cruza determina el punto de impacto.
 3. La señal `struck` llama a `Sortie.hit_merchant()`. El [director de la salida](../src/mission/sortie.gd) fija el resultado `fuego_amigo` y emite `EventBus.mission_failed` una vez. La simulación del daño continúa durante la toma exterior.
-4. Al terminar la toma, `CampaignRun` agrega el indicador `sunk` al resultado. [CampaignMenu](../src/campaign/campaign_menu.gd) elige el [texto del parte](guiones.html#parte-trueno). Reintentar crea otro barco intacto.
+4. Al terminar la toma, `CampaignRun` agrega el indicador `sunk` al resultado. [CampaignMenu](../src/campaign/campaign_menu.gd) elige el [texto del parte](guiones.html#parte-observacion). Reintentar crea otro barco intacto.
 
 ### Ajustes de juego
 
 | Recurso | Parámetro | Valor y efecto |
 |---|---|---|
-| [Combate](../data/combat_tuning.tres) | `cannon_cd` y `cannon_damage` | 0,16 s entre disparos y 1 punto por impacto. Este recurso también se usa en el polígono. |
+| [Ajustes del A-4B](../data/weapons/a4b.tres) | `cannon_cd` y `cannon_damage` | Intervalo de juego de 0,08 s entre pares. Cada proyectil aporta 0,25 puntos. El polígono clásico conserva sus propios ajustes. |
 | [Formosa](../data/ships/formosa.tres) | `break_at` | 2 puntos en una misma zona provocan incendio y desprendimiento de equipo cercano. El primer impacto en cada zona genera humo. |
 | Formosa | `strength` | 5 puntos en total activan la destrucción y los incendios restantes. El daño puede concentrarse en una sola zona. |
 | Formosa | `sink_seconds` y `sink_depth_m` | La inmersión dura 7 s y desplaza el modelo 42 m hacia abajo. |
 
-Para cambiar la cadencia o el daño solo en campaña, duplicá el recurso de combate y asigná la copia a `cannon` en la misión. Para ajustar la resistencia del barco, editá el perfil del Formosa.
+Para cambiar la cadencia o el daño solo en campaña, duplicá el recurso de combate y asigná la copia a `tuning` en el [perfil de carga](campana.md#armamento-por-salida). Para ajustar la resistencia del barco, editá el perfil del Formosa.
 
 ## Referencias y límites
 
