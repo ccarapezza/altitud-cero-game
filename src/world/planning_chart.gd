@@ -50,7 +50,7 @@ func _draw() -> void:
 		draw_line(p,p-d.rotated(.61)*24,RED,5.)
 		draw_line(p,p-d.rotated(-.61)*24,RED,5.)
 	for note in [[118,352,_mission.station.to_upper()],[524,376,"REABASTECIMIENTO"],[786,464,"DESCENSO"],
-			[994,291,"ISLAS MALVINAS"],[1124,669,"OBSERVACIÓN"],[626,704,"REGRESO"]]:
+			[994,291,"ISLAS MALVINAS"],[1124,669,"CONTACTO" if _mission.strike else "OBSERVACIÓN"],[626,704,"REGRESO"]]:
 		draw_string(MONO,Vector2(note[0],note[1]),note[2],HORIZONTAL_ALIGNMENT_LEFT,-1,31,INK)
 	draw_arc(Vector2(1171,593),46.,-.4,6.,38,RED,4.)
 	draw_line(Vector2(1395,267),Vector2(1395,197),INK,4.)

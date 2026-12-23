@@ -1,25 +1,33 @@
-[gd_resource type="Resource" script_class="MissionDef" load_steps=17 format=3]
+[gd_resource type="Resource" script_class="MissionDef" load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://src/mission/mission_def.gd" id="1"]
-[ext_resource type="Resource" path="res://data/campaign/trueno_reparto.tres" id="cast"]
+[ext_resource type="Resource" path="res://data/campaign/trueno_1982_reparto.tres" id="cast"]
 [ext_resource type="Resource" path="res://data/campaign/a4b.tres" id="2"]
-[ext_resource type="Resource" path="res://data/combat_tuning.tres" id="canon"]
 [ext_resource type="PackedScene" path="res://scenes/ships/Formosa.tscn" id="3"]
-[ext_resource type="Resource" path="res://data/campaign/trueno_radio.tres" id="4"]
+[ext_resource type="Resource" path="res://data/campaign/trueno_1982_radio.tres" id="4"]
 
 [ext_resource type="Script" path="res://src/mission/aircrew_memory.gd" id="5"]
 [ext_resource type="Script" path="res://src/mission/flight_lesson.gd" id="6"]
 [ext_resource type="Resource" path="res://data/campaign/trueno_tramo.tres" id="7"]
-[ext_resource type="Resource" path="res://data/campaign/trueno_plan.tres" id="8"]
+[ext_resource type="Resource" path="res://data/campaign/trueno_1982_plan.tres" id="8"]
 
 [ext_resource type="Resource" path="res://data/campaign/rev_tc70.tres" id="rev"]
+
+[ext_resource type="Script" path="res://src/mission/strike_route.gd" id="route"]
+[ext_resource type="Resource" path="res://data/campaign/trueno_viraje.tres" id="turn"]
+[ext_resource type="Resource" path="res://data/campaign/trueno_parte.tres" id="reveal"]
+
+[sub_resource type="Resource" id="sortie"]
+script = ExtResource("route")
+reversal = ExtResource("turn")
+debrief = ExtResource("reveal")
 
 [sub_resource type="Resource" id="alas"]
 script = ExtResource("6")
 task = 0
 title = "Alabeo"
 start_m = 1280.0
-end_m = 3750.0
+end_m = 5400.0
 minimum = 10.0
 maximum = 40.0
 hold_s = 2.0
@@ -28,7 +36,7 @@ hold_s = 2.0
 script = ExtResource("6")
 task = 1
 title = "Motor"
-start_m = 3750.0
+start_m = 5400.0
 end_m = 8050.0
 minimum = 57.0
 maximum = 70.0
@@ -71,11 +79,14 @@ callsign = &"trueno"
 date = "01 MAY 1982"
 station = "Río Gallegos"
 unit = "Grupo 5 de Caza"
-brief = "Cargá en la manguera derecha del Hércules y bajá entre las nubes. Buscá el buque, informá y volvé con Dos. «Sin confirmar» también vale."
+brief = "Salís al frente de cuatro A-4B. Después de cargar con el Hércules, bajá entre las nubes. Operaciones asegura que no hay barcos propios en el sector. La orden es atacar todo buque que encuentren navegando y regresar juntos."
 airframe = ExtResource("2")
-loadout = &"observacion"
-configuration = "Observación    /    Fuego prohibido"
-cannon = ExtResource("canon")
+loadout = &"trueno"
+configuration = "3 BRP de 250 kg    /    2 cañones de 20 mm"
+strike = SubResource("sortie")
+inert_bombs = true
+contact_rule = 3
+vessel_offset_m = -40.0
 vessel = ExtResource("3")
 dialogue = ExtResource("4")
 roster = ExtResource("cast")
@@ -88,13 +99,11 @@ passage_at = 19000.0
 report_at = 29300.0
 contact_lead_m = 4400.0
 vessel_at = 34800.0
-home_leg = Vector2(7840, 2210)
-wait_seconds = 8.0
-timeout_s = 455.0
-observe_seconds = 1.8
+home_leg = Vector2(-7400, 0)
+timeout_s = 560.0
 fuel_multiplier = 0.44
 archive_title = "ELMA Formosa"
-historical_note = "La orden real era atacar. Trueno confundió al ELMA Formosa con un buque enemigo. Una bomba quedó en la bodega sin explotar. La tripulación sobrevivió."
+historical_note = "La escuadrilla atacó por error al mercante argentino ELMA Formosa. Una bomba quedó sin explotar en la bodega. El buque siguió a flote y no hubo bajas."
 record = "El KC-130 TC-70, indicativo LOCO, abasteció a Trueno. La orden real era atacar. La escuadrilla confundió al mercante argentino con un buque enemigo. Una bomba quedó sin explotar. El Formosa sobrevivió."
 testimony = "«Nos miramos claramente»."
 source = "Juan Cristóbal Gregorio, capitán del Formosa · Fundación Malvinas"

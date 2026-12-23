@@ -72,6 +72,10 @@ func _draw() -> void:
 		draw_circle(state.boresight_screen,10.,DARK,false,3.,true)
 		draw_circle(state.boresight_screen,10.,AMBER,false,1.3,true)
 		draw_circle(state.boresight_screen,1.8,AMBER)
+		if state.store_capacity > 0:
+			for i in 4:
+				var dir := Vector2.RIGHT.rotated(i*PI*.5)
+				draw_line(state.boresight_screen+dir*15.,state.boresight_screen+dir*24.,AMBER,2.,true)
 	var scale_factor := 1.14 if state.large_panel or state.in_cockpit else .985
 	var origin := Vector2(size.x*.5 - 576*scale_factor, size.y-264*scale_factor)
 	draw_set_transform(origin,0,Vector2.ONE*scale_factor)
@@ -127,17 +131,37 @@ func _guidance(feet: float) -> void:
 	if state.sortie_leg == Sortie.Leg.REFUEL:
 		_refuel(pull,push)
 		return
+	if state.store_capacity > 0:
+		_armament()
 	var title := "FORMACIÓN" if state.tanker_ahead else "INGRESO"
 	var hint := "Mantené el rumbo"
 	var leg := state.sortie_leg
 	match leg:
 		Sortie.Leg.DESCENT, Sortie.Leg.CALL, Sortie.Leg.CHOICE, Sortie.Leg.WAIT, Sortie.Leg.IDENTIFY:
 			title = "OBSERVACIÓN" if below else "DESCENSO"
+			if below and state.strike:
+				title = "APROXIMACIÓN"
 			hint = "Nivelá y observá el buque" if below else "%s   Bajá de %d pies" % [push,state.observe_ft]
 			if state.release_pitch or (below and state.vertical_mps < -3.0):
 				hint = "Soltá para nivelar" if state.assisted else pull+"   Levantá el morro"
 			elif not state.assisted and state.vertical_mps < -8.0:
 				hint = "Soltá y vigilá la altura"
+		Sortie.Leg.FIRST:
+			title = "PRIMERA PASADA"
+			hint = ("LB" if state.use_pad else "B")+"   Soltar o pasar de largo" if state.bombs else "Seguí al este con la sección"
+		Sortie.Leg.EAST:
+			title = "RUMBO AL ESTE"
+			hint = "Mantené el rumbo hasta la costa"
+		Sortie.Leg.SECOND:
+			title = "SEGUNDA PASADA"
+			hint = ("RB" if state.use_pad else "F")+"   Ráfaga o pasar de largo" if state.gun_rounds else "Seguí al oeste"
+		Sortie.Leg.PRACTICE:
+			title = "ARMAMENTO"
+			var drop := "LB" if state.use_pad else "B"
+			var burst := "RB" if state.use_pad else "F"
+			hint = drop+"   Soltar      "+burst+"   Ráfaga"
+			if state.bombs == 0:
+				hint = burst+"   Mantener para disparar" if state.gun_rounds else "Sin munición"
 		Sortie.Leg.RETURN:
 			title = "REGRESO"
 			hint = "%s   Subí a %d pies" % [pull,state.home_ft] if feet < state.home_ft else "Reunite con la sección"
@@ -167,7 +191,7 @@ func _guidance(feet: float) -> void:
 						hint = "%s   Bajá de %d pies" % [push,floori(lesson.maximum/.3048)]
 		if state.lesson_progress >= 1. and not state.release_pitch:
 			hint = "Bien. Mantené el rumbo"
-	if state.can_look and below and not state.release_pitch:
+	if state.can_look and below and not state.strike and not state.release_pitch:
 		title = "CONTACTO"
 		hint = "Buscá las grúas del buque" if state.observing else "Mantené %s para mirar" % ("X" if state.use_pad else "Espacio")
 	var power := "GAS  %d %%" % state.throttle_pct
@@ -176,6 +200,9 @@ func _guidance(feet: float) -> void:
 	if state.off_horizon() and not state.release_pitch:
 		course = "EN VERTICAL" if absf(state.pitch_deg) > 60.0 else "INVERTIDO"
 		hint = "Vigilá la altura"
+	elif state.strike and leg in [Sortie.Leg.FIRST, Sortie.Leg.SECOND] and (state.can_look or state.target_dist_m < 350.):
+		var view := "X" if state.use_pad else "ESPACIO"
+		course = "SEGUÍ DERECHO" if not state.can_look else view + ("   SOLTAR" if state.observing else "   MIRAR")
 	elif absf(turn)>4.0:
 		course = ("DERECHA  %d°  →" if turn>0 else "←  IZQUIERDA  %d°") % roundi(absf(turn))
 		if not state.release_pitch and (absf(turn)>26 or (leg == Sortie.Leg.RETURN and feet >= state.home_ft)):
@@ -187,7 +214,25 @@ func _guidance(feet: float) -> void:
 				hint = ("Toque de D y luego " if turn>0 else "Toque de A y luego ")+pull
 	elif leg == Sortie.Leg.RETURN and absf(state.bank_deg) > 18.0:
 		hint = "Soltá para nivelar" if state.assisted else "Nivelá las alas"
+	if leg == Sortie.Leg.PRACTICE:
+		var follow := "X" if state.use_pad else "ESPACIO"
+		var finish := "A" if state.use_pad else "ENTER"
+		var help := "Mantené %s para ver" % follow
+		if state.watching_load:
+			help = "Soltá %s para volver" % follow
+		elif state.bombs == 0:
+			help = ("Y" if state.use_pad else "C")+"   Cambiar vista"
+		draw_rect(Rect2(60,48,473,142),DARK)
+		draw_string(NUM,Vector2(86,84),"PRÁCTICA     /     %02d s" % ceili(state.practice_left),HORIZONTAL_ALIGNMENT_LEFT,-1,22,AMBER)
+		draw_string(FACE,Vector2(86,129),help,HORIZONTAL_ALIGNMENT_LEFT,-1,29,WHITE)
+		draw_string(NUM,Vector2(86,169),finish+"   Terminar y ver parte",HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color("#b8dcef"))
+		if state.watching_load:
+			title = "SOPORTE" if state.bombs else "SUELTA"
+			hint = ("LB" if state.use_pad else "B")+"   Soltar las bombas" if state.bombs else "Seguís al mando del avión"
+		course = "BLANCO DE PRUEBA"
 	if leg == Sortie.Leg.DONE:
+		if state.strike:
+			return
 		title = "FUEGO AMIGO"
 		hint = "Misión fallida"
 		course = "CESE DE FUEGO"
@@ -225,6 +270,36 @@ func _guidance(feet: float) -> void:
 	if warning != "":
 		draw_rect(Rect2(left,196,493,60),Color("#812e20"))
 		draw_string(FACE,Vector2(left,236),warning,HORIZONTAL_ALIGNMENT_CENTER,493,29,WHITE)
+
+## Indicador de práctica inspirado en el tablero. Contador de rodillos,
+## lámparas de carga y dos tornillos, con las mismas tintas de las esferas.
+func _armament() -> void:
+	var p := Vector2(size.x-306.,size.y-171.)
+	draw_rect(Rect2(p-Vector2(4,4),Vector2(274,151)),Color("#090f13"))
+	draw_rect(Rect2(p,Vector2(266,143)),Color("#272e31"))
+	draw_rect(Rect2(p,Vector2(266,143)),Color("#596267"),false,2.)
+	for x in [15.,251.]:
+		for y in [14.,129.]:
+			var bolt := p+Vector2(x,y)
+			draw_circle(bolt,5.,Color("#838885"))
+			draw_line(bolt-Vector2(3,2),bolt+Vector2(3,2),INK,2.)
+	draw_string(NUM,p+Vector2(31,46),state.store_label,HORIZONTAL_ALIGNMENT_LEFT,84,22,WHITE)
+	var count := mini(5,state.store_capacity)
+	for i in count:
+		var lamp := p+Vector2(125.+101.*(i+.5)/count,38.)
+		draw_circle(lamp,13.,Color("#636867"))
+		draw_circle(lamp,11.,INK)
+		draw_circle(lamp,8.,AMBER if i < state.bombs else Color("#503c29"))
+		if i < state.bombs:
+			draw_circle(lamp-Vector2(2,2),3.,WHITE)
+	draw_line(p+Vector2(20,70),p+Vector2(246,70),Color("#5e686c"),1.5)
+	draw_string(NUM,p+Vector2(31,113),"CAÑÓN",HORIZONTAL_ALIGNMENT_LEFT,-1,22,WHITE)
+	var digits := "%03d" % clampi(state.gun_rounds,0,999)
+	for i in 3:
+		var origin := p+Vector2(122+36*i,82)
+		draw_rect(Rect2(origin,Vector2(33,43)),Color("#0b1013"))
+		draw_string(NUM,origin+Vector2(0,32),digits[i],HORIZONTAL_ALIGNMENT_CENTER,33,30,WHITE if state.gun_rounds else AMBER)
+		draw_line(origin+Vector2(0,22),origin+Vector2(33,22),Color("#32332f88"),2.)
 
 func _refuel(pull: String, push: String) -> void:
 	var e := state.refuel_error

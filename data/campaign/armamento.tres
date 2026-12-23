@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/mission/mission_def.gd" id="1"]
+[ext_resource type="Resource" path="res://data/campaign/a4b.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ships/Formosa.tscn" id="3"]
+[ext_resource type="Resource" path="res://data/campaign/trueno_reparto.tres" id="cast"]
+
+[resource]
+script = ExtResource("1")
+id = &"armamento"
+title = "Práctica de armamento"
+station = "Polígono de vuelo"
+unit = "Grupo 5 de Caza"
+airframe = ExtResource("2")
+loadout = &"trueno"
+configuration = "Tres BRP inertes y dos cañones"
+vessel = ExtResource("3")
+roster = ExtResource("cast")
+weapons_practice = true
+contact_rule = 1
+inert_bombs = true
+start_height = 95.0
+vessel_at = 3100.0
+vessel_offset_m = 0.0
+timeout_s = 75.0

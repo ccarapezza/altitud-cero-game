@@ -34,6 +34,11 @@ var overdrive := false      ## overdrive enganchado (+empuje, +daño)
 var emcon := false
 var hp := 0
 var max_hp := 0
+var store_capacity := 0
+var store_label := ""
+var gun_rounds := 0
+var watching_load := false
+var practice_left := 0.
 var bombs := 0              ## bombas restantes en los pilones
 var exocets := 0
 
@@ -92,6 +97,7 @@ var cam_name := "—"
 
 # Campaña. Las lecturas siguen en unidades de simulación hasta llegar al instrumento.
 var sortie_leg := 0
+var strike := false
 var lesson: FlightLesson
 var lesson_progress := 0.
 var banked := false

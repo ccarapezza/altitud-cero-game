@@ -22,6 +22,8 @@ func _ticks(n: int) -> void:
 		await get_tree().physics_frame
 
 func _test() -> void:
+	game.choose(&"practice")
+	game.choose(&"observation")
 	game.choose(&"launch")
 	await _ticks(3)
 	var ship := game.run.merchant as DamageableShip

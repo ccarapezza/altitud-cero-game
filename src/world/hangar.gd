@@ -33,6 +33,8 @@ func prepare(mission: MissionDef, camera: Camera3D) -> void:
 		plane.reduce_motion = true
 		plane.position = Vector3(0,2.,0) if i==0 else Vector3(-4,2.,-9)
 		add_child(plane)
+		if mission.weapons():
+			mission.weapons().install(plane,remaining_stores[i] if i < remaining_stores.size() else -1)
 		if mission.roster:
 			plane.assign(mission.roster.aircraft(i),true)
 		elif i==1:

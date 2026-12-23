@@ -1,7 +1,8 @@
 extends Node
 ## F6 sobre tests/Personal.tscn. Reproduce el plan en bucle sin iniciar una partida.
 ## Se conservan cámara, audio y decorado para poder comparar en un mismo fotograma.
-const MISSION := preload("res://data/campaign/trueno.tres")
+# El banco de 17 voces de relevo corresponde al guion del tutorial.
+const MISSION := preload("res://data/campaign/observacion.tres")
 const Actor := preload("res://src/world/hangar_actor.gd")
 const MODELS := {
 	&"uno": preload("res://tests/personal/uno.glb"),

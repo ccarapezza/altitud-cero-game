@@ -48,7 +48,6 @@ section "2. Reglas de capas"
 # Deuda conocida: violaciones que vienen del prototipo, con la fase del plan que las salda. No hacen fallar el
 # chequeo, pero se listan siempre. Formato: "archivo|regex|nota". Cuando una se salda, BORRÁ su línea.
 DEBT=(
-	"src/combat/combat_system.gd|Input\\.|las armas leen el teclado → pasan a PilotIntent / Armament (fase D)"
 	"src/mission/mission_director.gd|FlightCamera|el director mueve la cámara → que la cámara escuche act_changed (fase E)"
 )
 
@@ -66,7 +65,7 @@ rule() {  # rule "<descripción>" "<regex prohibida>" <archivos...>
 	done
 	if [ -n "$hits" ]; then bad "$desc"; echo "$hits" | sed 's/^/          /'; else good "$desc"; fi
 }
-sim_files=$(find src/player src/sim src/combat src/mission -name '*.gd')
+sim_files=$(find src/player src/sim src/combat src/mission src/weapons -name '*.gd')
 widget_files=$(find src/ui -name '*.gd' ! -name 'hud.gd')
 game_files=$(find src -name '*.gd' ! -path 'src/debug/*')
 
@@ -120,6 +119,13 @@ if [ "$campaign_status" -ne 0 ] || ! grep -q 'CampaignSmoke: 0 fallo(s)' <<< "$c
 	bad "falló la salida de campaña"
 fi
 
+trueno_log="$(godot --fixed-fps 30 --quit-after "$audio_limit" res://tests/TruenoSmoke.tscn)"
+trueno_status=$?
+echo "$trueno_log" | sed 's/^/   /'
+if [ "$trueno_status" -ne 0 ] || ! grep -q 'TruenoSmoke: 0 fallo(s)' <<< "$trueno_log" || grep -q 'ERROR:' <<< "$trueno_log"; then
+	bad "fallaron la formación, las dos pasadas o la revelación de Trueno"
+fi
+
 refuel_log="$(godot --fixed-fps 30 --quit-after "$audio_limit" res://tests/RefuelSmoke.tscn)"
 refuel_status=$?
 echo "$refuel_log" | sed 's/^/   /'
@@ -132,6 +138,13 @@ formosa_status=$?
 echo "$formosa_log" | sed 's/^/   /'
 if [ "$formosa_status" -ne 0 ] || ! grep -q 'FormosaSmoke: 0 fallo(s)' <<< "$formosa_log" || grep -q 'ERROR:' <<< "$formosa_log"; then
 	bad "fallaron los daños del Formosa o el parte de fuego amigo"
+fi
+
+armament_log="$(godot --fixed-fps 60 --quit-after "$audio_limit" res://tests/ArmamentSmoke.tscn)"
+armament_status=$?
+echo "$armament_log" | sed 's/^/   /'
+if [ "$armament_status" -ne 0 ] || ! grep -q "ArmamentSmoke: 0 fallo(s)" <<< "$armament_log" || grep -q "ERROR:" <<< "$armament_log"; then
+	bad "fallaron las cargas, los mandos o el parte del ejercicio de armamento"
 fi
 
 section "9. Respuesta de vuelo del A-4B"

@@ -210,9 +210,10 @@ func _sample() -> void:
 
 	# Cabina: proyecto acá los símbolos del HUD de combate (vector velocidad + boresight) para que
 	# `cockpit_glass` sea 2D puro y no conozca la cámara.
-	s.in_cockpit = camera.is_cockpit() if camera else false
+	s.in_cockpit = camera.is_cockpit() and not camera.following if camera else false
 	if sortie:
 		s.sortie_leg = sortie.leg
+		s.strike = sortie.definition.strike != null
 		s.tanker_ahead = sortie.definition.refuel != null and sortie.leg==Sortie.Leg.INBOUND
 		if sortie.leg == Sortie.Leg.REFUEL:
 			var f := sortie.refueling
@@ -228,11 +229,18 @@ func _sample() -> void:
 		s.sight = sortie.sight
 		s.observing = camera.observation_target != null
 		s.boresight_on_screen = false
-		if sortie.definition.cannon and sortie.leg != Sortie.Leg.REFUEL:
+		var kit := aircraft.armament.profile
+		s.gun_rounds = aircraft.armament.rounds
+		s.store_capacity = kit.stations_m.size() if kit else 0
+		s.store_label = kit.store_label if kit else ""
+		s.watching_load = camera.following
+		s.practice_left = maxf(0.,sortie.definition.timeout_s-sortie.elapsed)
+		var cannon := sortie.leg == Sortie.Leg.SECOND if s.strike else sortie.leg != Sortie.Leg.REFUEL
+		if kit and s.gun_rounds != 0 and cannon and not camera.following:
 			var pose := aircraft.view_transform()
 			var distance := pose.origin.distance_to(sortie.contact_position())
 			var aim := pose.origin + pose.basis.x.normalized() * maxf(10.,distance)
-			s.boresight_on_screen = distance <= sortie.definition.cannon.cannon_speed * sortie.definition.cannon.proj_life and not camera.is_position_behind(aim)
+			s.boresight_on_screen = distance <= kit.tuning.cannon_speed * kit.tuning.proj_life and not camera.is_position_behind(aim)
 			if s.boresight_on_screen:
 				s.boresight_screen = camera.unproject_position(aim)
 		s.can_look = sortie.can_look()

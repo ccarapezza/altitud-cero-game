@@ -1,8 +1,12 @@
-[gd_resource type="Resource" script_class="Airframe" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="Airframe" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://src/campaign/airframe.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/A4B.tscn" id="2"]
 [ext_resource type="Resource" path="res://data/campaign/a4b_flight.tres" id="3"]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_loadout.gd" id="kit"]
+[ext_resource type="Resource" path="res://data/weapons/observacion.tres" id="observation"]
+[ext_resource type="Resource" path="res://data/weapons/trueno.tres" id="trueno"]
 
 [resource]
 script = ExtResource("1")
@@ -10,5 +14,5 @@ id = &"a4b"
 designation = "A-4B Skyhawk"
 exterior = ExtResource("2")
 flight = ExtResource("3")
-loadouts = Array[StringName]([&"observacion"])
+loadouts = Array[ExtResource("kit")]([ExtResource("observation"), ExtResource("trueno")])
 probe_m = Vector3(6.96, 0.006, 0.714)

@@ -38,6 +38,7 @@ func pad(code: JoyButton) -> void:
 func _ready() -> void:
 	process_physics_priority = 500
 	game = preload("res://scenes/Campaign.tscn").instantiate()
+	game.missions[0] = preload("res://data/campaign/observacion.tres")
 	add_child(game)
 	game.settings.assist = true
 	game.settings.invert = false

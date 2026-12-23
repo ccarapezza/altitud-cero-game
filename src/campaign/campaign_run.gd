@@ -13,16 +13,19 @@ var radio := FlightRadio.new()
 var hud := Hud.new()
 var sound := FlightAudio.new()
 var wingman := Wingman.new()
+var formation: Array[Wingman] = [wingman]
 var merchant: Node3D
 var tanker: RefuelStage
 var _meter: float
 var _weather := 0.
 var _ship: DamageableShip
-var _cooldown := 0.
 var _failure: Dictionary
 var _aftermath := 0.
 var _cut := false
 var _gun := AudioStreamPlayer.new()
+var _release := AudioStreamPlayer.new()
+var _follow: Projectile
+var _order := PilotIntent.new()
 
 func _ready() -> void:
 	var frame := definition.airframe
@@ -41,6 +44,10 @@ func _ready() -> void:
 	player.add_child(controls)
 	player.add_to_group(&"player")
 	add_child(player)
+	player.equip(definition.weapons())
+	player.armament.launched.connect(_launch.bind(player,director.weapons))
+	player.armament.fired.connect(director.weapons.fired)
+	player.armament.fired.connect(_feedback)
 	var altitude := definition.refuel.height_m if definition.refuel else definition.start_height
 	var fuel := definition.refuel.initial_fuel if definition.refuel else frame.flight.fuel_start
 	player.reset_state(Vector3.UP*altitude*_meter,Basis.IDENTITY,frame.flight.speed_start,frame.flight.throttle_cruise,fuel)
@@ -59,13 +66,29 @@ func _ready() -> void:
 	_ship = merchant as DamageableShip
 	if _ship:
 		_ship.struck.connect(_on_strike)
-		_gun.stream = preload("res://assets/audio/canon.wav")
-		_gun.volume_db = -8.
-		add_child(_gun)
+	_gun.stream = preload("res://assets/audio/canon.wav")
+	_gun.volume_db = -11.
+	_gun.max_polyphony = 2
+	add_child(_gun)
+	_release.stream = preload("res://assets/audio/suelta.wav")
+	_release.volume_db = -5.
+	add_child(_release)
 	environment.water.material.set_shader_parameter(&"ship_position",Vector2(merchant.position.x,merchant.position.z))
-	wingman.leader = player
-	wingman.sortie = director
-	add_child(wingman)
+	if definition.strike:
+		while formation.size() < definition.strike.section_count-1:
+			formation.append(Wingman.new())
+	for i in formation.size():
+		var partner := formation[i]
+		partner.number = i+2
+		partner.leader = player
+		partner.sortie = director
+		add_child(partner)
+		if definition.roster and partner.jet_exterior:
+			partner.jet_exterior.assign(definition.roster.aircraft(i+1))
+		if i < 2:
+			var record := director.wing_weapons if i == 0 else director.third_weapons
+			partner.armament.launched.connect(_launch.bind(partner,record))
+			partner.armament.fired.connect(record.fired)
 	controls.sortie = director
 	director.player = player
 	director.departed.connect(_depart)
@@ -81,14 +104,19 @@ func _ready() -> void:
 	if definition.roster:
 		if player.jet_exterior:
 			player.jet_exterior.assign(definition.roster.aircraft(0))
-		if wingman.jet_exterior:
-			wingman.jet_exterior.assign(definition.roster.aircraft(1))
 	hud.add_child(radio)
 	radio.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(sound)
 	_process(0)
 
 func _meet(flight: RefuelFlight) -> void:
+	player.armament.safe()
+	for partner in formation:
+		partner.armament.safe()
+	for item in get_children():
+		if item is Projectile:
+			item.set_physics_process(false)
+			item.queue_free()
 	radio.clear()
 	tanker = flight.profile.tanker.instantiate() as RefuelStage
 	tanker.flight = flight
@@ -109,8 +137,26 @@ func _depart(offset: Vector2) -> void:
 	environment.coast.show()
 	environment.coast.reset_physics_interpolation()
 
+## La elipsis cambia el rumbo y la posición. Se conservan los mismos aviones,
+## el combustible de la cita, el buque y las cargas que siguen en los soportes.
+func turn_back() -> void:
+	var route := definition.strike
+	var pos := director.contact_position() + Vector3(route.second_run_m,route.regroup_height_m,0.)*_meter
+	player.reset_state(pos,Basis(Vector3.UP,PI),player.speed,player.throttle,player.fuel)
+	player.reset_physics_interpolation()
+	for partner in formation:
+		if partner.state != Wingman.State.WITHDRAW:
+			partner.deploy()
+	environment.spray.clear(pos)
+	director.begin_second()
+
 func pause_audio(paused: bool) -> void:
 	sound.pause_streams(paused)
+	player.armament.safe()
+	for partner in formation:
+		partner.armament.safe()
+	_gun.stop()
+	_release.stream_paused = paused
 	if is_instance_valid(tanker):
 		tanker.pause_audio(paused)
 
@@ -123,8 +169,9 @@ func apply_settings(settings: Dictionary) -> void:
 	camera.reduce_motion = settings.reduced
 	if player.jet_exterior:
 		player.jet_exterior.reduce_motion = settings.reduced
-	if wingman.jet_exterior:
-		wingman.jet_exterior.reduce_motion = settings.reduced
+	for partner in formation:
+		if partner.jet_exterior:
+			partner.jet_exterior.reduce_motion = settings.reduced
 
 func _process(delta: float) -> void:
 	if _cut:
@@ -137,11 +184,13 @@ func _process(delta: float) -> void:
 	if director.leg == Sortie.Leg.RETURN and wingman.state == Wingman.State.FORMATION and wingman.position.distance_to(player.position) < 70.*_meter:
 		director.on_station()
 	var pose := player.view_transform()
+	if definition.weapons_practice:
+		camera.watch_store(controls.observing,_follow if is_instance_valid(_follow) else null,delta)
 	camera.observation_target = merchant if controls.observing and director.can_look() else null
 	# El chubasco oscurece la cubierta al llegar. La espera da tiempo a que pase.
 	var front_m := pose.origin.x / _meter - director.route_offset.x - definition.report_at
-	var weather := smoothstep(-2700.,-200.,front_m)
-	if director.leg in [Sortie.Leg.REFUEL, Sortie.Leg.IDENTIFY, Sortie.Leg.RETURN, Sortie.Leg.WAIT]:
+	var weather := 0. if definition.weapons_practice else smoothstep(-2700.,-200.,front_m)
+	if director.leg in [Sortie.Leg.REFUEL, Sortie.Leg.IDENTIFY, Sortie.Leg.RETURN, Sortie.Leg.WAIT, Sortie.Leg.EAST, Sortie.Leg.SECOND]:
 		weather = 0.
 	_weather = move_toward(_weather,weather,delta*.25)
 	environment.squall(_weather)
@@ -157,7 +206,11 @@ func _float_merchant() -> void:
 	merchant.rotation.x = (water.height_m(hull + Vector2(9.,0.),3) - water.height_m(hull - Vector2(9.,0.),3)) * .025
 
 func _physics_process(delta: float) -> void:
-	if not _ship or not definition.cannon or director.leg == Sortie.Leg.REFUEL:
+	if definition.strike:
+		merchant.position.z = director.contact_position().z
+		environment.water.material.set_shader_parameter(&"ship_position",Vector2(merchant.position.x,merchant.position.z))
+	if director.leg == Sortie.Leg.REFUEL:
+		player.armament.step(delta,player.intent,player.transform,player.velocity,false)
 		return
 	# El parte se cierra al primer impacto. La ráfaga puede continuar hasta el corte.
 	if not _failure.is_empty():
@@ -166,29 +219,71 @@ func _physics_process(delta: float) -> void:
 			_show_damage()
 		if _ship.flooding >= 1. or (not _ship.destroyed and _aftermath > 4. and not _rounds_inbound()):
 			_failure.sunk = _ship.destroyed
+			_failure.weapons = director.weapons.snapshot()
+			_failure.wing_weapons = director.wing_weapons.snapshot()
 			process_mode = Node.PROCESS_MODE_DISABLED
 			finished.emit(_failure)
 			return
 	if _cut or player.water_impact:
 		return
-	_cooldown -= delta
-	if controls.firing and _cooldown <= 0. and not player.is_gloc():
-		var tuning := definition.cannon
-		_cooldown = tuning.cannon_cd
-		var shot := Projectile.new()
-		var direction := player.forward()
-		shot.vessel = _ship
-		shot.setup("cannon",player.position+direction*4.,direction*tuning.cannon_speed,
-			null,tuning.cannon_damage,null,tuning)
-		add_child(shot)
-		shot.reset_physics_interpolation()
+	var order := player.intent
+	var enabled := not player.is_gloc()
+	if definition.strike:
+		# Mientras la pasada esté cerrada, muestrear ambos botones para
+		# impedir que mantener uno pulsado provoque una suelta al entrar.
+		if director.leg in [Sortie.Leg.FIRST, Sortie.Leg.SECOND]:
+			_order.release_bombs = director.leg == Sortie.Leg.FIRST and order.release_bombs
+			_order.fire = director.leg == Sortie.Leg.SECOND and order.fire
+			order = _order
+		else:
+			enabled = false
+	player.armament.step(delta,order,player.transform,player.velocity,enabled)
+
+func _feedback(kind: StringName, _count: int) -> void:
+	if kind == &"bomb":
+		_release.play()
+		if player.jet:
+			player.jet.alpha_rate += .041
+	else:
 		_gun.play()
-		EventBus.weapon_fired.emit(&"cannon")
+	camera.weapon_pulse(kind)
+	EventBus.weapon_fired.emit(kind)
+
+func _launch(kind: StringName, pos: Vector3, velocity: Vector3, target: Node3D, damage: float,
+		carrier: Node3D, record: WeaponRecord) -> void:
+	var kit := definition.weapons()
+	var shot := Projectile.new()
+	shot.vessel = _ship
+	shot.water = environment.water
+	shot.setup(kind,pos,velocity,target,damage,null,kit.tuning)
+	if kind == &"bomb":
+		var lateral := (pos-carrier.position).dot(carrier.basis.z)/_meter
+		shot.campaign_store(kit,1./_meter,clampf(lateral*12.,-4.2,4.2))
+		if record == director.weapons and (not is_instance_valid(_follow) or absf(lateral)<.05):
+			_follow = shot
+	shot.contacted.connect(_contact.bind(record))
+	add_child(shot)
+	shot.reset_physics_interpolation()
+
+func _contact(kind: StringName, ship: DamageableShip, point: Vector3, amount: float, record: WeaponRecord) -> void:
+	var bomb := kind == &"bomb"
+	var exploded := bomb and not definition.inert_bombs
+	record.contact(kind,ship != null,exploded)
+	var where := ship.model.to_global(point) if ship else point
+	if ship:
+		if definition.contact_rule in [MissionDef.ContactRule.FORBIDDEN,MissionDef.ContactRule.LIVE] and (not bomb or exploded):
+			ship.apply_hit(point,amount)
+		else:
+			director.hit_merchant()
+	WeaponImpact.show_at(self,where,_meter,ship != null,bomb,exploded)
+	EventBus.impact.emit(where,exploded)
 
 func _rounds_inbound() -> bool:
 	var radius := _ship.profile.length_m*.6*_meter
 	for shot in get_children():
 		if shot is Projectile:
+			if shot.kind == "bomb":
+				return true
 			var end: Vector3 = shot.position + shot.vel * shot.remaining_seconds()
 			var closest := Geometry3D.get_closest_point_to_segment(merchant.position,shot.position,end)
 			if closest.distance_to(merchant.position) <= radius:
@@ -200,6 +295,7 @@ func _on_strike(_zone: int, _point: Vector3) -> void:
 
 func _show_damage() -> void:
 	_cut = true
+	_release.stop()
 	sound.stop()
 	for actor: Node in [player,wingman,camera]:
 		actor.process_mode = Node.PROCESS_MODE_DISABLED
@@ -227,11 +323,14 @@ func _end(result: Dictionary) -> void:
 		radio.clear()
 		return
 	process_mode = Node.PROCESS_MODE_DISABLED
+	_gun.stop()
+	_release.stop()
 	sound.stop()
 	radio.voice.stop()
 	if player.water_impact:
 		hud.hide()
-		wingman.hide()
+		for partner in formation:
+			partner.hide()
 		environment.begin_impact(player, camera)
 		await environment.impact_finished
 	finished.emit(result)

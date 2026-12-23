@@ -1,10 +1,10 @@
 class_name Wingman
 extends Node3D
-## Numeral de una salida de observación. Navega con sus propios límites de
+## Numeral de campaña. Navega con sus propios límites de
 ## velocidad, viraje y trepada. Los cálculos de separación se hacen en metros.
 ## El nodo interpola la pose entre ticks. La malla hija aporta la escala.
 
-enum State { FORMATION, BREAK_AWAY, COVER, REJOIN, AVOID, TANKER }
+enum State { FORMATION, BREAK_AWAY, COVER, REJOIN, AVOID, TANKER, WITHDRAW }
 
 const SLOT := Vector3(47.0, -1.6, -20.0)
 const WATCH := Vector3(69.0, 9.0, -33.0)
@@ -13,11 +13,15 @@ const MIN_GAP := 19.0
 
 var leader: Aircraft
 var sortie: Sortie
+var number := 2
 var state := State.FORMATION
 var speed_mps := 180.0
 var climb_mps := 0.0
 var heading := 0.0
 var bank := 0.0
+var armament := Armament.new()
+## La orden de combate del numeral es independiente de la del guía.
+var weapon_intent := PilotIntent.new()
 var jet_exterior: JetExterior
 var _scale_m := 4.0
 var _state_time := 0.0
@@ -44,10 +48,18 @@ func _ready() -> void:
 	add_child(shell)
 	if jet_exterior:
 		jet_exterior.set_numeral()
+	if sortie and sortie.definition and sortie.definition.weapons():
+		armament.equip(sortie.definition.weapons(),shell,_scale_m)
 	deploy()
 
+func _station() -> Vector3:
+	if number == 4:
+		return Vector3(92.,7.,62.)
+	if number == 3:
+		return Vector3(65.,4.,29.) if not _cover else Vector3(90.,13.,41.)
+	return WATCH if _cover else SLOT
+
 func deploy() -> void:
-	# Sólo se usa al iniciar una salida o preparar una captura de prueba.
 	var v := leader.velocity
 	_course = atan2(v.z, v.x)
 	heading = _course
@@ -62,7 +74,8 @@ func deploy() -> void:
 	state = State.FORMATION
 	if jet_exterior:
 		jet_exterior.power = .5
-	position = leader.position + _axes(_course) * Vector3(53.0, -3.0, -24.0) / _scale_m
+	var offset := Vector3(53.,-3.,-24.) if number == 2 else _station()
+	position = leader.position + _axes(_course) * offset / _scale_m
 	position.y = maxf(position.y, MIN_HEIGHT / _scale_m)
 	_orient()
 	reset_physics_interpolation()
@@ -130,11 +143,53 @@ func _port_hose(flight: RefuelFlight, dt: float) -> void:
 	if jet_exterior:
 		jet_exterior.power = .34+.02*sin(t)
 
+func _withdraw(dt: float) -> void:
+	if state != State.WITHDRAW:
+		_exit_height = position.y*_scale_m+110.
+	_change(State.WITHDRAW,position-leader.position)
+	_state_time += dt
+	_steer(PI,176.,_exit_height,0.,dt)
+	if _state_time > 16. or sortie.leg == Sortie.Leg.REFUEL:
+		hide()
+		set_physics_process(false)
+
+func _hold_clear(flight: RefuelFlight) -> void:
+	# Tres espera por fuera de la manguera de estribor. Sólo se recrea el
+	# turno de carga de la primera pareja.
+	if state != State.TANKER:
+		_change(State.TANKER,position-leader.position)
+		_join_offset = position*_scale_m-flight.tanker_m()
+		_join_basis = basis
+	var u := smoothstep(0.,flight.profile.join_s,flight.elapsed)
+	var station := Vector3(-66.,-6.+sin(flight.elapsed*.67),75.)
+	position = (flight.tanker_m()+_join_offset.lerp(station,u))/_scale_m
+	basis = _join_basis.slerp(Basis.IDENTITY,u)
+	speed_mps = flight.profile.speed_mps
+	climb_mps = 0.
+	heading = 0.
+	_turn_rate = 0.
+	bank = 0.
+
 func _physics_process(dt: float) -> void:
+	if number == 4 and sortie.fourth_returned:
+		_withdraw(dt)
+		return
+	if armament.profile:
+		var enabled := sortie.leg not in [Sortie.Leg.REFUEL,Sortie.Leg.DONE]
+		if sortie.definition.strike:
+			# Una única pasada, con separación entre aviones y sin copiar
+			# la entrada del jugador ni corregir la trayectoria de las bombas.
+			var ahead := (sortie.contact_position()-position)*_scale_m
+			weapon_intent.release_bombs = number < 4 and sortie.leg in [Sortie.Leg.FIRST,Sortie.Leg.EAST] \
+				and ahead.x > 0. and ahead.x < 310. and absf(ahead.z) < 350. and cos(heading) > .8
+		armament.step(dt,weapon_intent,transform,_velocity()/_scale_m,enabled)
 	if sortie.leg == Sortie.Leg.DONE:
 		return
 	if sortie.leg == Sortie.Leg.REFUEL:
-		_port_hose(sortie.refueling,dt)
+		if number == 2:
+			_port_hose(sortie.refueling,dt)
+		else:
+			_hold_clear(sortie.refueling)
 		return
 	if state == State.TANKER:
 		connected = false
@@ -155,7 +210,10 @@ func _physics_process(dt: float) -> void:
 	var danger := (rel + dv * when).length() < MIN_GAP
 	_cover = leader.altitude_m() < (85.0 if _cover else 65.0) or sortie.leg in [
 		Sortie.Leg.CALL, Sortie.Leg.CHOICE, Sortie.Leg.WAIT, Sortie.Leg.IDENTIFY]
-	var station := _axes(_course) * (WATCH if _cover else SLOT)
+	var slot := _station()
+	if sortie.leg in [Sortie.Leg.FIRST, Sortie.Leg.EAST]:
+		slot.x = -116. if number == 2 else -263.
+	var station := _axes(_course) * slot
 	var error := station - rel
 
 	if danger:

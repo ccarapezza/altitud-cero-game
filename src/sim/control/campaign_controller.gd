@@ -4,7 +4,6 @@ extends PlayerController
 ## observación no usa las acciones de combate del polígono.
 
 var sortie: Sortie
-var firing := false
 var observing := false
 
 func write_intent(intent: PilotIntent, delta: float) -> void:
@@ -18,5 +17,10 @@ func write_intent(intent: PilotIntent, delta: float) -> void:
 			var sink := -p.velocity.y*tuning.meters_per_unit
 			var correction := clampf((103.-sink)*.0105,-.27,1.)
 			intent.pitch *= correction
-	firing = Input.is_action_pressed(&"campaign_cannon")
 	observing = Input.is_action_pressed(&"observe_contact")
+
+func _weapons(intent: PilotIntent) -> void:
+	intent.fire = Input.is_action_pressed(&"campaign_cannon")
+	intent.release_bombs = Input.is_action_pressed(&"campaign_bomb") or Input.is_action_just_pressed(&"campaign_bomb")
+	intent.cycle_target = false
+	intent.launch_missile = false

@@ -8,6 +8,7 @@ var folder: String
 func _ready() -> void:
 	folder = OS.get_cmdline_user_args()[0]
 	game = preload("res://scenes/Campaign.tscn").instantiate()
+	game.missions[0] = preload("res://data/campaign/observacion.tres")
 	add_child(game)
 	_capture.call_deferred()
 
@@ -21,6 +22,10 @@ func _shot(id: String) -> void:
 	print(path,"  draws ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 
 func _capture() -> void:
+	if OS.get_cmdline_user_args().has("--armamento"):
+		await _weapons()
+		await _finish()
+		return
 	if OS.get_cmdline_user_args().has("--airframe"):
 		await _airframe()
 		await _finish()
@@ -120,3 +125,64 @@ func _finish() -> void:
 	while Time.get_ticks_msec() < drain:
 		await get_tree().process_frame
 	get_tree().quit()
+
+## Captura a 30 fps. Todos los desplazamientos y disparos pasan por el vuelo real.
+func _weapons() -> void:
+	game.choose(&"practice")
+	game.menu.buttons[2].grab_focus()
+	await _shot("practica")
+	await _wait_frames(37)
+	game.menu.activate()
+	var r := game.run
+	await _wait_frames(30)
+	await _shot("inicio")
+	Input.action_press(&"campaign_cannon")
+	await _wait_frames(11)
+	await _shot("rafaga")
+	await _wait_frames(14)
+	Input.action_release(&"campaign_cannon")
+	await _wait_frames(18)
+	r.camera.set_mode(FlightCamera.Mode.COCKPIT)
+	await _wait_frames(29)
+	Input.action_press(&"campaign_cannon")
+	await _wait_frames(13)
+	await _shot("cabina")
+	await _wait_frames(8)
+	Input.action_release(&"campaign_cannon")
+	await _wait_frames(26)
+	r.camera.set_mode(FlightCamera.Mode.CHASE)
+	await _wait_frames(34)
+	Input.action_press(&"observe_contact")
+	await _wait_frames(21)
+	await _shot("soporte")
+	await _wait_frames(29)
+	Input.action_press(&"campaign_bomb")
+	await _wait_frames(4)
+	await _shot("suelta")
+	Input.action_release(&"campaign_bomb")
+	await _wait_frames(21)
+	await _shot("frenado")
+	await _wait_frames(54)
+	await _shot("caida")
+	for i in 100:
+		if r.director.weapons.splashes:
+			break
+		await get_tree().process_frame
+	await _wait_frames(9)
+	await _shot("agua")
+	await _wait_frames(23)
+	Input.action_release(&"observe_contact")
+	await _wait_frames(50)
+	await _shot("vacio")
+	r.director.end_exercise()
+	await _wait_frames(5)
+	await _shot("parte")
+	await _wait_frames(59)
+	game.music.stop()
+	game.click.stop()
+	remove_child(game)
+	game.queue_free()
+
+func _wait_frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame

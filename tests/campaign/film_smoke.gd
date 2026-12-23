@@ -680,6 +680,7 @@ func _test() -> void:
 	_channel()
 	_turns()
 	game = preload("res://scenes/Campaign.tscn").instantiate()
+	game.missions[0] = preload("res://data/campaign/observacion.tres")
 	add_child(game)
 	game.settings = Campaign.DEFAULTS.duplicate()
 	game._apply()

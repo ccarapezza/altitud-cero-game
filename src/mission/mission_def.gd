@@ -1,6 +1,6 @@
 class_name MissionDef
 extends Resource
-## Una salida de observación. Las distancias se expresan en metros.
+## Una salida de campaña o de práctica. Las distancias se expresan en metros.
 
 @export var id: StringName
 @export var title: String
@@ -12,13 +12,19 @@ extends Resource
 @export var airframe: Airframe
 @export var loadout: StringName
 @export var configuration: String
-@export var cannon: CombatTuning
+## La consigna de la misión es independiente del equipo montado.
+enum ContactRule { FORBIDDEN, EXERCISE, LIVE, HISTORICAL }
+@export var contact_rule := ContactRule.FORBIDDEN
+@export var inert_bombs := false
+@export var weapons_practice := false
+@export var vessel_offset_m := 218.
 @export var vessel: PackedScene
 @export var dialogue: DialogueBank
 @export var roster: CrewRoster
 @export var briefing: FilmSequence
 @export var refuel: RefuelProfile
 @export var passage: FilmSequence
+@export var strike: StrikeRoute
 @export var lessons: Array[FlightLesson] = []
 @export_multiline var record: String
 @export_multiline var testimony: String
@@ -46,3 +52,6 @@ extends Resource
 
 func cast_dialogue() -> DialogueBank:
 	return roster.bind(dialogue) if roster else dialogue
+
+func weapons() -> WeaponLoadout:
+	return airframe.loadout(loadout) if airframe else null

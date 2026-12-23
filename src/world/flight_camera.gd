@@ -18,6 +18,13 @@ var tuning: FlightTuning
 var close_chase := false
 var reduce_motion := false
 var observation_target: Node3D
+var following := false
+var _load_impulse := 0.
+var _vibration := 0.
+var _follow_pose := Transform3D.IDENTITY
+var _linger := 0.
+var _released_s := 0.
+var _drop_axes := Basis.IDENTITY
 var refueling: RefuelFlight
 var _normal_fov := 0.
 var _observing_time := 0.
@@ -122,6 +129,40 @@ func _unhandled_input(event: InputEvent) -> void:
 		set_mode((_mode + 1) % Mode.size())   # CHASE → COCKPIT → TÁCTICA → CHASE
 
 
+func weapon_pulse(kind: StringName) -> void:
+	if kind == &"bomb":
+		_released_s = 0.
+		_drop_axes = Basis(Vector3.UP,-atan2(aircraft.velocity.z,aircraft.velocity.x))
+	if reduce_motion:
+		return
+	if kind == &"bomb":
+		_load_impulse = 1.
+	else:
+		_vibration = 1.
+
+## Vista opcional de la práctica. El jugador sigue al mando en todo momento.
+func watch_store(pressed: bool, body: Node3D, delta: float) -> void:
+	var meters := tuning.meters_per_unit
+	var mounted := aircraft.bombs_remaining() > 0 and not is_instance_valid(body)
+	if not pressed:
+		_linger = 0.
+	elif mounted or is_instance_valid(body):
+		var pose := aircraft.view_transform()
+		var p := pose * (Vector3(-.28,-1.23,0.)/meters) if mounted else body.get_global_transform_interpolated().origin
+		var side := Basis(Vector3.UP,-atan2(aircraft.velocity.z,aircraft.velocity.x)) if mounted else _drop_axes
+		var flight := 0. if mounted else smoothstep(.18,1.32,_released_s)
+		var wide := 1.-smoothstep(4.,44.,p.y*meters)
+		var offset := Vector3(-9.,-5.8,9.).lerp(Vector3(-10.,4.,6.6),flight)
+		# Mantener el objetivo y el ojo por encima de las crestas en rasante.
+		offset = offset.lerp(Vector3(-18.,11.,12.),wide)
+		var center := p + Vector3.UP*wide*3.7/meters
+		_follow_pose = Transform3D(Basis.IDENTITY,p+side*offset/meters).looking_at(center)
+		_linger = 1.25
+	else:
+		_linger = maxf(0.,_linger-delta)
+	following = _linger > 0.
+	aircraft.set_model_visible(following or not is_cockpit())
+
 func _process(delta: float) -> void:
 	if aircraft == null:
 		return
@@ -150,8 +191,19 @@ func _process(delta: float) -> void:
 		look_at(point)
 	else:
 		_observing_time = 0.
+	_released_s += delta
+	_load_impulse = maxf(0.,_load_impulse-delta*2.7)
+	_vibration = maxf(0.,_vibration-delta*10.)
+	if following:
+		_normal_fov = fov
+		fov = 48.
+		global_transform = _follow_pose
+	elif not reduce_motion and not refueling and _mode != Mode.TACTICAL:
+		var strength := 1. if is_cockpit() else .52
+		rotate_object_local(Vector3.RIGHT,strength*(.013*_load_impulse*sin(_load_impulse*TAU)+.0037*_vibration))
+		rotate_object_local(Vector3.UP,strength*.0021*_vibration*sin(19.*_vibration))
 	if _spray:
-		_spray.visible = not reduce_motion and _mode != Mode.TACTICAL and not observation_target
+		_spray.visible = not following and not reduce_motion and _mode != Mode.TACTICAL and not observation_target
 		if _spray.visible:
 			_air.set_shader_parameter(&"velocity", aircraft.velocity)
 			_air.set_shader_parameter(&"intensity", _speed_effect() * (.43 if is_cockpit() else .66))
@@ -225,7 +277,10 @@ func _follow_path(view: Transform3D, dt: float) -> void:
 		_cam_up = view.basis.y if absf(course.y) > .95 else Vector3.UP
 		_roll_follow = 0.0
 	else:
-		_trail = _trail.slerp(course, 1.0 - exp(-dt / maxf(.01,t.camera_time))).normalized()
+		# Con vectores casi paralelos el eje de slerp pierde precisión,
+		# particularmente en el tramo recto al oeste después del viraje.
+		var blend := 1.0 - exp(-dt / maxf(.01,t.camera_time))
+		_trail = (_trail.lerp(course,blend) if _trail.dot(course)>.9999 else _trail.slerp(course,blend)).normalized()
 	var up := _cam_up.slide(_trail)
 	if up.length_squared() < .0001:
 		up = view.basis.y.slide(_trail)

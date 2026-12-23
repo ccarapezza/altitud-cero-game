@@ -2,12 +2,21 @@ class_name Projectile
 extends Node3D
 ## Proyectil de combate.
 ##  - "cannon": va recto, daña buques (grupo "enemy_ships").
-##  - "bomb":   caída balística (gravedad), explota al tocar agua o buque.
+##  - "bomb":   caída balística o con freno. En campaña la salida resuelve el contacto.
 ##  - "exocet": MISMA caída balística; tras un instante ENCIENDE el motor → se propulsa y guía
 ##              al buque lockeado dejando estela.
 ##  - "aa":     guiado hacia el jugador; pierde el lock si el jugador está en EMCON (sigue recto).
 
+## En campaña, el receptor elige la consecuencia antes de dañar al buque.
+## El punto es local al casco si hubo contacto, o del mundo si cayó al agua.
+signal contacted(kind: StringName, ship: DamageableShip, point: Vector3, amount: float)
+static var _tracers: Dictionary[float, BoxMesh] = {}
 var vessel: DamageableShip
+var water: OceanSurface
+var _meters := 1.
+var _age := 0.
+var chute: BrakeChute
+var _separation := 0.
 var kind := "cannon"
 var vel := Vector3.ZERO
 var target: Node3D = null          ## "aa" → avión del jugador; "exocet" → buque lockeado
@@ -38,7 +47,13 @@ func setup(k: String, pos: Vector3, v: Vector3, tgt: Node3D, dmg: float, combat:
 	_cruise = tuning.exocet_cruise
 	_ignite_t = tuning.exocet_ignite
 	_turn = tuning.exocet_turn if k == "exocet" else tuning.aa_turn
-	_build()
+	if water and kind == "cannon":
+		_tracer()
+	elif water and kind == "bomb":
+		# Tiempo para alcanzar la superficie también desde la parte alta del vuelo.
+		_life = maxf(_life, 2. + (v.y + sqrt(v.y*v.y+2.*_gravity*absf(pos.y)))/_gravity)
+	else:
+		_build()
 	_align_to_vel()
 
 
@@ -46,6 +61,15 @@ func _physics_process(delta: float) -> void:
 	_life -= delta
 	if _life <= 0.0:
 		queue_free()
+		return
+	var start := position
+	if water:
+		if kind == "bomb":
+			_fall(delta)
+		else:
+			position += vel*delta
+		_campaign_contact(start)
+		_align_to_vel()
 		return
 	match kind:
 		"aa":
@@ -76,18 +100,61 @@ func remaining_seconds() -> float:
 	return maxf(0.,_life)
 
 
-func _step_cannon(delta: float) -> void:
-	var start := position
-	position += vel * delta
-	if vessel:
-		var end := position
-		if end.y < 0. and start.y > 0.:
-			end = start.lerp(end,start.y/(start.y-end.y))
-		if start.y > 0. and vessel.hit_segment(start,end,damage):
-			_boom(false)
-		elif position.y <= 0.:
+func campaign_store(kit: WeaponLoadout, meters: float, side: float) -> void:
+	_meters = meters
+	_separation = side
+	var body := kit.store.instantiate() as Node3D
+	body.scale = Vector3.ONE/meters
+	add_child(body)
+	if kit.parachute:
+		chute = BrakeChute.new()
+		body.add_child(chute)
+
+func _fall(delta: float) -> void:
+	_age += delta
+	if chute:
+		var opening := smoothstep(.12,.54,_age)
+		chute.unfold(opening)
+		# Separación y frenado de lectura visual, ajustados para el juego.
+		var drag := exp(-delta*opening*.89)
+		vel.x *= drag
+		vel.z *= drag
+		position += basis.z*_separation*delta*(1.-smoothstep(.12,.78,_age))/_meters
+	_step_ballistic(delta)
+
+func _campaign_contact(start: Vector3) -> void:
+	var end := position
+	var sea := -INF
+	if minf(start.y,end.y)*water.meters < 7.:
+		sea = water.height_m(Vector2(end.x,end.z)*water.meters,4)/water.meters
+	if end.y <= sea and start.y > sea:
+		end = start.lerp(end,(start.y-sea)/(start.y-end.y))
+	if is_instance_valid(vessel) and vessel.visible and not vessel.destroyed:
+		var point: Variant = vessel.intersection(start,end)
+		if point != null:
+			contacted.emit(kind,vessel,point,damage)
 			queue_free()
-		return
+			return
+	if position.y <= sea:
+		contacted.emit(kind,null,end,damage)
+		queue_free()
+
+func _tracer() -> void:
+	var trace := MeshInstance3D.new()
+	if not _tracers.has(water.meters):
+		var streak := BoxMesh.new()
+		streak.size = Vector3(3.6,.075,.075)/water.meters
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.albedo_color = Color(2.9,1.56,.49)
+		streak.material = glow
+		_tracers[water.meters] = streak
+	trace.mesh = _tracers[water.meters]
+	trace.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(trace)
+
+func _step_cannon(delta: float) -> void:
+	position += vel * delta
 	for s in get_tree().get_nodes_in_group("enemy_ships"):
 		if s.is_alive() and position.distance_to(s.position) < _hit_r + 6.0:
 			s.take_damage(damage)

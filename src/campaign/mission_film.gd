@@ -7,6 +7,7 @@ var sequence: FilmSequence
 var camera := Camera3D.new()
 var radio := FlightRadio.new()
 var ambience := AudioStreamPlayer.new()
+var remaining_stores := PackedInt32Array()
 var stage: Node3D
 var shot_index := -1
 var elapsed := 0.
@@ -37,6 +38,7 @@ func begin(data: FilmSequence, mission: MissionDef, sea: SouthAtlantic, settings
 	stage = sequence.stage.instantiate()
 	add_child(stage)
 	if stage is FilmStage:
+		stage.remaining_stores = remaining_stores
 		stage.prepare(mission,camera)
 	add_child(ambience)
 	if sequence.ambient:

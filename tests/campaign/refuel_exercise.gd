@@ -15,7 +15,11 @@ func _start() -> void:
 	var at := before/(p.speed*t.meters_per_unit)
 	var burn := p.tuning.fuel_burn*lerpf(t.fuel_idle,1.,p.throttle)
 	p.reset_state(Vector3(before/t.meters_per_unit,p.position.y,0.),Basis.IDENTITY,p.speed,p.throttle,p.fuel-at*burn)
-	run.wingman.deploy()
+	for partner in run.formation:
+		partner.deploy()
+		if partner.number == 4:
+			partner.hide()
+			d.fourth_returned = true
 	d.elapsed = at
 	d._opened = true
 	while d._lesson_index<mission.lessons.size() and mission.lessons[d._lesson_index].end_m<=mission.descent_at:

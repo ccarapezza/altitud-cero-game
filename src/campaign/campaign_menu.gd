@@ -126,6 +126,38 @@ func prompt() -> void:
 	if _hint:
 		_hint.text = "D-PAD    Mover         A    Elegir         B    Volver" if use_pad else "↑ ↓    Mover         ENTER    Elegir         ESC    Volver"
 
+func _practice_report(result: Dictionary) -> void:
+	var log: Dictionary = result.weapons
+	var title := "FIN DE PRÁCTICA" if result.outcome == &"practica" else "INTERRUMPIDA"
+	_label("POLÍGONO    /    A-4B",169,25,AMBER,MONO)
+	_label(title,201,95,PAPER,HEAD)
+	_label("BOMBAS INERTES",378,24,AMBER,MONO)
+	_label("Soltadas   %d       Al agua   %d       Al buque   %d" % [log.dropped,log.splashes,log.bomb_hits],426,29,PAPER)
+	_label("CAÑONES",508,24,AMBER,MONO)
+	_label("Proyectiles   %d       Al buque   %d" % [log.rounds,log.gun_hits],556,29,PAPER)
+	var note := "El avión tocó el agua." if result.outcome == &"estrellado" else "La réplica queda a flote. Se cuentan los contactos hasta el cierre."
+	_label(note,636,23,ICE)
+	_button(&"retry","Repetir con carga completa",740)
+	_button(&"home","Volver al menú",811)
+	_finish_layout(&"",false)
+
+func _passes(result: Dictionary) -> void:
+	var log: Dictionary = result.weapons
+	var outbound := "Conservaste las bombas."
+	if log.dropped > 0:
+		outbound = "Soltaste %d bombas. " % log.dropped
+		outbound += "Contactos con el casco  %d" % log.bomb_hits if log.bomb_hits else "Ninguna tocó el buque."
+	var inbound := "Pasaste sin abrir fuego."
+	if log.rounds > 0:
+		inbound = "Disparaste %d proyectiles. " % log.rounds
+		inbound += "Contactos con el casco  %d" % log.gun_hits if log.gun_hits else "Ninguno tocó el buque."
+	_label("PRIMERA PASADA    /    ESTE",365,22,AMBER,MONO)
+	_label(outbound,400,28,PAPER,TEXT,840)
+	_label("SEGUNDA PASADA    /    OESTE",473,22,AMBER,MONO)
+	_label(inbound,508,28,PAPER,TEXT,840)
+	var others: int = result.wing_weapons.dropped + result.third_weapons.dropped
+	_label("DOS Y TRES    /    BOMBAS SOLTADAS   %d" % others,559,22,ICE,MONO)
+
 func display(next: StringName, mission: MissionDef, settings: Dictionary, result: Dictionary, preferred: StringName = &"") -> void:
 	page = next
 	_focus_sound = false
@@ -157,7 +189,7 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 			_button(&"quit","Salir",860)
 		&"brief":
 			_label("PARTE DE VUELO    /    "+mission.date,174,25,AMBER,MONO)
-			_label(mission.title.to_upper(),199,117,PAPER,HEAD)
+			_label(mission.title.to_upper(),199,97 if mission.title.length()>9 else 117,PAPER,HEAD)
 			_label((mission.station+"   ·   "+mission.unit).to_upper(),373,25,ICE,MONO)
 			_label(mission.brief,423,29,PAPER,TEXT,820)
 			_label((mission.airframe.designation.get_slice(" ",0)+"    /    "+mission.configuration).to_upper(),635,23,ICE,MONO)
@@ -170,11 +202,13 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 			_label("ENTRENAMIENTO    /    VUELO LIBRE",174,25,AMBER,MONO)
 			_label("POLÍGONO",199,117,PAPER,HEAD)
 			var mode := "asistidos" if settings.assist else "manuales"
-			_label("Mandos %s. Practicá maniobras y tiro en el polígono o volá sobre las olas en una pasada libre sin blancos." % mode,392,32,PAPER,TEXT,806)
-			_label("C  /  Y          Cambiar cámara\nH  /  Back       Ayuda o tablero en rasante\nEnter  /  Start  Reintentar\nEsc  /  Mantener Back   Volver al menú",558,26,ICE,MONO,806)
-			_button(&"training","Entrar al polígono",748)
-			_button(&"sea_pass","Pasada rasante · 5 m",819)
-			_button(&"back","Volver",890)
+			_label("Mandos %s. Practicá el vuelo, probá el armamento con bombas inertes o aprendé a observar e informar por radio." % mode,362,30,PAPER,TEXT,806)
+			_label("C  /  Y     Cambiar cámara      H  /  Back     Ayuda\nB  /  LB    Suelta del A-4B     F  /  RB       Ráfaga",515,24,ICE,MONO,872)
+			_button(&"training","Entrar al polígono",611)
+			_button(&"sea_pass","Pasada rasante · 5 m",682)
+			_button(&"weapons","Armamento · A-4B",753)
+			_button(&"observation","Observación · Tutorial",824)
+			_button(&"back","Volver",895)
 		&"pause":
 			_label("EN PAUSA",145,105,PAPER,HEAD)
 			_label(mission.title.to_upper()+"    /    "+mission.station.to_upper(),315,24,ICE,MONO)
@@ -200,17 +234,36 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 				[pitch,"W / S","Stick ↑ / ↓"],["Inclinar","A / D","Stick ← / →"],
 				["Más / menos gas","E / Q","RT / LT"],["Observar al esperar","Espacio","X"],["Responder","1 / 2","A / B"],
 				["Cañón · fuego prohibido","F","RB"],["Cambiar vista","C","Y"],["Ayuda","H","Back"],["Pausa","Esc","Start"]]
+			if mission.weapons_practice:
+				rows[3] = ["Seguir la carga","Espacio","X"]
+				rows[4] = ["Soltar bombas","B","LB"]
+				rows[5] = ["Ráfaga de cañón","F","RB"]
+				rows[7] = ["Terminar y ver parte","Enter","A"]
+			elif mission.strike:
+				rows[3] = ["Observar el buque","Espacio","X"]
+				rows[4] = ["1ª pasada · Bombas","B","LB"]
+				rows[5] = ["2ª pasada · Cañones","F","RB"]
+			elif mission.weapons().store:
+				rows[3] = ["Soltar bombas","B","LB"]
+				rows[5] = ["Ráfaga de cañón","F","RB"]
 			for i in rows.size():
 				_label(rows[i][0],284+i*46,28,PAPER,TEXT,350)
 				_label(rows[i][1],284+i*46,26,AMBER,MONO,188,366)
 				_label(rows[i][2],284+i*46,26,ICE,MONO,258,575)
 			var tip := "Para virar, incliná un instante y tirá de la palanca. "
 			tip += "Para nivelar, soltá ambos mandos." if settings.assist else "En manual, enderezá las alas con un toque opuesto."
+			if mission.weapons_practice:
+				tip = "Las bombas son inertes. Mantené Espacio o X durante la suelta para ver la caída. Seguís pilotando. El parte registra los contactos con la réplica del buque."
+			if mission.strike:
+				tip = "Podés pasar de largo en ambas ocasiones. Volvé con la escuadrilla."
 			if mission.refuel:
 				tip += " Alineá con toques cortos y medio gas. Con luz verde, mantené la posición. Al completar la carga, reducí gas."
 			_label(tip,712,24,ICE,TEXT,808)
 			_button(&"back","Volver",861)
 		&"result":
+			if mission.weapons_practice:
+				_practice_report(result)
+				return
 			var complete: bool = result.outcome == &"completa"
 			var headline := "DE REGRESO" if complete else "SIN INFORME" if result.outcome == &"incompleta" else "INTERRUMPIDA"
 			if result.outcome == &"fuego_amigo":
@@ -231,8 +284,11 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 				_:
 					if result.report == &"mercante":
 						story = "Informaste que era un mercante. La sección está de regreso."
-			_label(story,391,30,PAPER,TEXT,803)
-			if not mission.lessons.is_empty() and result.has("training"):
+			if mission.strike and complete:
+				_passes(result)
+			else:
+				_label(story,391,30,PAPER,TEXT,803)
+			if not (mission.strike and complete) and not mission.lessons.is_empty() and result.has("training"):
 				var done: Array = result.training
 				var practice := "PRÁCTICA   %d/%d" % [done.size(),mission.lessons.size()]
 				if not done.is_empty():
@@ -285,12 +341,15 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 				_label("Se perderá el avance de esta salida.",399,32,ICE)
 			_button(&"back","Cancelar",553)
 			_button(&"accept","Confirmar",624)
+	_finish_layout(preferred,page == &"result" and result.get("outcome")==&"completa")
+
+func _finish_layout(preferred: StringName, completed: bool) -> void:
 	for i in buttons.size():
 		var b := buttons[i]
 		b.focus_neighbor_top = buttons[posmod(i-1,buttons.size())].get_path()
 		b.focus_neighbor_bottom = buttons[(i+1)%buttons.size()].get_path()
 	var pick := maxi(0,_actions.find(preferred))
-	if page == &"result" and result.outcome == &"completa" and preferred.is_empty():
+	if completed and preferred.is_empty():
 		pick = 1
 	_layout()
 	show()

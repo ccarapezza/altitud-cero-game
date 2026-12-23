@@ -1,0 +1,99 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://src/mission/mission_def.gd" id="1"]
+[ext_resource type="Resource" path="res://data/campaign/trueno_reparto.tres" id="cast"]
+[ext_resource type="Resource" path="res://data/campaign/a4b.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ships/Formosa.tscn" id="3"]
+[ext_resource type="Resource" path="res://data/campaign/trueno_radio.tres" id="4"]
+
+[ext_resource type="Script" path="res://src/mission/aircrew_memory.gd" id="5"]
+[ext_resource type="Script" path="res://src/mission/flight_lesson.gd" id="6"]
+[ext_resource type="Resource" path="res://data/campaign/trueno_tramo.tres" id="7"]
+[ext_resource type="Resource" path="res://data/campaign/trueno_plan.tres" id="8"]
+
+[ext_resource type="Resource" path="res://data/campaign/rev_tc70.tres" id="rev"]
+
+[sub_resource type="Resource" id="alas"]
+script = ExtResource("6")
+task = 0
+title = "Alabeo"
+start_m = 1280.0
+end_m = 3750.0
+minimum = 10.0
+maximum = 40.0
+hold_s = 2.0
+
+[sub_resource type="Resource" id="gas"]
+script = ExtResource("6")
+task = 1
+title = "Motor"
+start_m = 3750.0
+end_m = 8050.0
+minimum = 57.0
+maximum = 70.0
+hold_s = 3.0
+track = &"motor"
+
+[sub_resource type="Resource" id="pasada"]
+script = ExtResource("6")
+task = 2
+title = "Rasante"
+start_m = 8050.0
+end_m = 25000.0
+minimum = 42.0
+maximum = 135.0
+hold_s = 5.0
+
+[sub_resource type="Resource" id="parca"]
+script = ExtResource("5")
+date = "JUN 1982"
+title = "Parca"
+context = "El tren de nariz del Hércules se resistía a bajar. Cerca de la pista, Alfredo Cano volvió a escuchar por radio a los pilotos de A-4."
+quote = "«Tranquilo Parca»"
+source = "Alfredo A. Cano · Malvinas 1982, Recuerdos transporteros, p. 136"
+note = "Cano recuerda las voces alteradas por la máscara de oxígeno."
+
+[sub_resource type="Resource" id="relevo"]
+script = ExtResource("5")
+date = "08 JUN 1982"
+title = "El relevo"
+context = "Semanas después de Trueno, en la salida de Bahía Agradable, Pablo Carballo tuvo que regresar. Carlos Cachón asumió por primera vez la conducción de la formación."
+note = "Palabras atribuidas a Carballo en un testimonio posterior."
+quote = "«Cachón, hágase cargo y ¡llévelos a la gloria!»"
+source = "Relato recogido por Rosana Guber · Tabula Rasa, n.º 6, 2007, p. 241"
+
+[resource]
+script = ExtResource("1")
+id = &"observacion"
+title = "Observación"
+callsign = &"trueno"
+date = "01 MAY 1982"
+station = "Río Gallegos"
+unit = "Grupo 5 de Caza"
+brief = "Cargá en la manguera derecha del Hércules y bajá entre las nubes. Buscá el buque, informá y volvé con Dos. «Sin confirmar» también vale."
+airframe = ExtResource("2")
+loadout = &"observacion"
+configuration = "Observación    /    Fuego prohibido"
+vessel = ExtResource("3")
+dialogue = ExtResource("4")
+roster = ExtResource("cast")
+passage = ExtResource("7")
+briefing = ExtResource("8")
+lessons = Array[ExtResource("6")]([SubResource("alas"), SubResource("gas"), SubResource("pasada")])
+refuel = ExtResource("rev")
+descent_at = 8050.0
+passage_at = 19000.0
+report_at = 29300.0
+contact_lead_m = 4400.0
+vessel_at = 34800.0
+home_leg = Vector2(7840, 2210)
+wait_seconds = 8.0
+timeout_s = 455.0
+observe_seconds = 1.8
+fuel_multiplier = 0.44
+archive_title = "ELMA Formosa"
+historical_note = "La orden real era atacar. Trueno confundió al ELMA Formosa con un buque enemigo. Una bomba quedó en la bodega sin explotar. La tripulación sobrevivió."
+record = "El KC-130 TC-70, indicativo LOCO, abasteció a Trueno. La orden real era atacar. La escuadrilla confundió al mercante argentino con un buque enemigo. Una bomba quedó sin explotar. El Formosa sobrevivió."
+testimony = "«Nos miramos claramente»."
+source = "Juan Cristóbal Gregorio, capitán del Formosa · Fundación Malvinas"
+memories = Array[ExtResource("5")]([SubResource("parca"), SubResource("relevo")])

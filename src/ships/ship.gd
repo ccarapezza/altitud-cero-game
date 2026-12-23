@@ -25,13 +25,13 @@ func _ready() -> void:
 			_parts[part] = part.mesh.generate_triangle_mesh()
 
 ## Barrido de un tick. Compara la primera intersección entre todas las piezas visibles.
-func hit_segment(start: Vector3, end: Vector3, amount: float) -> bool:
-	if destroyed or amount <= 0.:
-		return false
+func intersection(start: Vector3, end: Vector3) -> Variant:
+	if destroyed:
+		return null
 	var a := model.to_local(start)
 	var b := model.to_local(end)
 	if minf(absf(a.z),absf(b.z)) > profile.beam_m*.5 and a.z*b.z > 0.:
-		return false
+		return null
 	var found := false
 	var point := b
 	for part: MeshInstance3D in _parts:
@@ -41,12 +41,20 @@ func hit_segment(start: Vector3, end: Vector3, amount: float) -> bool:
 		if not hit.is_empty():
 			found = true
 			point = hit.position
-	if not found:
+	return point if found else null
+
+func hit_segment(start: Vector3, end: Vector3, amount: float) -> bool:
+	if amount <= 0.:
 		return false
-	_apply_hit(point,amount)
+	var point: Variant = intersection(start,end)
+	if point == null:
+		return false
+	apply_hit(point,amount)
 	return true
 
-func _apply_hit(point: Vector3, amount: float) -> void:
+func apply_hit(point: Vector3, amount: float) -> void:
+	if destroyed or amount <= 0.:
+		return
 	var zone := clampi(floori(3.*(point.x/profile.length_m+.5)),0,2)
 	var before := damage[zone]
 	damage[zone] += amount

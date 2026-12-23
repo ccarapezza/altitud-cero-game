@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/campaign/trueno_exercise.gd" id="1"]
+[ext_resource type="Resource" path="res://data/campaign/trueno.tres" id="2"]
+
+[node name="Trueno" type="Node3D"]
+script = ExtResource("1")
+missions = [ExtResource("2")]

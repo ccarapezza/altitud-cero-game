@@ -12,6 +12,7 @@ var menu := CampaignMenu.new()
 var run: CampaignRun
 var film: MissionFilm
 var mission: MissionDef
+var _before_practice: MissionDef
 var music := AudioStreamPlayer.new()
 var click := AudioStreamPlayer.new()
 var result: Dictionary
@@ -56,8 +57,11 @@ func select_mission(index: int) -> void:
 	if run or film or index < 0 or index >= missions.size():
 		return
 	var candidate := missions[index]
-	if not candidate.airframe.loadouts.has(candidate.loadout):
+	if not candidate.weapons() or not candidate.weapons().valid():
 		push_error("Configuración no disponible para "+candidate.title)
+		return
+	if candidate.strike and (not candidate.strike.valid() or candidate.contact_rule != MissionDef.ContactRule.HISTORICAL):
+		push_error("Revisá el viraje, el parte y la consigna de "+candidate.title)
 		return
 	if candidate.refuel and (not candidate.refuel.valid() or candidate.airframe.probe_m.is_zero_approx() or not candidate.airframe.flight is JetTuning):
 		push_error("Revisá el perfil de reabastecimiento y la sonda de "+candidate.title)
@@ -152,6 +156,15 @@ func choose(action: StringName) -> void:
 		&"next_memory":
 			menu.memory_index += 1
 			_page(&"voices")
+		&"weapons":
+			_before_practice = mission
+			mission = preload("res://data/campaign/armamento.tres")
+			_start()
+		&"observation":
+			_before_practice = mission
+			mission = preload("res://data/campaign/observacion.tres")
+			_history.append([menu.page,action])
+			_page(&"brief")
 		&"training":
 			get_tree().change_scene_to_file.call_deferred("res://scenes/Training.tscn")
 		&"sea_pass":
@@ -161,6 +174,9 @@ func choose(action: StringName) -> void:
 			_page(action)
 
 func _home() -> void:
+	if _before_practice:
+		mission = _before_practice
+		_before_practice = null
 	_history.clear()
 	south.cover()
 	_page(&"home")
@@ -168,6 +184,9 @@ func _home() -> void:
 func _back() -> void:
 	if not _history.is_empty():
 		var entry: Array = _history.pop_back()
+		if entry[1] == &"observation":
+			mission = _before_practice
+			_before_practice = null
 		_page(entry[0],entry[1])
 	elif run:
 		_resume()
@@ -191,6 +210,11 @@ func _play_film(sequence: FilmSequence) -> void:
 		run.hide()
 	menu.hide()
 	film = MissionFilm.new()
+	if run:
+		film.remaining_stores.append(run.player.armament.bombs)
+		for partner in run.formation:
+			if partner.visible:
+				film.remaining_stores.append(partner.armament.bombs)
 	add_child(film)
 	film.finished.connect(_finish_film)
 	if sequence.in_person:
@@ -200,12 +224,18 @@ func _play_film(sequence: FilmSequence) -> void:
 func _finish_film(cancel := false) -> void:
 	if not film:
 		return
+	var sequence := film.sequence
 	film.stop()
 	remove_child(film)
 	film.queue_free()
 	film = null
 	south.show()
 	if run:
+		if mission.strike and sequence == mission.strike.debrief:
+			_close()
+			return
+		if mission.strike and sequence == mission.strike.reversal:
+			run.turn_back()
 		run.camera.make_current()
 		run.show()
 		south.track(run.player,0.)
@@ -227,6 +257,9 @@ func _start() -> void:
 	run.environment = south
 	run.finished.connect(_end)
 	run.director.passage_requested.connect(_play_film.bind(mission.passage))
+	if mission.strike:
+		run.director.reversal_requested.connect(_play_film.bind(mission.strike.reversal),CONNECT_ONE_SHOT)
+		run.director.returning.connect(_crew_loader.prepare.bind(mission.roster))
 	add_child(run)
 	run.apply_settings(settings)
 	run.hud.state.use_pad = menu.use_pad
@@ -259,6 +292,9 @@ func _dispose() -> void:
 
 func _end(snapshot: Dictionary) -> void:
 	result = snapshot
+	if mission.strike and result.outcome == &"completa":
+		_play_film.call_deferred(mission.strike.debrief)
+		return
 	_close.call_deferred()
 
 func _close() -> void:
@@ -326,6 +362,8 @@ func _input(event: InputEvent) -> void:
 			_pause()
 		elif event.is_action_pressed(&"toggle_help"):
 			_pause(true)
+		elif mission.weapons_practice and (key == JOY_BUTTON_A if pad else key in [KEY_ENTER,KEY_KP_ENTER]):
+			run.director.end_exercise()
 		elif (pad and key in [JOY_BUTTON_A,JOY_BUTTON_B]) or (not pad and key in [KEY_1,KEY_2,KEY_KP_1,KEY_KP_2]):
 			run.director.respond(key==JOY_BUTTON_B if pad else key in [KEY_2,KEY_KP_2])
 		else:
