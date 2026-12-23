@@ -10,12 +10,14 @@ const MIN_DIVE_SECONDS := 3.5     ## el Acto II tiene que durar al menos esto (a
 
 
 ## Piloto de prueba: cabeceo fijo, o sostiene una altura (mismo control que los guiones de vuelo).
-class TestPilot extends Controller:
+class TestPilot extends PlayerController:
 	var plane: Aircraft
 	var pitch := 0.0
 	var hold_alt_m := NAN
 
 	func write_intent(intent: PilotIntent, _delta: float) -> void:
+		# Sólo automatiza el vuelo. Las armas usan los mandos reales del polígono.
+		_weapons(intent)
 		var p := pitch
 		if not is_nan(hold_alt_m):
 			var vy_ms: float = plane.velocity.y * plane.tuning.meters_per_unit

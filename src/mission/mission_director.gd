@@ -227,7 +227,6 @@ func _begin(start_id: StringName, notice_id: StringName) -> void:
 		# El avión arranca sobre el eje X mirando a +X; el buque principal queda derecho adelante.
 		var pos := Vector3(tuning.target_dist - sp.dist, sp.alt_m / mpu, 0.0)
 		player.reset_state(pos, Basis.IDENTITY, sp.speed, player.tuning.throttle_cruise, player.tuning.fuel_start)
-		player.reload_bombs()
 		player.intent.emcon = false   # cada intento arranca igual: emitiendo
 	_status = Status.ACTIVE
 	_elapsed = 0.0

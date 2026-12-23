@@ -17,6 +17,13 @@ func write_intent(intent: PilotIntent, _delta: float) -> void:
 		intent.pitch *= -1.0
 	intent.roll = shape(Input.get_axis(&"roll_left", &"roll_right"), tuning.roll_expo)
 	intent.throttle = Input.get_axis(&"throttle_down", &"throttle_up")
+	_weapons(intent)
+
+func _weapons(intent: PilotIntent) -> void:
+	intent.fire = Input.is_action_pressed(&"fire_cannon")
+	intent.release_bombs = Input.is_action_pressed(&"drop_bomb") or Input.is_action_just_pressed(&"drop_bomb")
+	intent.launch_missile = Input.is_action_pressed(&"launch_exocet") or Input.is_action_just_pressed(&"launch_exocet")
+	intent.cycle_target = Input.is_action_just_pressed(&"cycle_lock")
 	if Input.is_action_just_pressed(&"toggle_emcon"):
 		intent.emcon = not intent.emcon
 

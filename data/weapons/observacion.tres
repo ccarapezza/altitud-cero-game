@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WeaponLoadout" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_loadout.gd" id="1"]
+[ext_resource type="Resource" path="res://data/weapons/a4b.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"observacion"
+tuning = ExtResource("2")
+muzzles_m = PackedVector3Array(2.93, -0.285, -0.91, 2.93, -0.285, 0.91)
+rounds_per_gun = 100

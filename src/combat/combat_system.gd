@@ -9,8 +9,8 @@ const PROJECTILE := preload("res://src/combat/projectile.gd")
 @export var tuning: CombatTuning
 var player: Aircraft
 var locked_ship: Node3D = null       ## blanco lockeado para el Exocet (Fase 2)
-var exocet_stock := 3
-var _cannon_t := 0.0
+var exocet_stock: int:
+	get: return player.armament.missiles if player else 0
 var _ships: Array[EnemyShip] = []    ## todos los buques del campo, vivos y hundidos (los pone la misión)
 
 
@@ -22,17 +22,21 @@ func _ready() -> void:
 	if player != null:
 		player.max_hp = tuning.player_hp
 		player.hp = tuning.player_hp
-		player.set_bomb_load(tuning.bomb_stock)   # cuelga las bombas bajo el avión
-	exocet_stock = tuning.exocet_stock
+		player.equip(WeaponLoadout.practice(tuning,player.store_visual,player.tuning.meters_per_unit))
+		player.armament.launched.connect(spawn_projectile)
+		player.armament.fired.connect(_on_fire)
 	EventBus.player_respawned.connect(rearm)
 	# El combate NO decide qué buques hay ni dónde: eso es de la misión (`MissionDirector` llama a
 	# `spawn_ship`). Sin misión, el mar queda vacío.
 
 
-## Rearme (respawn / reinicio de misión): las bombas las repone el propio avión (sus pilones); acá el
-## Exocet + el lock.
+func _on_fire(kind: StringName, _count: int) -> void:
+	EventBus.weapon_fired.emit(kind)
+
+
 func rearm() -> void:
-	exocet_stock = tuning.exocet_stock
+	if player:
+		player.armament.rearm(tuning.exocet_stock)
 	locked_ship = null
 	EventBus.lock_changed.emit(null)
 
@@ -124,8 +128,6 @@ func explosion(pos: Vector3, scale: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _cannon_t > 0.0:
-		_cannon_t -= delta
 	if player == null or not is_instance_valid(player):
 		return
 	# El lock se suelta si el buque murió o desapareció.
@@ -133,27 +135,10 @@ func _physics_process(delta: float) -> void:
 		locked_ship = null
 		EventBus.lock_changed.emit(null)
 
-	if Input.is_action_pressed("fire_cannon") and _cannon_t <= 0.0:
-		_cannon_t = tuning.cannon_cd
-		var fwd := player.forward()
-		spawn_projectile("cannon", player.position + fwd * 4.0, fwd * tuning.cannon_speed, null, tuning.cannon_damage * player.damage_mult())
-		EventBus.weapon_fired.emit(&"cannon")
-	if Input.is_action_just_pressed("cycle_lock"):
+	if player.intent.cycle_target:
 		_cycle_lock()
-	if Input.is_action_just_pressed("drop_bomb"):
-		_drop_bomb()
-	if Input.is_action_just_pressed("launch_exocet"):
-		_launch_exocet()
-
-
-## Bomba: se SUELTA de un pilón bajo el avión (no se dispara). Cae balística heredando la velocidad del
-## avión, arqueándose adelante-abajo. Stock finito = las bombas cargadas; sin lock.
-func _drop_bomb() -> void:
-	if player.bombs_remaining() <= 0:
-		return
-	var from := player.release_next_bomb()   # posición mundial del pilón + oculta la bomba visible
-	spawn_projectile("bomb", from, player.velocity, null, tuning.bomb_damage * player.damage_mult())
-	EventBus.weapon_fired.emit(&"bomb")
+	player.armament.step(delta,player.intent,player.transform,player.velocity,
+		not player.water_impact,player.damage_mult(),locked_ship)
 
 
 ## Cicla el lock al buque vivo más cercano ADELANTE del avión (primero uno distinto al actual).
@@ -183,15 +168,3 @@ func _nearest_ahead(ships: Array, fwd: Vector3, skip_current: bool) -> Node3D:
 			bd = d
 			best = s
 	return best
-
-
-## Exocet: necesita lock y stock. Sale con el impulso del avión, CAE como bomba y luego enciende y guía.
-func _launch_exocet() -> void:
-	if locked_ship == null or not is_instance_valid(locked_ship) or not locked_ship.is_alive():
-		return
-	if exocet_stock <= 0:
-		return
-	exocet_stock -= 1
-	var fwd := player.forward()
-	spawn_projectile("exocet", player.position + fwd * 4.0 + Vector3(0, -1, 0), player.velocity, locked_ship, tuning.exocet_damage * player.damage_mult())
-	EventBus.weapon_fired.emit(&"exocet")

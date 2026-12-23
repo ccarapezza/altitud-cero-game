@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CombatTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/combat_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+cannon_cd = 0.08
+cannon_damage = 0.25
+bomb_gravity = 3.8
+bomb_stock = 0
+exocet_stock = 0

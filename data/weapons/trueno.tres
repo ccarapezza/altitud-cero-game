@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponLoadout" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_loadout.gd" id="1"]
+[ext_resource type="Resource" path="res://data/weapons/a4b.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/TER.tscn" id="rack"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/BRP.tscn" id="store"]
+
+[resource]
+script = ExtResource("1")
+id = &"trueno"
+tuning = ExtResource("2")
+muzzles_m = PackedVector3Array(2.93, -0.285, -0.91, 2.93, -0.285, 0.91)
+rounds_per_gun = 100
+rack = ExtResource("rack")
+store = ExtResource("store")
+stations_m = PackedVector3Array(-0.28, -1.14, -0.34, -0.28, -1.37, 0, -0.28, -1.14, 0.34)
+release_count = 3
+parachute = true
+store_label = "BRP"

@@ -43,9 +43,7 @@ var _skim := 0.0                       ## carga del Wave Skimmer Overdrive 0..1 
 var _overdrive := false                ## overdrive enganchado (+empuje, +daño)
 var _glide_aoa := 0.18                 ## AoA de trim en planeo (rad), derivado de glide_speed_kn
 var _glide_drag_mult := 0.25           ## factor de drag en planeo, derivado de glide_ratio
-var _bomb_mounts: Array[Node3D] = []   ## bombas visibles colgadas bajo el ala (pilones)
-var _bombs := 0                        ## bombas restantes
-var _bomb_load := 0                    ## carga completa (para reponer al respawnear)
+var armament := Armament.new()
 var _model: Node3D
 var jet_exterior: JetExterior
 var water: OceanSurface
@@ -714,10 +712,9 @@ func _crash(reason: StringName) -> void:
 	_spin = 0.0                # cortar cualquier tirabuzón heredado
 	if jet:
 		jet.reset(self)
-	reload_bombs()             # rearme: bombas de vuelta en los pilones
 	_teleported = true
 	_sync_node()               # salto de posición: que el motor no interpole a través del respawn
-	EventBus.player_respawned.emit()   # el CombatSystem repone el Exocet
+	EventBus.player_respawned.emit()   # el CombatSystem repone la carga
 
 
 func _update_engine() -> void:
@@ -826,56 +823,15 @@ func _box(size: Vector3, pos: Vector3, color: Color, mat: StandardMaterial3D = n
 	_model.add_child(mi)
 
 
-## Carga N bombas visibles en pilones bajo el ala. Lo llama el CombatSystem (combat_tuning.bomb_stock).
-func set_bomb_load(n: int) -> void:
-	for m in _bomb_mounts:
-		m.queue_free()
-	_bomb_mounts.clear()
-	_bombs = n
-	_bomb_load = n
-	for i in range(n):
-		var t := 0.0 if n <= 1 else float(i) / float(n - 1) * 2.0 - 1.0   # -1..1 a lo ancho del ala
-		if store_visual:
-			var store := store_visual.instantiate() as Node3D
-			store.scale = Vector3.ONE / tuning.meters_per_unit
-			var z := signf(t) * (.88 + absf(t)*1.91)
-			store.position = Vector3(-.62,-.88 + absf(z)*.074,z) / tuning.meters_per_unit
-			_model.add_child(store)
-			_bomb_mounts.append(store)
-		else:
-			_bomb_mounts.append(_bomb_box(Vector3(0.0, -0.32, t * 1.4)))
-
-
-## Repone la carga completa y vuelve a mostrar los pilones (respawn / rearme).
-func reload_bombs() -> void:
-	_bombs = _bomb_load
-	for m in _bomb_mounts:
-		m.visible = true
-
-
-func _bomb_box(pos: Vector3) -> Node3D:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.95, 0.2, 0.2)   # cuerpo alargado, nariz hacia adelante (X)
-	mi.mesh = bm
-	mi.position = pos
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.17, 0.18, 0.2)
-	m.roughness = 0.7
-	mi.material_override = m
-	_model.add_child(mi)
-	return mi
+## Los accesorios se montan en metros, incluso sobre la malla de laboratorio.
+func equip(kit: WeaponLoadout) -> void:
+	var shell := jet_exterior as Node3D
+	if not shell:
+		shell = Node3D.new()
+		shell.scale = Vector3.ONE/tuning.meters_per_unit
+		_model.add_child(shell)
+	armament.equip(kit,shell,tuning.meters_per_unit)
 
 
 func bombs_remaining() -> int:
-	return _bombs
-
-
-## Suelta la próxima bomba: oculta su pilón y devuelve su posición mundial (para spawnear el proyectil).
-func release_next_bomb() -> Vector3:
-	if _bombs <= 0:
-		return position
-	_bombs -= 1
-	var mount := _bomb_mounts[_bombs]
-	mount.visible = false
-	return mount.global_position
+	return armament.bombs
