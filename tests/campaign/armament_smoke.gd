@@ -66,6 +66,11 @@ func _test() -> void:
 	for i in 8:
 		pair.step(.01,request,Transform3D.IDENTITY,Vector3.ZERO,true)
 	check(pair.bombs==1 and pair.mounts[0].visible,"otra configuración admite tandas sin repetir al mantener")
+	var parked := Node3D.new()
+	var remaining := partial.install(parked,pair.bombs)
+	check(remaining.size()==1 and remaining[0].position==pair.mounts[0].position and parked.get_child_count()==2,
+		"tras una suelta parcial se montan sólo el soporte y la bomba que quedó en su puesto")
+	parked.free()
 	request.release_bombs = false
 	pair.step(.01,request,Transform3D.IDENTITY,Vector3.ZERO,true)
 	request.release_bombs = true
@@ -224,7 +229,7 @@ func _campaign() -> void:
 	game._play_film(armed.passage)
 	await ticks(7)
 	var pair: Array = game.film.stage.pair
-	check(not pair[0].get_node("BRP").visible and pair[1].get_node("BRP").visible,
+	check(pair[0].get_node("TER").visible and not pair[0].has_node("BRP") and pair[1].get_node("BRP").visible,
 		"en la elipsis el guía ya soltó y Dos conserva la carga")
 	game._finish_film()
 	await ticks(5)

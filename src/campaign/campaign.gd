@@ -211,10 +211,11 @@ func _play_film(sequence: FilmSequence) -> void:
 	menu.hide()
 	film = MissionFilm.new()
 	if run:
+		# El índice es el puesto en la escuadrilla, aunque alguien haya
+		# salido de cuadro o regresado a la base antes que los demás.
 		film.remaining_stores.append(run.player.armament.bombs)
 		for partner in run.formation:
-			if partner.visible:
-				film.remaining_stores.append(partner.armament.bombs)
+			film.remaining_stores.append(partner.armament.bombs)
 	add_child(film)
 	film.finished.connect(_finish_film)
 	if sequence.in_person:

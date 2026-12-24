@@ -45,15 +45,16 @@ static func practice(data: CombatTuning, visual: PackedScene, meters: float) -> 
 		kit.stations_m.append(at)
 	return kit
 
-## Sirve también para dobles de cine y para los aviones estacionados.
+## Sin inventario previo se monta la dotación completa. En los dobles sólo
+## quedan los primeros puestos, porque Armament suelta desde el último.
 func install(model: Node3D, remaining := -1) -> Array[Node3D]:
 	var mounts: Array[Node3D] = []
 	if rack:
 		model.add_child(rack.instantiate())
-	for pos in stations_m:
+	var count := stations_m.size() if remaining < 0 else mini(remaining,stations_m.size())
+	for i in count:
 		var item := store.instantiate() as Node3D
-		item.position = pos
-		item.visible = remaining < 0 or mounts.size() < remaining
+		item.position = stations_m[i]
 		model.add_child(item)
 		mounts.append(item)
 	return mounts
