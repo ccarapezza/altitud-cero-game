@@ -8,7 +8,8 @@ var folder: String
 func _ready() -> void:
 	folder = OS.get_cmdline_user_args()[0]
 	game = preload("res://scenes/Campaign.tscn").instantiate()
-	game.missions[0] = preload("res://data/campaign/observacion.tres")
+	if not OS.get_cmdline_user_args().has("--fichas"):
+		game.missions[0] = preload("res://data/campaign/observacion.tres")
 	add_child(game)
 	_capture.call_deferred()
 
@@ -22,6 +23,17 @@ func _shot(id: String) -> void:
 	print(path,"  draws ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 
 func _capture() -> void:
+	if OS.get_cmdline_user_args().has("--fichas"):
+		game.choose(&"brief")
+		var sheet := game.menu.sheet
+		for i in sheet.views.size():
+			if i>0:
+				sheet.next_view()
+			await _settle()
+			await _shot("ficha-%s-%d" % [game.mission.airframe.id,i+1])
+		game.choose(&"back")
+		await _finish()
+		return
 	if OS.get_cmdline_user_args().has("--armamento"):
 		await _weapons()
 		await _finish()
@@ -32,6 +44,7 @@ func _capture() -> void:
 		return
 	await _shot("home")
 	game.choose(&"brief")
+	await _settle()
 	await _shot("brief")
 	game.choose(&"help")
 	await _shot("help")
@@ -119,6 +132,10 @@ func _airframe() -> void:
 	game.click.stop()
 	remove_child(game)
 	game.queue_free()
+
+func _settle() -> void:
+	while game._crew_loader.loading() or (game.menu.sheet and game.menu.sheet.is_processing()):
+		await get_tree().process_frame
 
 func _finish() -> void:
 	var drain := Time.get_ticks_msec()+220

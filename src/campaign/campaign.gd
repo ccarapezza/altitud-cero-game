@@ -35,7 +35,7 @@ static func load_settings(path := CONFIG) -> Dictionary:
 
 func _ready() -> void:
 	settings = load_settings()
-	Input.joy_connection_changed.connect(_joy_changed)
+	Bindings.pad_lost.connect(_pause_on_inactive)
 	add_child(south)
 	var layer := CanvasLayer.new()
 	layer.layer = 12
@@ -90,6 +90,8 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_crew_loader.collect()
+	if menu.sheet:
+		menu.sheet.status(_crew_loader.loading())
 	var target := -10.0
 	if film:
 		target = -27.
@@ -113,6 +115,8 @@ func _page(id: StringName, focus: StringName = &"") -> void:
 	else:
 		_crew_loader.clear()
 	menu.display(id,mission,settings,result,focus)
+	if menu.sheet:
+		menu.sheet.status(_crew_loader.loading())
 
 func choose(action: StringName) -> void:
 	_tick(true)
@@ -220,7 +224,7 @@ func _play_film(sequence: FilmSequence) -> void:
 	film.finished.connect(_finish_film)
 	if sequence.in_person:
 		_crew_loader.collect(true)
-	film.begin(sequence,mission,south,settings,menu.use_pad)
+	film.begin(sequence,mission,south,settings)
 
 func _finish_film(cancel := false) -> void:
 	if not film:
@@ -263,7 +267,6 @@ func _start() -> void:
 		run.director.returning.connect(_crew_loader.prepare.bind(mission.roster))
 	add_child(run)
 	run.apply_settings(settings)
-	run.hud.state.use_pad = menu.use_pad
 	run.camera.set_mode(_last_view)
 
 func _pause(help := false) -> void:
@@ -305,68 +308,53 @@ func _close() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if film:
-			film.set_paused(true)
-		elif run and not menu.visible:
-			_pause()
+		_pause_on_inactive()
 
-func _joy_changed(_device: int, connected: bool) -> void:
-	if not connected and menu.use_pad:
-		if film:
-			film.set_paused(true)
-		elif run and not menu.visible:
-			_pause()
+func _pause_on_inactive() -> void:
+	if film:
+		film.set_paused(true)
+	elif run and not menu.visible:
+		_pause()
 
 func _input(event: InputEvent) -> void:
-	if film:
-		if event.is_pressed() and not event.is_echo():
-			var pad_button := event as InputEventJoypadButton
-			if (event is InputEventKey and event.keycode==KEY_TAB) or (pad_button and pad_button.button_index==JOY_BUTTON_X):
-				film.toggle_portraits()
-			elif (pad_button and pad_button.button_index == JOY_BUTTON_Y) or (event is InputEventKey and event.keycode == KEY_SPACE):
-				film.set_paused(not film.paused)
-			elif event.is_action_pressed(&"ui_cancel") or (pad_button and pad_button.button_index == JOY_BUTTON_B):
-				_finish_film(true)
-			elif event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"restart_mission"):
-				_finish_film()
+	Bindings.observe(event)
+	if menu.visible and menu.editor and menu.editor.handle(event):
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventJoypadMotion and absf(event.axis_value) > .38 and run and not menu.visible:
-		menu.use_pad = true
-		run.hud.state.use_pad = true
+	if film:
+		if event.is_action_pressed(&"switch_presentation"):
+			film.toggle_portraits()
+		elif event.is_action_pressed(&"film_pause"):
+			film.set_paused(not film.paused)
+		elif event.is_action_pressed(&"ui_cancel"):
+			_finish_film(true)
+		elif event.is_action_pressed(&"film_skip"):
+			_finish_film()
+		get_viewport().set_input_as_handled()
 		return
-	if not event.is_pressed() or event.is_echo():
+	if not (event is InputEventKey or event is InputEventJoypadButton) or not event.is_pressed() or event.is_echo():
 		return
-	var pad := event is InputEventJoypadButton
-	if not pad and not event is InputEventKey:
-		return
-	if menu.use_pad != pad:
-		menu.use_pad = pad
-		menu.prompt()
-		if run:
-			run.hud.state.use_pad = pad
-	var key: int = event.button_index if pad else event.keycode
-	var cancel := key == JOY_BUTTON_B if pad else key == KEY_ESCAPE
 	if menu.visible:
-		if pad and key == JOY_BUTTON_A:
-			get_viewport().set_input_as_handled()
+		if menu.sheet and event.is_action_pressed(&"switch_presentation"):
+			menu.sheet.next_view()
+		elif event is InputEventJoypadButton and event.is_action_pressed(&"ui_accept"):
 			menu.activate()
+		elif event.is_action_pressed(&"ui_cancel"):
+			_back()
+		else:
 			return
-		if not cancel:
-			return
-		_back()
 	elif run:
 		if south.impact:
-			if cancel or event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"restart_mission"):
+			if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"film_skip"):
 				south.finish_impact()
-		elif (pad and key==JOY_BUTTON_START) or (not pad and cancel):
+		elif event.is_action_pressed(&"pause_flight"):
 			_pause()
 		elif event.is_action_pressed(&"toggle_help"):
 			_pause(true)
-		elif mission.weapons_practice and (key == JOY_BUTTON_A if pad else key in [KEY_ENTER,KEY_KP_ENTER]):
+		elif mission.weapons_practice and event.is_action_pressed(&"finish_practice"):
 			run.director.end_exercise()
-		elif (pad and key in [JOY_BUTTON_A,JOY_BUTTON_B]) or (not pad and key in [KEY_1,KEY_2,KEY_KP_1,KEY_KP_2]):
-			run.director.respond(key==JOY_BUTTON_B if pad else key in [KEY_2,KEY_KP_2])
+		elif event.is_action_pressed(&"reply_first") or event.is_action_pressed(&"reply_second"):
+			run.director.respond(event.is_action_pressed(&"reply_second"))
 		else:
 			return
 	get_viewport().set_input_as_handled()

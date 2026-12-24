@@ -26,7 +26,7 @@ func _measure() -> void:
 		loader.collect(true)
 		var film := MissionFilm.new()
 		add_child(film)
-		film.begin(DATA.briefing,DATA,sea,Campaign.DEFAULTS.duplicate(),false)
+		film.begin(DATA.briefing,DATA,sea,Campaign.DEFAULTS.duplicate())
 		film.set_process(false)
 		film.radio.set_process(false)
 		print("Preparar plano %.1f ms" % ((Time.get_ticks_usec()-t)*.001))

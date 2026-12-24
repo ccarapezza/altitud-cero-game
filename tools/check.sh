@@ -26,7 +26,7 @@ fails=0
 section() { printf '\n── %s\n' "$1"; }
 bad() { fails=$((fails + 1)); printf '   FALLA  %s\n' "$1"; }
 good() { printf '   ok     %s\n' "$1"; }
-godot() { "$BIN" --headless --path . "$@" 2>&1 | grep -vE '^Godot Engine|^$'; return "${PIPESTATUS[0]}"; }
+godot() { ALTITUD_DEFAULT_CONTROLS=1 "$BIN" --headless --path . "$@" 2>&1 | grep -vE '^Godot Engine|^$'; return "${PIPESTATUS[0]}"; }
 
 # ── 1. Compila ───────────────────────────────────────────────────────────────
 section "1. Compila"
@@ -112,6 +112,13 @@ echo "$film_log" | sed 's/^/   /'
 if [ "$film_status" -ne 0 ] || ! grep -q 'FilmSmoke: 0 fallo(s)' <<< "$film_log" || grep -q 'ERROR:' <<< "$film_log"; then
 	bad "fallaron las secuencias o el canal de diálogo"
 fi
+controls_log="$(godot --fixed-fps 30 --quit-after 20000 res://tests/ControlsSmoke.tscn)"
+controls_status=$?
+echo "$controls_log" | sed 's/^/   /'
+if [ "$controls_status" -ne 0 ] || ! grep -q 'ControlsSmoke: 0 fallo(s)' <<< "$controls_log" || grep -q 'ERROR:' <<< "$controls_log"; then
+	bad "falló el cambio de dispositivo o la reasignación de controles"
+fi
+
 campaign_log="$(godot --fixed-fps 30 --quit-after "$audio_limit" res://tests/CampaignSmoke.tscn)"
 campaign_status=$?
 echo "$campaign_log" | sed 's/^/   /'

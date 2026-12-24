@@ -20,14 +20,18 @@ var page: StringName
 var column: Control
 var shade := GradientTexture2D.new()
 var buttons: Array[Button] = []
-var use_pad := false
+var use_pad: bool:
+	get: return Bindings.use_pad
 var _choice := StringName()
 var _actions: Array[StringName] = []
-var _hint: Label
+var editor: ControlsEditor
+var _group := 0
+var _help_rows := []
 var _airframe: Label
 var _wide := false
 var _focus_sound := false
 var memory_index := 0
+var sheet: AircraftSheet
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -39,18 +43,29 @@ func _ready() -> void:
 	column = Control.new()
 	column.size = Vector2(880,1080)
 	add_child(column)
+	Bindings.changed.connect(queue_redraw)
 	resized.connect(_layout)
+	hidden.connect(_close_sheet)
 	_layout()
 
+func _close_sheet() -> void:
+	if sheet:
+		remove_child(sheet)
+		sheet.queue_free()
+		sheet = null
+
 func _layout() -> void:
-	column.position = Vector2(maxf(92.,size.x*.073),(size.y-1080)*.5)
-	if _hint:
-		_hint.position.y = size.y-83
+	if sheet:
+		column.position = (size-AircraftSheet.PAGE)*.5
+	else:
+		column.position = Vector2(maxf(92.,size.x*.073),(size.y-1080)*.5)
 	if _airframe:
 		_airframe.position = size-Vector2(770,83)
 	queue_redraw()
 
 func _draw() -> void:
+	if sheet:
+		return
 	var w := size.x
 	if _wide:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("#0815205a"))
@@ -58,6 +73,41 @@ func _draw() -> void:
 	draw_texture_rect(shade,Rect2(0,0,w,size.y),false)
 	draw_rect(Rect2(0,size.y-111,size.x,111),Color("#08141db8"))
 	draw_line(Vector2(0,size.y-111),Vector2(size.x,size.y-111),Color("#d5dccc4a"),2)
+	var at := Vector2(column.position.x,size.y-47)
+	var nav := "{ui_up} {ui_down}   Mover       {ui_accept}   Elegir       {ui_cancel}   Volver"
+	if editor:
+		nav = editor.navigation()
+		ControlGlyphs.line(self,TEXT,at,nav,24,ICE,1090)
+	elif page == &"home":
+		# Se pueden descubrir ambos esquemas sin tocar primero el joystick.
+		ControlGlyphs.line(self,TEXT,at,nav,22,ICE,515,HORIZONTAL_ALIGNMENT_LEFT,ControlGlyphs.Device.KEYBOARD)
+		draw_line(at+Vector2(545,-31),at+Vector2(545,14),Color(ICE,.36),1.)
+		ControlGlyphs.line(self,TEXT,at+Vector2(578,0),nav,22,ICE,488,HORIZONTAL_ALIGNMENT_LEFT,ControlGlyphs.Device.PAD)
+	else:
+		ControlGlyphs.line(self,TEXT,at,nav,24,ICE,1000)
+	if page == &"practice":
+		var first := "{toggle_camera}   Cambiar cámara        {toggle_help}   Ayuda"
+		var second := "{drop_bomb}   Soltar bomba        {fire_cannon}   Cañón"
+		match _choice:
+			&"sea_pass":
+				first = "{toggle_camera}   Cambiar cámara        {toggle_help}   Tablero"
+				second = "{restart_mission}   Repetir        "
+				second += "Mantené {toggle_help} para volver" if use_pad else "{ui_cancel}   Volver al menú"
+			&"weapons":
+				second = "{campaign_bomb}   Suelta del A-4B        {campaign_cannon}   Ráfaga"
+			&"observation":
+				second = "{observe_contact}   Observar        {reply_first} {reply_second}   Responder"
+		ControlGlyphs.line(self,TEXT,column.position+Vector2(0,534),first,24,ICE,779)
+		ControlGlyphs.line(self,TEXT,column.position+Vector2(0,580),second,24,ICE,779)
+	if page == &"help":
+		var origin := column.position+Vector2(0,289)
+		draw_string(MONO,origin+Vector2(409,-39),"TECLADO",HORIZONTAL_ALIGNMENT_LEFT,-1,20,AMBER if not use_pad else ICE)
+		draw_string(MONO,origin+Vector2(669,-39),"JOYSTICK",HORIZONTAL_ALIGNMENT_LEFT,-1,20,AMBER if use_pad else ICE)
+		for row: Array in _help_rows:
+			draw_string(TEXT,origin,row[0],HORIZONTAL_ALIGNMENT_LEFT,400,26,PAPER)
+			ControlGlyphs.line(self,TEXT,origin+Vector2(409,0),row[1],24,ICE,238,HORIZONTAL_ALIGNMENT_LEFT,ControlGlyphs.Device.KEYBOARD)
+			ControlGlyphs.line(self,TEXT,origin+Vector2(669,0),row[1],24,ICE,248,HORIZONTAL_ALIGNMENT_LEFT,ControlGlyphs.Device.PAD)
+			origin.y += 42
 	var p := column.position+Vector2(0,83)
 	for j in range(3):
 		draw_rect(Rect2(p+Vector2(0,j*9),Vector2(47,9)),PAPER if j==1 else Color("#80badd"))
@@ -77,11 +127,11 @@ func _label(value: String, y: int, px: int, color: Color, font: Font = TEXT, wid
 	column.add_child(label)
 	return label
 
-func _button(action: StringName, value: String, y: int, width := 576, height := 70) -> void:
+func _button(action: StringName, value: String, y: int, width := 576, height := 70, x := 0) -> void:
 	var b := Button.new()
 	b.name = action
 	b.text = value
-	b.position = Vector2(0,y)
+	b.position = Vector2(x,y)
 	b.size = Vector2(width,height)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.add_theme_font_override(&"font",TEXT)
@@ -99,6 +149,15 @@ func _button(action: StringName, value: String, y: int, width := 576, height := 
 	focus.border_width_left = 5
 	focus.border_color = AMBER
 	focus.border_width_bottom = 0
+	if sheet:
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.add_theme_font_size_override(&"font_size",26)
+		line.content_margin_left = 0
+		focus.content_margin_left = 0
+		focus.border_width_left = 0
+		focus.bg_color = AMBER
+		for kind in ["hover","focus","pressed","hover_pressed"]:
+			b.add_theme_color_override("font_"+kind+"_color",INK)
 	b.add_theme_stylebox_override(&"normal",line)
 	b.add_theme_stylebox_override(&"focus",focus)
 	b.add_theme_stylebox_override(&"hover",focus)
@@ -112,19 +171,70 @@ func _button(action: StringName, value: String, y: int, width := 576, height := 
 
 func _focus(action: StringName) -> void:
 	_choice = action
+	if page == &"practice":
+		queue_redraw()
+	if editor:
+		editor.focus(action)
 	if _focus_sound:
 		highlighted.emit()
 
 func _choose(action: StringName) -> void:
-	selected.emit(action)
+	if editor and action != &"back":
+		editor.listen(action)
+	else:
+		selected.emit(action)
 
 func activate() -> void:
 	if _choice in _actions:
-		selected.emit(_choice)
+		_choose(_choice)
 
-func prompt() -> void:
-	if _hint:
-		_hint.text = "D-PAD    Mover         A    Elegir         B    Volver" if use_pad else "↑ ↓    Mover         ENTER    Elegir         ESC    Volver"
+func _change_group(group: int, mission: MissionDef, settings: Dictionary) -> void:
+	_group = group
+	highlighted.emit()
+	display(&"controls",mission,settings,{})
+
+func _controls(mission: MissionDef, settings: Dictionary) -> void:
+	_label("CONTROLES",113,85,PAPER,HEAD)
+	editor = ControlsEditor.new()
+	editor.group = _group
+	editor.inverted = settings.invert
+	editor.group_changed.connect(_change_group.bind(mission,settings))
+	editor.status_changed.connect(queue_redraw)
+	var y := 345
+	for id: StringName in Bindings.ACTIONS[_group]:
+		_button(id,Bindings.title(id,settings.invert),y,948,53)
+		buttons.back().add_theme_font_size_override(&"font_size",25)
+		y += 54
+	_button(&"reset_controls","Restablecer todos los controles",850,948,52)
+	_button(&"back","Volver",904,948,52)
+	column.add_child(editor)
+
+func _help(mission: MissionDef, settings: Dictionary) -> void:
+	_label("CONTROLES",111,83,PAPER,HEAD)
+	_help_rows = [
+		["Bajar / subir el morro","{pitch_down}   {pitch_up}" if settings.invert else "{pitch_up}   {pitch_down}"],
+		["Izquierda / derecha","{roll_left}   {roll_right}"],["Más / menos gas","{throttle_up}   {throttle_down}"],
+		["Seguir la carga" if mission.weapons_practice else "Observar el buque","{observe_contact}"]]
+	var tip := "Para virar, incliná un instante y tirá de la palanca. "
+	tip += "Para nivelar, soltá ambos mandos." if settings.assist else "En manual, enderezá las alas con un toque opuesto."
+	if mission.weapons().store:
+		_help_rows.append(["1ª pasada · Bombas" if mission.strike else "Soltar bombas","{campaign_bomb}"])
+		_help_rows.append(["2ª pasada · Cañones" if mission.strike else "Ráfaga de cañón","{campaign_cannon}"])
+	else:
+		_help_rows.append(["Cañón · fuego prohibido","{campaign_cannon}"])
+	if mission.weapons_practice:
+		_help_rows.append(["Terminar y ver parte","{finish_practice}"])
+		tip = "Mantené el control de observación durante la suelta para seguir las bombas inertes. Seguís pilotando."
+	elif mission.strike:
+		tip = "Podés pasar de largo en ambas ocasiones. Volvé con la escuadrilla."
+	else:
+		_help_rows.append(["Responder por radio","{reply_first}   {reply_second}"])
+	_help_rows.append_array([["Cambiar vista","{toggle_camera}"],["Ayuda","{toggle_help}"],["Pausa","{pause_flight}"]])
+	if mission.refuel:
+		tip += " Alineá con toques cortos y medio gas. Con luz verde, mantené la posición. Al completar la carga, reducí gas."
+	_label(tip,706,24,ICE,TEXT,893)
+	_button(&"controls","Configurar controles",837,709,58)
+	_button(&"back","Volver",897,709,58)
 
 func _practice_report(result: Dictionary) -> void:
 	var log: Dictionary = result.weapons
@@ -159,6 +269,10 @@ func _passes(result: Dictionary) -> void:
 	_label("DOS Y TRES    /    BOMBAS SOLTADAS   %d" % others,559,22,ICE,MONO)
 
 func display(next: StringName, mission: MissionDef, settings: Dictionary, result: Dictionary, preferred: StringName = &"") -> void:
+	_close_sheet()
+	if page != &"controls":
+		_group = 0
+	editor = null
 	page = next
 	_focus_sound = false
 	for item in column.get_children():
@@ -166,14 +280,28 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 		item.queue_free()
 	buttons.clear()
 	_actions.clear()
-	if not _hint:
-		_hint = _label("",0,21,ICE,MONO,1050)
-		_hint.reparent(self,false)
-		_hint.position.x = 98
+	if not _airframe:
 		_airframe = _label("",0,21,PAPER,MONO,675)
 		_airframe.reparent(self,false)
 		_airframe.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	prompt()
+	var illustrated := page==&"brief" and mission.airframe.has_sheet()
+	_airframe.visible = not illustrated and page != &"controls"
+	column.mouse_filter = MOUSE_FILTER_IGNORE if illustrated else MOUSE_FILTER_STOP
+	if illustrated:
+		sheet = AircraftSheet.new()
+		add_child(sheet)
+		move_child(sheet,0)
+		sheet.setup(mission,settings.reduced)
+		sheet.view_changed.connect(highlighted.emit)
+		var x := 72
+		if mission.briefing and mission.briefing.playable():
+			_button(&"plan","Ver el plan y volar",978,365,72,x)
+			x += 381
+		_button(&"launch","Ir directo al vuelo",978,342,72,x)
+		_button(&"help","Ver controles",978,275,72,x+358)
+		_button(&"back","Volver",978,190,72,x+649)
+		_finish_layout(preferred,false)
+		return
 	_airframe.text = (mission.airframe.designation+"    /    "+mission.unit).to_upper()
 	_wide = page != &"home"
 	_label("MALVINAS    /    1982",77,25,ICE,MONO,680,68)
@@ -203,7 +331,6 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 			_label("POLÍGONO",199,117,PAPER,HEAD)
 			var mode := "asistidos" if settings.assist else "manuales"
 			_label("Mandos %s. Practicá el vuelo, probá el armamento con bombas inertes o aprendé a observar e informar por radio." % mode,362,30,PAPER,TEXT,806)
-			_label("C  /  Y     Cambiar cámara      H  /  Back     Ayuda\nB  /  LB    Suelta del A-4B     F  /  RB       Ráfaga",515,24,ICE,MONO,872)
 			_button(&"training","Entrar al polígono",611)
 			_button(&"sea_pass","Pasada rasante · 5 m",682)
 			_button(&"weapons","Armamento · A-4B",753)
@@ -219,47 +346,19 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 			_button(&"abandon","Volver al menú",695)
 		&"settings":
 			_label("AJUSTES",123,93,PAPER,HEAD)
-			var y := 294
+			var y := 264
 			for k: StringName in OPTIONS:
 				_button(k,OPTIONS[k],y,709,62)
 				_label("SÍ" if settings[k] else "NO",y+11,24,AMBER if settings[k] else ICE,MONO,90,630)
 				y += 64
 			_button(&"volume","Volumen general",y,709,62)
 			_label("%d %%" % settings.volume,y+11,24,AMBER,MONO,130,576)
-			_button(&"back","Volver",y+89,709)
+			_button(&"controls","Configurar controles",y+64,709,62)
+			_button(&"back","Volver",y+145,709,62)
+		&"controls":
+			_controls(mission,settings)
 		&"help":
-			_label("CONTROLES",136,99,PAPER,HEAD)
-			var pitch := "Subir / bajar" if settings.invert else "Bajar / subir"
-			var rows := [
-				[pitch,"W / S","Stick ↑ / ↓"],["Inclinar","A / D","Stick ← / →"],
-				["Más / menos gas","E / Q","RT / LT"],["Observar al esperar","Espacio","X"],["Responder","1 / 2","A / B"],
-				["Cañón · fuego prohibido","F","RB"],["Cambiar vista","C","Y"],["Ayuda","H","Back"],["Pausa","Esc","Start"]]
-			if mission.weapons_practice:
-				rows[3] = ["Seguir la carga","Espacio","X"]
-				rows[4] = ["Soltar bombas","B","LB"]
-				rows[5] = ["Ráfaga de cañón","F","RB"]
-				rows[7] = ["Terminar y ver parte","Enter","A"]
-			elif mission.strike:
-				rows[3] = ["Observar el buque","Espacio","X"]
-				rows[4] = ["1ª pasada · Bombas","B","LB"]
-				rows[5] = ["2ª pasada · Cañones","F","RB"]
-			elif mission.weapons().store:
-				rows[3] = ["Soltar bombas","B","LB"]
-				rows[5] = ["Ráfaga de cañón","F","RB"]
-			for i in rows.size():
-				_label(rows[i][0],284+i*46,28,PAPER,TEXT,350)
-				_label(rows[i][1],284+i*46,26,AMBER,MONO,188,366)
-				_label(rows[i][2],284+i*46,26,ICE,MONO,258,575)
-			var tip := "Para virar, incliná un instante y tirá de la palanca. "
-			tip += "Para nivelar, soltá ambos mandos." if settings.assist else "En manual, enderezá las alas con un toque opuesto."
-			if mission.weapons_practice:
-				tip = "Las bombas son inertes. Mantené Espacio o X durante la suelta para ver la caída. Seguís pilotando. El parte registra los contactos con la réplica del buque."
-			if mission.strike:
-				tip = "Podés pasar de largo en ambas ocasiones. Volvé con la escuadrilla."
-			if mission.refuel:
-				tip += " Alineá con toques cortos y medio gas. Con luz verde, mantené la posición. Al completar la carga, reducí gas."
-			_label(tip,712,24,ICE,TEXT,808)
-			_button(&"back","Volver",861)
+			_help(mission,settings)
 		&"result":
 			if mission.weapons_practice:
 				_practice_report(result)
@@ -348,6 +447,9 @@ func _finish_layout(preferred: StringName, completed: bool) -> void:
 		var b := buttons[i]
 		b.focus_neighbor_top = buttons[posmod(i-1,buttons.size())].get_path()
 		b.focus_neighbor_bottom = buttons[(i+1)%buttons.size()].get_path()
+		if sheet:
+			b.focus_neighbor_left = b.focus_neighbor_top
+			b.focus_neighbor_right = b.focus_neighbor_bottom
 	var pick := maxi(0,_actions.find(preferred))
 	if completed and preferred.is_empty():
 		pick = 1

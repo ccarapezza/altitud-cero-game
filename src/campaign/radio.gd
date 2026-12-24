@@ -3,6 +3,7 @@ extends Control
 ## Un canal compartido por el vuelo y las secuencias. Cada disparo sustituye
 ## el bloque anterior. El reloj avanza incluso sin tarjeta de sonido.
 
+const TITLES := preload("res://src/campaign/film_titles.gd")
 const FACE := preload("res://assets/fonts/NotoSans-SemiBold.ttf")
 const MONO := preload("res://assets/fonts/NotoSansMono-Medium.ttf")
 const PAPER := Color("#f6f0dd")
@@ -248,30 +249,11 @@ func _draw() -> void:
 		draw_multiline_string(FACE,shown+Vector2(25,92),current.text,HORIZONTAL_ALIGNMENT_LEFT,width-54.,30)
 
 func _conversation(badge: String, right: bool, caption: bool) -> void:
-	var base := size.y-79.
+	var base := size.y-TITLES.FOOT
 	var extent := minf(size.x*.248,(base-74.)*.6)
 	_photo.size = Vector2.ONE*extent
 	_photo.position = Vector2(size.x-extent if right else 0.,base-extent)
-	var limit := minf(size.x-extent-158.,1160.)
-	var align := HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
-	var area := FACE.get_multiline_string_size(current.text,align,limit,36) if caption else Vector2.ZERO
-	var width := maxf(area.x,MONO.get_string_size(badge,align,-1,25).x)+80.
-	var height := area.y+76.
-	var x := size.x-extent-width-20. if right else extent+20.
-	var y := base-height-42.
-	draw_rect(Rect2(x,y,width,height),Color("#081017e6"))
-	draw_rect(Rect2(x+width-5. if right else x,y,5.,height),GOLD)
-	draw_string(MONO,Vector2(x+38.,y+42.),badge,align,width-76.,25,GOLD)
-	if caption:
-		draw_multiline_string(FACE,Vector2(x+38.,y+93.),current.text,align,width-76.,36,-1,PAPER)
+	TITLES.dialogue(self,badge,current.text if caption else "",1 if right else -1,extent)
 
 func _subtitle(badge: String) -> void:
-	var w := minf(size.x-166.,1470.)
-	var text_size := FACE.get_multiline_string_size(current.text,HORIZONTAL_ALIGNMENT_CENTER,w,34)
-	var h := text_size.y + (58. if badge else 24.)
-	var y := size.y-105.-h
-	var span := maxf(text_size.x, MONO.get_string_size(badge,HORIZONTAL_ALIGNMENT_LEFT,-1,23).x)+70.
-	draw_rect(Rect2((size.x-span)*.5,y,span,h),Color("#090e12cc"))
-	if badge:
-		draw_string(MONO,Vector2(0,y+32),badge,HORIZONTAL_ALIGNMENT_CENTER,size.x,23,GOLD)
-	draw_multiline_string(FACE,Vector2((size.x-w)*.5,y+(73. if badge else 45.)),current.text,HORIZONTAL_ALIGNMENT_CENTER,w,34,-1,PAPER)
+	TITLES.dialogue(self,badge,current.text)

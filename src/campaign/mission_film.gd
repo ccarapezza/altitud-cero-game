@@ -3,6 +3,8 @@ extends Node3D
 ## Secuenciador de planos. No mueve al jugador ni modifica Engine.time_scale.
 signal finished
 
+const TITLES := preload("res://src/campaign/film_titles.gd")
+
 var sequence: FilmSequence
 var camera := Camera3D.new()
 var radio := FlightRadio.new()
@@ -19,12 +21,13 @@ var _reverse_at := INF
 var _reduced := false
 var _sea: SouthAtlantic
 var _overlay := Control.new()
-var _pad := false
+var _can_return := false
 
-func begin(data: FilmSequence, mission: MissionDef, sea: SouthAtlantic, settings: Dictionary, pad: bool) -> void:
+func begin(data: FilmSequence, mission: MissionDef, sea: SouthAtlantic, settings: Dictionary) -> void:
 	sequence = data
+	_can_return = data == mission.briefing
 	_sea = sea
-	_pad = pad
+	Bindings.changed.connect(_overlay.queue_redraw)
 	_reduced = settings.reduced
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	sea.showcase.hide()
@@ -57,6 +60,8 @@ func begin(data: FilmSequence, mission: MissionDef, sea: SouthAtlantic, settings
 	# Muestrear la voz antes de aplicar la actuación en el mismo cuadro.
 	radio.process_priority = process_priority-1
 	radio.configure(settings)
+	if sequence.in_person:
+		TITLES.matte(layer)
 	layer.add_child(radio)
 	radio.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_overlay)
@@ -157,26 +162,32 @@ func _draw_overlay() -> void:
 	if shot_index >= sequence.shots.size():
 		return
 	var shot := sequence.shots[shot_index]
+	var prompt := "{film_pause}  "+("Seguir" if paused else "Pausa")+"      {film_skip}  Omitir"
+	if can_toggle_portraits():
+		var switch := "Modelos 3D" if portraits_only else "Retratos"
+		prompt = "{switch_presentation}  "+switch+"      "+prompt
+	if _can_return:
+		prompt += "      {ui_cancel}  Volver"
+	if sequence.in_person:
+		TITLES.overlay(_overlay,shot,prompt,shot_index,sequence.shots.size(),_shot_time,_duration,paused,_reduced)
+	else:
+		_draw_flight(shot,prompt)
+	var fade := minf(_shot_time if shot_index==0 else 1.,_duration-_shot_time if shot_index==sequence.shots.size()-1 else 1.)
+	if fade < .39:
+		_overlay.draw_rect(Rect2(Vector2.ZERO,_overlay.size),Color(0.,0.,0.,1.-smoothstep(0.,.39,fade)))
+
+func _draw_flight(shot: FilmShot, prompt: String) -> void:
 	var w := _overlay.size.x
 	var h := _overlay.size.y
 	var dark := Color("#080e12")
 	_overlay.draw_rect(Rect2(0,0,w,74),dark)
 	_overlay.draw_rect(Rect2(0,h-79,w,79),dark)
 	_overlay.draw_string(FlightRadio.MONO,Vector2(66,47),shot.caption.to_upper(),HORIZONTAL_ALIGNMENT_LEFT,w-350.,24,FlightRadio.PAPER)
-	var prompt := "Y  Pausa      A  Omitir" if _pad else "Espacio  Pausa      Enter  Omitir"
-	if paused:
-		prompt = "Y  Seguir      A  Omitir" if _pad else "Espacio  Seguir      Enter  Omitir"
-	if can_toggle_portraits():
-		var switch := "Modelos 3D" if portraits_only else "Retratos"
-		prompt = ("X" if _pad else "Tab")+"  "+switch+"      "+prompt
-	var width := FlightRadio.MONO.get_string_size(prompt,HORIZONTAL_ALIGNMENT_LEFT,-1,23).x+4.
+	var room := minf(1040.,maxf(650.,w-150.-FlightRadio.MONO.get_string_size(shot.note,HORIZONTAL_ALIGNMENT_LEFT,-1,23).x))
+	var width := ControlGlyphs.line(_overlay,FlightRadio.MONO,Vector2(w-room-65,h-30),prompt,23,FlightRadio.PAPER,room,HORIZONTAL_ALIGNMENT_RIGHT)
 	_overlay.draw_string(FlightRadio.MONO,Vector2(58,h-30),shot.note,HORIZONTAL_ALIGNMENT_LEFT,w-width-150.,23,FlightRadio.ICE)
-	_overlay.draw_string(FlightRadio.MONO,Vector2(w-width-65,h-30),prompt,HORIZONTAL_ALIGNMENT_RIGHT,width,23,FlightRadio.PAPER)
 	var x := w-62.-sequence.shots.size()*43.
 	for i in sequence.shots.size():
 		_overlay.draw_rect(Rect2(x+i*43,34,36,5),Color("#47555c"))
 		if i <= shot_index:
 			_overlay.draw_rect(Rect2(x+i*43,34,36*(_shot_time/_duration if i==shot_index else 1.),5),FlightRadio.GOLD)
-	var fade := minf(_shot_time if shot_index==0 else 1.,_duration-_shot_time if shot_index==sequence.shots.size()-1 else 1.)
-	if fade < .39:
-		_overlay.draw_rect(Rect2(Vector2.ZERO,_overlay.size),Color(0.,0.,0.,1.-smoothstep(0.,.39,fade)))

@@ -52,7 +52,7 @@ func _load_film() -> void:
 		crew.clear()
 	film = MissionFilm.new()
 	add_child(film)
-	film.begin(mission.briefing,mission,sea,Campaign.load_settings(),false)
+	film.begin(mission.briefing,mission,sea,Campaign.load_settings())
 	film.finished.connect(_select.bind(0))
 	if mission!=MISSION:
 		film.stage.get_node("Mesa").position = Recast.OFFSET

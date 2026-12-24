@@ -52,7 +52,8 @@ func _test() -> void:
 	var loader := game._crew_loader
 	var scheduled := loader.loading() and loader._pending.is_empty() and loader._ready.is_empty()
 	game.choose(&"back")
-	check(scheduled and not loader.loading(), "volver en el mismo cuadro cancela la precarga sin abrir modelos")
+	check(scheduled and not loader.loading() and not game.menu.sheet and not get_viewport().disable_3d,
+		"volver en el mismo cuadro cancela la precarga y recupera la portada 3D")
 	game.choose(&"brief")
 	loader.collect()
 	game.choose(&"back")
@@ -67,9 +68,21 @@ func _test() -> void:
 	key(KEY_ENTER)
 	await get_tree().process_frame
 	check(game.menu.page==&"brief","Enter abre el parte")
+	var sheet := game.menu.sheet
+	var focus := get_viewport().gui_get_focus_owner()
+	check(sheet and sheet.index==0 and sheet.plane.has_node("Depositos") and not sheet.plane.has_node("TER"),
+		"el tutorial abre la ficha con tanques y sin el soporte central")
+	key(KEY_TAB)
+	await get_tree().process_frame
+	check(sheet.index==1 and not sheet._pins.any(func(p): return p.anchor==AircraftCallout.Anchor.STORE)
+		and get_viewport().gui_get_focus_owner()==focus,"Tab cambia la vista sin anunciar bombas ni quitar el foco al plan")
+	pad(JOY_BUTTON_X)
+	await get_tree().process_frame
+	check(sheet.index==0 and sheet.use_pad and not game.film,"X en el mando vuelve a la primera vista")
 	pad(JOY_BUTTON_A)
 	await get_tree().process_frame
-	check(game.film != null and game.run==null and not game.south.visible, "plan en el hangar antes de tomar los mandos")
+	check(game.film != null and game.run==null and not game.south.visible and not game.menu.sheet
+		and not get_viewport().disable_3d,"plan en el hangar antes de tomar los mandos")
 	var loaded: Dictionary[String, WeakRef] = {}
 	for path in game._crew_loader._ready:
 		loaded[path] = weakref(game._crew_loader._ready[path])
@@ -114,8 +127,8 @@ func _test() -> void:
 	check(not r.radio.voice.stream_paused and not game.menu.visible,"reanudar conserva la toma")
 	check(not r.sound.wind.stream_paused and not r.sound.engine.stream_paused, "se reanudan las dos capas de sonido")
 	pad(JOY_BUTTON_Y)
-	game._joy_changed(0,false)
-	check(game.menu.visible and game.menu.page==&"pause","desconectar el mando activo pausa el vuelo")
+	Input.joy_connection_changed.emit(0,false)
+	check(game.menu.visible and game.menu.page==&"pause" and not game.menu.use_pad,"desconectar el mando activo pausa el vuelo y devuelve las ayudas al teclado")
 	game.choose(&"resume")
 	key(KEY_C)
 	key(KEY_C)
