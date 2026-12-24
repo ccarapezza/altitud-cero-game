@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Airframe" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="Airframe" format=3]
 
 [ext_resource type="Script" path="res://src/campaign/airframe.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/A4B.tscn" id="2"]
@@ -7,6 +7,9 @@
 [ext_resource type="Script" path="res://src/weapons/weapon_loadout.gd" id="kit"]
 [ext_resource type="Resource" path="res://data/weapons/observacion.tres" id="observation"]
 [ext_resource type="Resource" path="res://data/weapons/trueno.tres" id="trueno"]
+[ext_resource type="Script" path="res://src/campaign/aircraft_diagram.gd" id="diagram"]
+[ext_resource type="Resource" path="res://data/campaign/a4b_sistemas.tres" id="systems"]
+[ext_resource type="Resource" path="res://data/campaign/a4b_carga.tres" id="stores"]
 
 [resource]
 script = ExtResource("1")
@@ -16,3 +19,10 @@ exterior = ExtResource("2")
 flight = ExtResource("3")
 loadouts = Array[ExtResource("kit")]([ExtResource("observation"), ExtResource("trueno")])
 probe_m = Vector3(6.96, 0.006, 0.714)
+service = "Fuerza Aérea Argentina"
+facts = Dictionary[String, String]({
+"Longitud": "12,2 m",
+"Envergadura": "8,4 m",
+"Motor": "J65"
+})
+diagrams = Array[ExtResource("diagram")]([ExtResource("systems"), ExtResource("stores")])

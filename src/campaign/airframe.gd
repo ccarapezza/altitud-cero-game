@@ -9,6 +9,18 @@ extends Resource
 @export var loadouts: Array[WeaponLoadout] = []
 ## Punta de la lanza en las coordenadas locales del modelo en metros.
 @export var probe_m := Vector3.ZERO
+@export_group("Ficha de vuelo")
+@export var service: String
+@export var facts: Dictionary[String,String] = {}
+@export var diagrams: Array[AircraftDiagram] = []
+
+func has_sheet() -> bool:
+	if not exterior or diagrams.is_empty():
+		return false
+	for diagram in diagrams:
+		if not diagram or diagram.direction.is_zero_approx() or diagram.height_m<=0.:
+			return false
+	return true
 
 func loadout(key: StringName) -> WeaponLoadout:
 	for kit in loadouts:

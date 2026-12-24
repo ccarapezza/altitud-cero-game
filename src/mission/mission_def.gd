@@ -12,6 +12,9 @@ extends Resource
 @export var airframe: Airframe
 @export var loadout: StringName
 @export var configuration: String
+## Texto de la ficha previo al despegue. El desenlace se reserva para el archivo.
+@export var briefing_note_title: String
+@export_multiline var briefing_note: String
 ## La consigna de la misión es independiente del equipo montado.
 enum ContactRule { FORBIDDEN, EXERCISE, LIVE, HISTORICAL }
 @export var contact_rule := ContactRule.FORBIDDEN

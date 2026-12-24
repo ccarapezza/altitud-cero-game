@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="AircraftDiagram" format=3]
+
+[ext_resource type="Script" path="res://src/campaign/aircraft_diagram.gd" id="diagram"]
+[ext_resource type="Script" path="res://src/campaign/aircraft_callout.gd" id="point"]
+
+[sub_resource type="Resource" id="deriva"]
+script = ExtResource("point")
+title = "Deriva y timón"
+text = "El timón mueve el morro a izquierda y derecha."
+offset_m = Vector3(-4.87, 2.15, 0.06)
+
+[sub_resource type="Resource" id="motor"]
+script = ExtResource("point")
+title = "Tobera"
+text = "Los gases que expulsa el J65 impulsan el avión."
+offset_m = Vector3(-5.1, 0.11, 0.43)
+
+[sub_resource type="Resource" id="ala"]
+script = ExtResource("point")
+title = "Ala delta"
+text = "El ala corta permitía guardar el avión en un portaaviones sin plegarla."
+offset_m = Vector3(-1.08, -0.07, 2.78)
+
+[sub_resource type="Resource" id="cabina"]
+script = ExtResource("point")
+title = "Cabina monoplaza"
+text = "Un único piloto navega y mantiene el enlace por radio."
+offset_m = Vector3(3.28, 1.25, 0.21)
+
+[sub_resource type="Resource" id="sonda"]
+script = ExtResource("point")
+title = "Sonda de combustible"
+text = "Se acopla a la canasta del cisterna para cargar en vuelo."
+anchor = 1
+
+[sub_resource type="Resource" id="canon"]
+script = ExtResource("point")
+title = "Cañones Colt Mk 12"
+text = "Dos cañones de 20 mm, uno en la raíz de cada ala."
+anchor = 2
+index = 1
+
+[resource]
+script = ExtResource("diagram")
+title = "Sistemas"
+direction = Vector3(7, 6.95, 20)
+center_m = Vector3(0.62, 0.52, 0)
+height_m = 6.22
+left = Array[ExtResource("point")]([SubResource("deriva"), SubResource("motor"), SubResource("ala")])
+right = Array[ExtResource("point")]([SubResource("cabina"), SubResource("sonda"), SubResource("canon")])

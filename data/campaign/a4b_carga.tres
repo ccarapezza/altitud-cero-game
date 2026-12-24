@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="AircraftDiagram" format=3]
+
+[ext_resource type="Script" path="res://src/campaign/aircraft_diagram.gd" id="diagram"]
+[ext_resource type="Script" path="res://src/campaign/aircraft_callout.gd" id="point"]
+
+[sub_resource type="Resource" id="boca"]
+script = ExtResource("point")
+title = "Armamento fijo"
+text = "Cada Colt Mk 12 de 20 mm admite 100 proyectiles."
+anchor = 2
+index = 1
+
+[sub_resource type="Resource" id="tanque"]
+script = ExtResource("point")
+title = "Tanques auxiliares"
+text = "El combustible adicional permite prolongar el vuelo sobre el mar."
+offset_m = Vector3(0.65, -1.2, 1.78)
+
+[sub_resource type="Resource" id="toma"]
+script = ExtResource("point")
+title = "Tomas de aire"
+text = "Dos entradas laterales alimentan el único turborreactor."
+offset_m = Vector3(2.06, 0.39, -0.9)
+
+[sub_resource type="Resource" id="bombas"]
+script = ExtResource("point")
+title = "Tres bombas BRP"
+text = "Cada bomba pesa 250 kg. Un paracaídas frena su caída tras la suelta."
+anchor = 3
+index = 1
+offset_m = Vector3(0.83, 0, 0)
+loadout = &"trueno"
+guides = PackedVector2Array(70, 70, 260, 70)
+
+[resource]
+script = ExtResource("diagram")
+title = "Armamento y tanques"
+direction = Vector3(20, -4.6, 0)
+center_m = Vector3(0, 0.09, 0)
+height_m = 5.18
+left = Array[ExtResource("point")]([SubResource("boca"), SubResource("tanque")])
+right = Array[ExtResource("point")]([SubResource("toma"), SubResource("bombas")])
