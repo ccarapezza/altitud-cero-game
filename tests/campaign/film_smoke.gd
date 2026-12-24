@@ -83,6 +83,55 @@ func _turns() -> void:
 				and samples[0]<.3 and samples[1]>1.6 and samples[2]<.15
 	_check(consistent,"el giro acelera y frena sin rebote y el torso llega después a 24, 60 y 120 Hz")
 
+func _phrasing() -> void:
+	var member := CrewMember.new()
+	var cue := RadioCue.new()
+	cue.silent_duration = 2.
+	# Dos frases de ensayo, la primera con un corte breve entre sílabas.
+	cue.levels = "0000888800888888000000008888888800000000"
+	var consistent := true
+	for rate: int in [24,60,120]:
+		var motion := CrewMotion.new()
+		var breaths := 0
+		var beats := 0
+		for tick in 3*rate:
+			var time := float(tick)/rate
+			var air := motion.inhale
+			var effort := motion.emphasis
+			motion.progress = time/2.
+			motion.sample(member,cue if time<2. else null,time<2.,0.,1./rate)
+			if air<.5 and motion.inhale>=.5:
+				breaths += 1
+			if effort<.5 and motion.emphasis>=.5:
+				beats += 1
+				consistent = consistent and breaths==beats
+		consistent = consistent and breaths==2 and beats==2 and absf(motion.emphasis)<.001 and motion.inhale<.001
+	_check(consistent,"se prepara cada frase una sola vez, incluso sin sonido, a 24, 60 y 120 Hz")
+
+## Comprobar el frente del GLB en reposo, debajo de ambas puntas del cuello.
+## El primer paño que encuentra la cámara debe ser la vista de la campera.
+func _lapels(actor: Actor) -> bool:
+	var height := actor.rig.get_bone_global_rest(actor.rig.find_bone("upperarm_l")).origin.y
+	var gear := actor.rig.get_node("Equipo") as MeshInstance3D
+	var arrays := gear.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var detail: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	for x: float in [-.026,.026]:
+		var origin := Vector3(x,height-.008,.30)
+		var closest := -INF
+		var fabric := -1
+		for i in range(0,indices.size(),3):
+			var a := indices[i]
+			var hit: Variant = Geometry3D.ray_intersects_triangle(origin,Vector3.FORWARD,
+					vertices[a],vertices[indices[i+1]],vertices[indices[i+2]])
+			if hit!=null and hit.z>closest:
+				closest = hit.z
+				fabric = floori((detail[a].x+.25)*.5)
+		if fabric!=16: # TAPETA en tools/servicio.py
+			return false
+	return true
+
 func _uniform(actor: Actor) -> bool:
 	var suit := actor.rig.get_node("Uniforme") as MeshInstance3D
 	var fabric := suit.material_override as ShaderMaterial
@@ -187,6 +236,37 @@ func _props(film: MissionFilm, crew: Dictionary) -> void:
 		_check(gap>=-.001 and gap<.003 and pilot.helmet_contact.visible and _helmet(pilot.helmet,kit.shell)
 				and shell.get_aabb().size.distance_to(fitted.get_aabb().size)<.003,
 				"el casco de %s apoya en el tablero y conserva la escala del equipo de vuelo" % id)
+
+func _speech(actor: Actor, source: RadioCue) -> void:
+	# Usar el reloj de una toma real sin reproducir sonido. El resultado
+	# debe ser el mismo al saltar directamente a una marca o volver atrás.
+	var tongue := actor.rig.get_node_or_null("Lengua") as MeshInstance3D
+	var jaw := actor.rig.get_node("Dientes") as MeshInstance3D
+	var cue := source.duplicate() as RadioCue
+	if not tongue or not cue.audio:
+		_check(false,"faltan la lengua o la toma de %s" % actor.id)
+		return
+	var lift := tongue.find_blend_shape_by_name("Boca_L")
+	var drop := tongue.find_blend_shape_by_name("Mandibula")
+	var pos := 3./7.*cue.audio.get_length()/cue.duration()
+	var face := actor.expression
+	cue.visemes = "..A.A.."
+	face._speak(cue,pos,1.,1./30.)
+	var linked := jaw.get_blend_shape_value(0)
+	cue.visemes = "..ALA.."
+	face._speak(cue,pos,1.,1./30.)
+	var tracks := lift>=0 and drop>=0 and tongue.get_blend_shape_value(lift)>.45 \
+			and is_equal_approx(tongue.get_blend_shape_value(drop),jaw.get_blend_shape_value(0))
+	cue.visemes = "..AMA.."
+	face._speak(cue,pos,1.,1./30.)
+	var closed := is_zero_approx(jaw.get_blend_shape_value(0)) and is_zero_approx(tongue.get_blend_shape_value(lift))
+	cue.visemes = "..A.A.."
+	face._speak(cue,pos,1.,1./60.)
+	var repeatable := linked>.28 and is_equal_approx(linked,jaw.get_blend_shape_value(0))
+	cue.visemes = "A.....A"
+	face._speak(cue,pos,0.,1./30.)
+	_check(tracks and closed and repeatable and is_zero_approx(jaw.get_blend_shape_value(0)),
+			"%s enlaza vocales, levanta la lengua en L, sella M y respeta el silencio" % actor.id)
 
 func _tracks_lip(actor: Actor) -> bool:
 	var hair := actor.rig.get_node_or_null("Bigote") as MeshInstance3D
@@ -312,11 +392,15 @@ func _test_cycle() -> void:
 func _paths(actors: Dictionary) -> void:
 	for rate in [24,60,120]:
 		var secure := true
+		var attached := true
 		for body: Actor in actors.values():
 			var duration := body.place.step_seconds*body.place.footprints.size()
 			var anchors := {}
 			for i in ceili(duration*rate)+1:
 				body.transform = body.walk.sample(float(i)/rate)
+				body.boot_contact()
+				var patch := body.transform*body._floor_patch.position
+				attached = attached and is_equal_approx(patch.y,.002)
 				var grounded := false
 				for side in ["l","r"]:
 					var foot := _print_at(body,side)
@@ -335,6 +419,7 @@ func _paths(actors: Dictionary) -> void:
 			secure = secure and rest.is_equal_approx(body.transform) and leg.is_equal_approx(body._joint("calf_l"))
 			body.transform = body.walk.sample(0.)
 		_check(secure,"huellas estables durante el giro y después de detenerse a %d Hz" % rate)
+		_check(attached,"la sombra de cada par de botas sigue el piso durante todo el giro a %d Hz" % rate)
 
 func _departure(review: Node, film: MissionFilm) -> void:
 	var key := InputEventKey.new()
@@ -476,6 +561,7 @@ func _cast_check(review: Node, original: MissionFilm) -> void:
 	var first := ground[&"uno"] as Actor
 	var second := ground[&"dos"] as Actor
 	var chief := ground[&"jefe"] as Actor
+	_check(_lapels(chief),"la campera cubre la camisa a ambos lados de la corbata")
 	var mats := {}
 	var bumps := {}
 	for actor: Actor in [first,second,chief]:
@@ -537,6 +623,7 @@ func _cast_check(review: Node, original: MissionFilm) -> void:
 		review._process(0.)
 		var suite := review.get("suite") as Studio
 		var mannequin := suite.figure.rig
+		_speech(suite.figure,original.radio.bank.cues[0])
 		inspection = inspection and original.paused and suite.camera.current and not original.stage.visible
 		key.keycode = KEY_F
 		review._input(key)
@@ -679,6 +766,7 @@ func _test_review() -> void:
 func _test() -> void:
 	_channel()
 	_turns()
+	_phrasing()
 	game = preload("res://scenes/Campaign.tscn").instantiate()
 	game.missions[0] = preload("res://data/campaign/observacion.tres")
 	add_child(game)

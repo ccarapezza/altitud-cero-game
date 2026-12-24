@@ -34,12 +34,13 @@ void fragment() {
 		vec4 urdimbre = texture(trama,UV*5.7);
 		float trama_luz = dot(base,vec3(.3,.59,.11));
 		ALBEDO = COLOR.rgb * mix(.32,1.,ao) * (.52+.44*sarga.a+.13*urdimbre.a+.58*trama_luz);
-		ALBEDO *= vec3(.95,.985,1.035)*(1.-.075*crease);
-		ROUGHNESS = clamp(.56+.33*sarga.b+.06*crease,.69,.96);
+		float tinte_local = dot(urdimbre.rg-.5,vec2(.38,.26));
+		ALBEDO *= vec3(.95,.985,1.035)*(1.-.10*crease+tinte_local);
+		ROUGHNESS = clamp(.51+.38*sarga.b+.08*crease-.15*tinte_local,.65,.94);
 		SPECULAR = .23;
 		RIM = .15;
 		RIM_TINT = .91;
-		normal_map.rg = .5+1.25*(normal_map.rg-.5)+.31*(sarga.rg-.5)+.021*(urdimbre.rg-.5);
+		normal_map.rg = .5+1.36*(normal_map.rg-.5)+.37*(sarga.rg-.5)+.066*(urdimbre.rg-.5);
 	} else if (leather > .5) {
 		// Grano fino sobre el molde, satinado en las crestas del pliegue.
 		vec4 piel = texture(cuero,UV*17.);

@@ -22,7 +22,9 @@ void fragment() {
 	// la referencia del tabique, pero conservan su variación de albedo.
 	vec2 p = vec2(abs(UV.y-.5168),UV.x)*1000.;
 	float orbita = zona(p,vec2(34.,833.),vec2(26.,19.));
-	float hueco = smoothstep(.88,.93,UV.y)*smoothstep(.73,.75,UV.x);
+	// La isla bucal empieza en V=.864, separada del cuello (máximo
+	// .851). La pared del fondo también debe quedar en penumbra.
+	float hueco = step(.857,UV.y)*step(.75,UV.x);
 	vec2 atlas = (UV-vec2(.744,.3248))/vec2(.256,.384);
 	vec2 margen = min(atlas,1.-atlas);
 	float cara = smoothstep(0.,.035,min(margen.x,margen.y));
@@ -39,26 +41,28 @@ void fragment() {
 	float tapa = zona(p,vec2(33.,834.),vec2(21.,7.));
 	vec3 base = mix(difuso,textureLod(albedo,UV,3.6).rgb,tapa*cierre*.81);
 	vec3 detalle = base-texture(albedo, UV, 1.88).rgb;
-	vec3 piel = max(base+.62*detalle,vec3(0.))*tono.rgb;
+	vec3 piel = max(base+.46*detalle,vec3(0.))*tono.rgb;
 	piel = mix(piel,vec3(dot(piel,vec3(.3,.59,.11))),.14);
-	piel *= vec3(1.,1.025,1.06);
+	piel *= vec3(.953,.976,1.038);
 	piel *= mix(vec3(1.),2.*color.rgb,cara);
 	piel *= COLOR.rgb * (1.+.19*tapa*cierre) * (1.-.41*raiz);
 	// El relieve acompaña la deformación. Poros y barba se integran en
 	// los mipmaps durante los movimientos de la cámara del hangar.
-	float pliegue = surco.a*(.035+.24*gesto);
+	float pliegue = surco.a*(.045+.27*gesto);
 	piel *= mix(1.,surco.b*(1.-pliegue),cara);
 	NORMAL_MAP = vec3(.5+(surco.rg-.5)*cara*(1.-.74*orbita),1.);
-	ALBEDO = mix(piel,vec3(.017,.002,.003),hueco);
-	ROUGHNESS = mix(.64,color.a,cara);
-	SPECULAR = .31;
-	SSS_STRENGTH = .08*(1.-hueco);
+	float borde_labio = smoothstep(.92,.98,UV.y);
+	vec3 boca = mix(vec3(.006,.001,.0015),vec3(.052,.008,.006),borde_labio);
+	ALBEDO = mix(piel,boca,hueco);
+	ROUGHNESS = mix(mix(.64,color.a,cara),.92,hueco);
+	SPECULAR = .32*(1.-hueco);
+	SSS_STRENGTH = .135*(1.-hueco);
 	// El pelo al ras del cuello está en la propia piel. El volumen de
 	// Cabello aparece más arriba y usa la misma orientación del peine.
 	float ancho_pelo = fwidth(UV2.x)*1000.;
-	if (UV2.y > -.16) {
+	if (UV2.y > -.24) {
 		float fibra = fibras(vec2(UV2.x*1000.,-UV2.y*11.),ancho_pelo);
-		float peso = smoothstep(.025,.92,UV2.y+fibra*.48);
+		float peso = smoothstep(-.09,1.05,UV2.y+fibra*.76);
 		ALBEDO = mix(ALBEDO,color_pelo_corto(fibra,UV2.x,canas)*tono_pelo,peso);
 		SPECULAR = mix(SPECULAR,.14,peso);
 		SSS_STRENGTH *= 1.-peso;

@@ -52,21 +52,31 @@ void fragment() {
 	if (tipo>=10.) {
 		// Campera, camisa, corbata, badana y elástico de servicio.
 		vec2 uv = panel * (tipo==10. ? vec2(3.1,2.36) : vec2(1.45,1.));
+		// En el cuello, la urdimbre sigue la curva de la nuca hasta la punta.
+		if (tipo==15.) uv = vec2(10.*panel.x,1.45*panel.y);
+		if (tipo==16.) uv = vec2(.92*panel.x,5.7*panel.y);
 		vec4 detalle_tela = texture(trama,uv);
 		float arruga = .29;
 		ALBEDO = COLOR.rgb * sombra * (.62+.45*detalle_tela.a);
 		ROUGHNESS = .54+.36*detalle_tela.b;
 		SPECULAR = .23;
-		if (tipo==10. || tipo==13.) {
-			float surco_borde = borde-.06;
+		if (tipo==10. || tipo==13. || tipo==15. || tipo==16.) {
+			// Situar el pespunte en el dobladillo. Filtrar por separado el
+			// surco y la hebra para que no aparezcan rayas al alejarse.
+			bool vuelta = tipo==15.;
+			// En la tapeta larga sólo quedan a la vista las dos costuras
+			// longitudinales. La transversal va escondida bajo el doblez.
+			bool tapeta = tipo==16.;
+			float surco_borde = vuelta ? panel.y-.665 : (tapeta ? canto.x : borde)-.065;
 			float pixel = fwidth(surco_borde);
-			float linea = (1.-smoothstep(.002,.023+pixel,abs(surco_borde)))*(1.-smoothstep(.024,.15,pixel));
-			vec2 dir = canto.x<canto.y ? vec2(0.,1.) : vec2(1.,0.);
-			float costura_u = dot(panel,dir);
-			float paso = sin(costura_u*6.2831853*37.)*(1.-smoothstep(.007,.016,fwidth(costura_u)));
-			ALBEDO *= 1.+linea*(.34*paso-.21);
-			ALBEDO += .0065*(1.-smoothstep(.0,.032,borde));
-			detalle_tela.rg += linea*sign(surco_borde)*dir.yx*sign(panel-.5)*.32;
+			float linea = (1.-smoothstep(.002,.014+pixel,abs(surco_borde)))*(.014/(.014+pixel));
+			bool horizontal = vuelta || (!tapeta && canto.x>=canto.y);
+			float ciclos = vuelta ? 154. : (tapeta ? 74. : 30.);
+			vec2 paso = cos(panel*6.2831853*ciclos)*(1.-smoothstep(vec2(.2),vec2(.5),fwidth(panel)*ciclos));
+			ALBEDO *= 1.+linea*(.24*(horizontal ? paso.x : paso.y)-.18);
+			ALBEDO += .0025*(1.-smoothstep(.0,.032,borde));
+			vec2 normal_costura = horizontal ? vec2(0.,1.) : vec2(1.,0.);
+			detalle_tela.rg += linea*sign(surco_borde)*normal_costura*sign(panel-.5)*.19;
 			RIM = .14;
 			RIM_TINT = .94;
 			if (tipo==13.) {
@@ -80,7 +90,8 @@ void fragment() {
 		} else if (tipo==11.) {
 			// Popelina celeste, de grano más fino que la sarga.
 			detalle_tela = texture(trama,uv*2.3);
-			ALBEDO = COLOR.rgb*vec3(.87,.94,1.)*sombra*(.84+.16*detalle_tela.a);
+			float hilo_fino = 1.-smoothstep(.001,.012+fwidth(borde),abs(borde-.061));
+			ALBEDO = COLOR.rgb*vec3(.87,.94,1.)*sombra*(.84+.16*detalle_tela.a-.085*hilo_fino);
 			ROUGHNESS = .73;
 			arruga = .18;
 		} else if (tipo==12.) {

@@ -271,7 +271,8 @@ class Glb:
         print(path, len(self.data))
 
 
-def build(role, height, age, muscle, hair, skin, details, jacket=False, whiskers=None, color=(.79,.66,.555)):
+def build(role, height, age, muscle, hair, skin, details, jacket=False, whiskers=None,
+          color=(.79,.66,.555), refine=True):
     human = Human(role, height, age, muscle, details)
     human.jacket = jacket
     glb = Glb(human)
@@ -299,17 +300,20 @@ def build(role, height, age, muscle, hair, skin, details, jacket=False, whiskers
     if not jacket:
         equipo_vuelo.build(human,glb,outfit)
     trueno_uno.portrait(human,glb,PACK,skin,hair,whiskers,color)
+    if refine:
+        import ajuste_facial
+        ajuste_facial.refine(glb,role)
     glb.write(OUT/(role+'.glb'))
 
 
-def build_cast(only_lead=False):
-    build('uno',1.795,.245,.42,None,'young_caucasian_male',trueno_uno.FEATURES)
+def build_cast(only_lead=False, refine=True):
+    build('uno',1.795,.245,.42,None,'young_caucasian_male',trueno_uno.FEATURES,refine=refine)
     if only_lead:
         return
     build('dos',1.755,.11,.34,'waves','young_caucasian_male2',
-          trueno_uno.NUMERAL,whiskers='trim',color=(.71,.57,.47))
+          trueno_uno.NUMERAL,whiskers='trim',color=(.71,.57,.47),refine=refine)
     build('jefe',1.785,.54,.37,'swept','middleage_caucasian_male',
-          trueno_uno.OFICIAL,jacket=True,color=(.536,.453,.409))
+          trueno_uno.OFICIAL,jacket=True,color=(.536,.453,.409),refine=refine)
 
 
 if __name__ == '__main__':
@@ -317,9 +321,10 @@ if __name__ == '__main__':
     parser.add_argument('paquetes', type=Path, help='Carpeta con '+', '.join(SOURCES))
     parser.add_argument('salida', type=Path, help='Destino de los modelos GLB')
     parser.add_argument('--solo-uno', action='store_true', help='Generar únicamente el guía de Trueno')
+    parser.add_argument('--sin-ajuste', action='store_true', help='Exportar cuerpos base para volver a medirlos')
     args = parser.parse_args()
     OUT = args.salida
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         DATA, PACK = unpack(args.paquetes, Path(tmp))
-        build_cast(args.solo_uno)
+        build_cast(args.solo_uno, not args.sin_ajuste)

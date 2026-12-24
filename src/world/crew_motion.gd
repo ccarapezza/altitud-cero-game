@@ -22,6 +22,12 @@ var right_palm := Vector3.ZERO
 var left_palm := Vector3.ZERO
 var pointing := 0.
 var weight_shift := 0.
+## Respiración al hablar y hombro que acompaña al brazo libre (derecho, izquierdo).
+var inhale := 0.
+var emphasis := 0.
+var shoulder_lift := Vector2.ZERO
+var _take: RadioCue
+var _entries := PackedFloat32Array()
 var subject: StringName
 var reading := true
 var glancing := false
@@ -75,6 +81,40 @@ func accent(gesture: StringName, p: float) -> Vector4:
 func _during(interval: Vector2, p: float) -> bool:
 	return interval.y>interval.x and p>=interval.x and p<=interval.y
 
+## Leer las pausas una vez por toma. El cuerpo prepara una frase completa,
+## sin copiar cada sílaba ni depender del volumen del mezclador.
+func _phrases(line: RadioCue, member: CrewMember, dt: float) -> void:
+	if line!=_take:
+		_take = line
+		_entries.clear()
+		if line:
+			var count := line.levels.length()
+			var duration := line.audio.get_length() if line.audio else line.duration()
+			var step := duration/maxi(1,count)
+			var quiet := .25
+			var last := -1.
+			for i in count:
+				var level := line.levels.unicode_at(i)-48
+				if level>=3:
+					if quiet>=.20 and i*step-last>.78:
+						last = i*step
+						_entries.append(last)
+					quiet = 0.
+				else:
+					quiet += step
+			if _entries.is_empty():
+				_entries.append(minf(.21,.23*duration))
+	var air := 0.
+	var beat := 0.
+	if line:
+		var time := progress*line.duration()
+		for start in _entries:
+			var t := time-start
+			air += _beat(t,-.26,-.046,.33)
+			beat += _beat(t,-.04,.21,.65)-.24*_beat(t,.36,.61,.82)
+	inhale = lerpf(inhale,air*member.emphasis,1.-exp(-dt*12.))
+	emphasis = lerpf(emphasis,beat*member.emphasis,1.-exp(-dt*9.))
+
 ## El orador marca el acento. Los oyentes cargan un brazo o despejan
 ## la carta en momentos distintos según su ficha. Un gesto sin clip deja
 ## las manos en sus apoyos.
@@ -106,6 +146,21 @@ func _hands(line: RadioCue, speaking: bool, bias: float, dt: float) -> void:
 				l = clip.at(&"mano_l",p)
 				palm_r = clip.at(&"palma_r",p)
 				palm_l = clip.at(&"palma_l",p)
+				# Separar el arco de salida del de vuelta. La muñeca se
+				# adelanta al acento y gira al recoger la mano. En la mesa
+				# quedan intactos los puntos de apoyo del clip.
+				var free_r := smoothstep(.045,.158,r.y)
+				var free_l := smoothstep(.045,.158,l.y)
+				var offer := .63*emphasis-.39*inhale
+				var sweep := sin(TAU*p)
+				r += free_r*Vector3(-.029*sweep,.032*offer,.045*offer)
+				l += free_l*Vector3(.032*sweep,.036*offer,.052*offer)
+				palm_r += free_r*Vector3(.13*offer,.13*sweep,-.105*offer)
+				palm_l += free_l*Vector3(.14*offer,-.16*sweep,.16*offer)
+	# El peso llega al brazo de apoyo mientras sube la otra mano. La
+	# clavícula termina de bajar después de que la muñeca frena.
+	var raised := Vector2(smoothstep(.014,.212,r.y),smoothstep(.014,.212,l.y))
+	shoulder_lift = shoulder_lift.lerp(raised,1.-exp(-dt*8.))
 	var follow := 1.-exp(-dt*24.)
 	right_hand = right_hand.lerp(r,follow)
 	left_hand = left_hand.lerp(l,follow)
@@ -171,6 +226,7 @@ func turn(member: CrewMember, current: Vector2, target: Vector2, delta: float) -
 	return aim
 
 func sample(member: CrewMember, line: RadioCue, speaking: bool, voice: float, delta: float) -> void:
+	_phrases(line if speaking else null,member,delta)
 	_hands(line,speaking,member.hand_bias,delta)
 	var target := Vector4.ZERO
 	var touch := Vector2.ZERO
@@ -185,12 +241,12 @@ func sample(member: CrewMember, line: RadioCue, speaking: bool, voice: float, de
 		# Tomar aire y dejar que la mano prepare el acento antes del torso.
 		_carry = lerpf(_carry,voice,1.-exp(-delta*7.))
 		var seconds := p*line.duration()
-		target.w -= .115*_beat(seconds,.0,.14,.34)
+		target.w += .26*emphasis-.17*inhale
 		target.z += .16*_beat(p,.0,.13,.56)+.08*_carry
 		var ahead := minf(1.,p+.11/maxf(.1,line.duration()))
 		var prep := accent(line.gesture,ahead)
 		touch = Vector2(prep.x,prep.y)
-		shift = (prep.y-prep.x)*.7
+		shift = (prep.y-prep.x)*.7+.32*bias*(inhale-emphasis)
 		match line.gesture:
 			&"convocar":
 				lift.x = .74*_beat(p,.06,.15,.24)
@@ -249,7 +305,11 @@ func sample(member: CrewMember, line: RadioCue, speaking: bool, voice: float, de
 		touch += side*.38*_beat(p,.24,.43,.66)
 		if reading:
 			lift = side*.27*_beat(p,.52,.66,.75)
-		shift = -bias*attend_map*.38
+		# Al escuchar, corregir el apoyo una vez según la lateralidad del
+		# actor. Los dos oyentes no vuelven juntos a la pose de reposo.
+		var transfer := _beat(p,.08,.36+.13*bias,.96)
+		shift = -bias*(attend_map*.38+.47*transfer)
+		target.z += (.14-.15*bias)*transfer
 	else:
 		_carry = 0.
 	# Amortiguar el relevo de voz y dejar volver los hombros con más lentitud.

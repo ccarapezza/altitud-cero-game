@@ -23,6 +23,7 @@ var reading := false
 var _fixation := Vector2.ZERO
 var _channels := {}
 var _values: Dictionary[String, float] = {}
+var _mix: Dictionary[String, float] = {}
 var _skin: ShaderMaterial
 var _eyes: ShaderMaterial
 
@@ -38,10 +39,12 @@ func blink_at(time: float) -> float:
 
 func _init(rig: Skeleton3D, member: CrewMember) -> void:
 	_rig = rig
+	for letter: String in JAW:
+		_mix[letter] = 0.
 	_expressiveness = member.emphasis
 	_tilt_scale = member.nod_scale
 	_head = rig.find_bone("head")
-	for part in ["Piel","Ojos","Cejas","Dientes","Bigote"]:
+	for part in ["Piel","Ojos","Cejas","Dientes","Lengua","Bigote"]:
 		var mesh := rig.get_node_or_null(part) as MeshInstance3D
 		if not mesh:
 			continue
@@ -154,6 +157,12 @@ func direct(line: RadioCue, speaking: bool, p: float, delta: float) -> void:
 		squint += .38*consider
 		tilt = .027*reaction-.021*consider
 		offset = Vector2(-.024*reaction+.036*consider,.012*reaction)
+		if not reading:
+			# De un ojo a la boca del interlocutor y de vuelta a su mirada.
+			# Dos fijaciones breves, con distinto tiempo de reacción por actor.
+			var seconds := p*line.duration()
+			var glance := _pulse(seconds,.34,.43,.96)-.7*_pulse(seconds,1.34,1.45,2.1)
+			offset += Vector2(.017*glance,.027*maxf(0.,glance))
 	else:
 		press = .2
 		var hold := smoothstep(0.,.24,_waiting)
@@ -176,29 +185,57 @@ func direct(line: RadioCue, speaking: bool, p: float, delta: float) -> void:
 	tilt_angle = lerpf(tilt_angle,tilt*_tilt_scale,1.-exp(-delta*7.))
 	_fixation = offset
 
-func _viseme(keys: String, pos: float, letter: String) -> float:
-	var amount := 0.
+func _sample(keys: String, j: int, amount: float) -> void:
+	if j<0 or j>=keys.length():
+		return
+	var letter := keys[j]
+	if _mix.has(letter):
+		if letter!="M":
+			_mix[letter] += amount
+		return
+	# Una marca vacía aislada en mitad de una sílaba no es reposo.
+	# Dejar intactas las pausas más largas y el contacto de M/P/B.
+	if letter=="." and j>0 and j+1<keys.length():
+		var a := keys[j-1]
+		var b := keys[j+1]
+		if _mix.has(a) and _mix.has(b) and a!="M" and b!="M":
+			_mix[a] += .35*amount
+			_mix[b] += .31*amount
+
+func _articulate(keys: String, pos: float) -> void:
+	# Curva cuadrática en el reloj de la toma. La boca prepara la vocal
+	# siguiente y suelta la anterior sin guardar estado entre fotogramas.
+	for letter: String in JAW:
+		_mix[letter] = 0.
+	var contact := 0.
 	for j in range(roundi(pos)-1,roundi(pos)+2):
-		if j >= 0 and j < keys.length() and keys[j] == letter:
-			var d := absf(pos-j)
-			amount += .75-d*d if d < .5 else .5*(1.5-d)*(1.5-d)
-	return amount
+		if j<0 or j>=keys.length():
+			continue
+		var d := absf(pos-j)
+		var amount := .75-d*d if d<.5 else .5*(1.5-d)*(1.5-d)
+		if keys[j]=="M":
+			contact += amount
+		else:
+			_sample(keys,j-1,.13*amount)
+			_sample(keys,j,.69*amount)
+			_sample(keys,j+1,.18*amount)
+	# Incluso una sola muestra de contacto tiene que poder sellar la boca.
+	_mix["M"] = smoothstep(.06,.73,contact)
 
 func _speak(cue: RadioCue, progress: float, level: float, delta: float) -> void:
 	var keys := cue.visemes if cue else ""
 	var pos := 0.
 	if not keys.is_empty() and cue.audio and cue.audio.get_length()>0.:
 		pos = progress * cue.duration() * keys.length() / cue.audio.get_length()
-	# Durante el contacto de una M/P, la vocal vecina debe ceder por
-	# completo. De lo contrario abre una rendija en medio de los labios.
-	var contact := _viseme(keys,pos,"M") if not keys.is_empty() else 0.
-	var opening := (1.-smoothstep(.42,.82,contact))*(.63+.37*level)
+	_articulate(keys,pos)
+	var opening := (1.-smoothstep(.25,.8,_mix["M"]))*(.69+.31*level)
 	var jaw := 0.
 	var spread := 0.
 	for letter: String in JAW:
-		var amount := contact if letter=="M" else 0.
-		if letter!="M" and not keys.is_empty():
-			amount = _viseme(keys,pos,letter)*opening
+		var amount := _mix[letter] if letter=="M" else _mix[letter]*opening
+		# Conservar las comisuras relajadas al pasar por vocales abiertas.
+		if letter in ["I","E","S"]:
+			amount *= .78
 		_weight("Boca_"+letter,amount)
 		jaw += amount*JAW[letter]
 		if letter in ["E","I","S"]:

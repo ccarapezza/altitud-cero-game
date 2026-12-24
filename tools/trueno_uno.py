@@ -260,36 +260,58 @@ def rigid(human, vertices, uv, faces, colors=None):
 
 
 def teeth(human, glb):
-    """Incisivos y caninos. La arcada superior queda fija. La inferior sigue al mentón."""
+    """Dos arcadas en mm, relativas al labio. Sólo la inferior sigue al mentón."""
     vertices, faces, colors = [], [], []
-    for lower in (False,True):
-        for side in [-1,1]:
-            for i,(x,width) in enumerate([(.004,.008),(.0115,.007),(.018,.0066),(.023,.0063)]):
+    # Ancho, desnivel del borde incisal y relieve de la cúspide. La sección
+    # de los incisivos es aplanada y pasa a ovalada al llegar a los caninos.
+    upper = [(8.45,0.,.10),(6.65,.68,.32),(6.15,.24,1.15),(5.8,.67,.64)]
+    lower = [(5.65,0.,.14),(6.03,.25,.26),(6.06,.16,.86),(5.8,.57,.59)]
+    # Altura, ancho, espesor y luz desde el borde hasta la encía.
+    rings = [(0.,.70,.18,.76),(.26,.92,.49,.94),(.90,.992,.77,1.),
+             (3.3,1.,1.,.85),(6.1,.97,.96,.63),(8.9,.88,.84,.37),(11.,.71,.74,.16)]
+    wear = {'uno':.15,'dos':-.12,'jefe':.31}[human.role]
+    count = 16
+    for bottom,arch in enumerate((upper,lower)):
+        for side in (-1,1):
+            start = .015
+            for i,(width,step,cusp) in enumerate(arch):
                 first = len(vertices)
-                for ring,(h,r,d,shade) in enumerate([(0,.76,.16,.74),(.0006,.96,.58,1.),
-                                                     (.003,1.,1.,.83),(.007,.96,.93,.58),(.011,.77,.88,.19)]):
-                    for k in range(10):
-                        a = k*np.pi/5
-                        u = x*side+np.cos(a)*width*.5*r
-                        y = 1.6107+.00084*(i%2)+h
-                        z = .15055-16*u*u+np.sin(a)*.00135*d
-                        if lower:
-                            y,z = 1.6083-.72*h,z-.0036-.46*h
-                        vertices.append([u,y,z])
-                        colors.append(np.array([.48,.415,.34])*shade*(1.-.16*i)*(.74+.26*max(0,np.sin(a))))
+                tilt = .12*np.sin(i*2.6+side)+wear*side
+                for ring,(h,r,d,shade) in enumerate(rings):
+                    for k in range(count):
+                        a = 2*np.pi*k/count
+                        c,s = np.cos(a),np.sin(a)
+                        power = .60+.10*i
+                        w = np.sign(c)*abs(c)**power
+                        u = start+width*(.5+.51*w*r)+.035*tilt*h
+                        edge = step+tilt*w+cusp*abs(w-.08)**1.75
+                        y = h+edge*np.exp(-h*.41)+side*.32*wear
+                        z = 150.41-.016*u*u+1.49*d*np.sign(s)*abs(s)**power
+                        z += .23*np.sin(i*2.49+side+wear)+.24*tilt*w
+                        if bottom:
+                            y,z = 1608.35-.76*y,z-3.55-.46*h
+                        else:
+                            y += 1610.47
+                        vertices.append([side*u,y,z])
+                        light = shade*(1.-.145*i)*(.65+.35*max(0.,s)**.48)
+                        colors.append(np.array([.46,.412-.018*wear,.356-.046*wear])*light)
                         if ring:
-                            j = first+ring*10+k
-                            l = first+ring*10+(k+1)%10
-                            if lower:
+                            j = first+ring*count+k
+                            l = first+ring*count+(k+1)%count
+                            if bottom != (side<0):
                                 l,j = j,l
-                            faces.extend([(j-10,j,l),(j-10,l,l-10)])
-    v = np.asarray(vertices)
+                            faces.extend([(j-count,j,l),(j-count,l,l-count)])
+                # Cerrar el filo visible cuando la cámara está debajo de la boca.
+                for k in range(1,count-1):
+                    tri = (first,first+k,first+k+1)
+                    faces.append(tri[::-1] if bottom != (side<0) else tri)
+                start += width
+    v = np.asarray(vertices)*.001
     down = np.zeros_like(v)
     down[len(v)//2:] = [0,-.018,-.006]
-    # Incisivos detrás de la comisura según el relieve del labio.
     v += human.points[493]-[0,1.61252821,.15678774]
     glb.mesh('Dientes',rigid(human,v,np.zeros((len(v),2)),faces,colors),None,0,
-             rough=.41,shapes={'Mandibula':down})
+             rough=.46,shapes={'Mandibula':down})
 
 
 class PortraitFrame:
@@ -384,12 +406,15 @@ def crop_profile(points, cut=None):
     u = np.clip((offset*lines).sum(2)/(lines*lines).sum(1),0.,1.)
     distance = np.linalg.norm(offset-u[:,:,None]*lines,axis=2).min(1)
     distance *= np.where(y<np.interp(a,*outline.T),-1.,1.)
+    # Irregularidad suave de la implantación. El mismo contorno se usa en
+    # la base pintada sobre la piel y al construir el volumen de pelo corto.
+    distance += smooth((a-104.)/23.)*(1.28*np.sin(.58*x+.31*y)+.65*np.cos(.8*y-.49*x))
     # El borde superior del pabellón de la oreja se proyecta en el
     # mismo ángulo que la sien, pero queda unos milímetros más afuera.
     distance[np.abs(x)>78.] = -5.
     temple = smooth((a-72)/30)
-    length = (10.+6.*smooth((7-y)/62))*(1.-.71*temple)
-    cover = (distance+1.2)/length
+    length = (10.+6.*smooth((7-y)/62))*(1.-.53*temple)
+    cover = (distance+2.5)/length
     # El salto entre -180° y 180° cruzaría ambas sienes al interpolar
     # las canas en los triángulos que comparten el centro de la frente.
     flow_angle = a if cut=='swept' else angle
@@ -533,7 +558,7 @@ def hair(human,glb):
                     lift -= 2.4*smooth((.19-t)/.19) + 1.16*smooth((t-taper)/(1.-taper))
                     heights.append(lift)
                 uv.append([k/count,t])
-                light = .78+.22*max(0,np.sin(a))
+                light = (.74+.26*max(0,np.sin(a)))*(.81+.19*np.sin(np.pi*t)**.65)
                 colors.append(np.array([.045,.027,.017])*light*tone)
                 if i and k:
                     j = begin+i*(count+1)+k
@@ -567,6 +592,11 @@ def hair(human,glb):
     lock([[-17,75,137],[-31,59,149],[-42,55,150],[-52,41,140],[-65,31,117]],5,2,.95)
     lock([[-28,67,137],[-17,57,155],[-2,47,159],[19,45,158],[48,53,142]],2.4,1.5,1.21)
     lock([[33,51,149],[54,42,141],[64,30,124],[71,12,104]],5,2,1.12)
+    # Puntas cortas por delante del volumen principal. Sus extremos nacen
+    # dentro del jopo y vuelven a él, sin transparencias sobre la frente.
+    lock([[-26,64,135],[-16,56,157],[3,45,160],[21,45,158],[34,49,143]],1.7,1.2,1.24)
+    lock([[-23,64,141],[-30,56,152],[-45,45,148],[-55,35,135],[-62,33,115]],2.1,1.7,1.22)
+    lock([[7,58,153],[22,53,162],[43,53,150],[59,41,135],[66,34,112]],2.2,1.6,1.18)
     # El nacimiento del flequillo queda cubierto por la capa que arranca
     # en la raya y se abre hacia la frente. La primera guía queda debajo.
     for i in range(4):

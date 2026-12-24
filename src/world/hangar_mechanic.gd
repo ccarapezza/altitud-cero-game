@@ -27,7 +27,7 @@ func setup(body: PackedScene, job: Job, origin: Vector3, index: int,
 	CrewModel.dress(rig,kit)
 	for mesh in rig.get_children():
 		if mesh is MeshInstance3D:
-			if not mesh.visible or mesh.name in [&"Dientes",&"Mechones",&"Herrajes",&"Cejas",&"Tiradores"]:
+			if not mesh.visible or mesh.name in [&"Dientes",&"Lengua",&"Mechones",&"Herrajes",&"Cejas",&"Tiradores"]:
 				mesh.free()
 			else:
 				mesh.lod_bias = .2

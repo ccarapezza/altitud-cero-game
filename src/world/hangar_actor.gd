@@ -213,6 +213,15 @@ func pose(yaw: float, pitch: float, voice: float, blink: float, time := 0.) -> v
 	shift += .016*(left-right)+.018*motion.weight_shift
 	var twist := .174*motion.torso.x+motion.shoulders.y
 	var bend := lean+motion.shoulders.x+.012*breath+.042*reach+.037*(motion.torso.y-.16)+.012*nod+.13*absf(twist)
+	# El esternón sube en la pausa. Al tomar la palabra avanza y el
+	# hombro del brazo libre acompaña el gesto sobre la carta.
+	var lift := motion.shoulder_lift
+	var transfer := lift.x-lift.y
+	# Al elevar un brazo, cargar el apoyo contrario hacia delante para
+	# conservar la flexión del codo y el contacto de la palma con la mesa.
+	bend += .032*motion.emphasis-.027*motion.inhale+.039*maxf(lift.x,lift.y)
+	twist += .053*transfer+.022*motion.emphasis*member.hand_bias
+	shift -= .028*transfer
 	if departure>0.:
 		var rise := smoothstep(.17,1.03,departure)
 		twist = lerpf(twist,walk.chest.y,rise)
@@ -227,9 +236,11 @@ func pose(yaw: float, pitch: float, voice: float, blink: float, time := 0.) -> v
 	if departure>0.:
 		yaw += walk.head.y
 		pitch += walk.head.x
-	var raise := .017*breath-.009*reach
-	rig.set_bone_pose_rotation(_indices[&"clavicle_l"],Quaternion(Vector3.BACK,raise+.022*left+.016*motion.fingers.y))
-	rig.set_bone_pose_rotation(_indices[&"clavicle_r"],Quaternion(Vector3.BACK,-raise-.022*right-.016*motion.fingers.x))
+	var raise := .017*breath-.009*reach+.041*motion.inhale
+	var clavicle_l := raise+.022*left+.016*motion.fingers.y+.081*lift.y-.017*lift.x
+	var clavicle_r := raise+.022*right+.016*motion.fingers.x+.081*lift.x-.017*lift.y
+	rig.set_bone_pose_rotation(_indices[&"clavicle_l"],Quaternion(Vector3.BACK,clavicle_l))
+	rig.set_bone_pose_rotation(_indices[&"clavicle_r"],Quaternion(Vector3.BACK,-clavicle_r))
 	var tilt := motion.bank+(expression.tilt_angle if expression else 0.)
 	if departure>0.:
 		tilt += walk.head.z-.24*shift*walk.moving

@@ -48,6 +48,10 @@ def _waves(lock):
              12.5,4.8+.7*np.cos(2.2*i),.96+.07*np.sin(2.1*i))
     lock([[19,59,146],[27,53,152],[44,39,146],[57,38,129],[61,46,114]],
          7.3,3.7,1.24)
+    lock([[29,59,146],[21,51,154],[5,41,160],[-12,35,160],[-27,41,152]],
+         2.1,4.9,1.48)
+    lock([[32,60,139],[41,49,147],[53,37,134],[60,32,121],[68,21,114]],
+         2.3,4.2,1.31)
     # Las dos sienes se separan en abanico y despejan la oreja.
     for side in (-1,1):
         for i in range(6):
@@ -72,6 +76,14 @@ def _swept(lock):
               [x+9,90-t*10,115],[x+5,105-20*t,81],
               [x-3,106-21*t,35],[x-10+shift,87-15*t,0],
               [x-9+shift,71-9*t,-22]],10.1+.4*shift,2.74-.54*t+.29*shift,.84+.03*shift)
+    # Haces finos, de diferente largo, que se apartan de la línea del peine.
+    for i in range(-4,5):
+        bend = 3.*np.sin(4.1*i+.8)
+        x = i*10.3+bend
+        y = 51.+abs(x)*.35
+        lock([[x,y,143],[x+6,y+12,139],[x+10+bend,84,118],
+              [x+3+bend,99-.008*x*x,91],[x-8,98-.012*x*x,58]],
+             2.35+.22*bend,3.3+.17*bend,1.15+.065*bend)
     for side in (-1,1):
         for i in range(7):
             # Cada capa deja asomar una tira más clara cerca de la oreja.
@@ -125,7 +137,7 @@ def style(human,glb,cut,surface,scalp,weights,project):
                 relief = 1.-1.35*r*r+.09*np.sin(8.*r+5.*t+tone)
                 heights.append((rise*relief+1.85)*fall**.59-1.85)
                 uv.append([j/n*.42,t])
-                colors.append(base*tone*(.86+.17*relief))
+                colors.append(base*tone*(.79+.26*relief)*(.84+.16*fall**.65))
                 if i and j:
                     k = start+i*(n+1)+j
                     faces.extend([(k-n-2,k-n-1,k),(k-n-2,k,k-1)])
@@ -142,9 +154,10 @@ def style(human,glb,cut,surface,scalp,weights,project):
     if cut=='swept':
         x,y,z = fitted.T
         temple = smooth((abs(x)-49)/23)*smooth((85-y)/57)
-        streak = .64+.24*np.sin(.93*y+.031*z)+.12*np.cos(.69*y-.22*z)
-        colors += np.outer(temple*streak,[.066,.072,.080])
-        colors += np.outer(.22+.78*streak,[.032,.037,.042])
+        across,t = np.asarray(uv).T
+        streak = .55+.27*np.sin(69.*across+2.*t)+.18*np.cos(48.*across-4.*t)
+        colors += np.outer(temple*streak,[.065,.069,.074])
+        colors += np.outer(.24+.76*streak,[.031,.034,.038])
     mesh = fitted*.001+[0,1.70,0],np.array(uv),np.stack([faces,faces],axis=2),skin,colors
     glb.mesh('Mechones',mesh,None,0,rough=.73)
 

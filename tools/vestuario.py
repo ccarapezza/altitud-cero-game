@@ -190,6 +190,57 @@ def drape_sleeve(v, faces, shoulder, a, b, c, jacket=False):
     return rest,drape(1.)-rest
 
 
+def close_jacket_pockets(v,uv,f,w):
+    """Cerrar los dos bolsillos bajos del saco antes de coser los de servicio.
+
+    Cada tapa está unida al cuerpo por sus cuatro lados. Usamos el perímetro
+    del OBJ fijado para distribuir de nuevo la tela y conservar la costura.
+    """
+    tri = f[:,:,0]
+    rows = [
+        (780,[339,338,345,344,715,716,1380,1378,1377,1370,1371,714,713,
+              320,261,256,265,264,681,1406,762,763,766,1419,661,350]),
+        (1314,[883,886,895,1199,1441,1299,1296,1297,1423,1217,813,812,807,
+               809,865,1249,1248,1365,1366,1367,1382,1362,1251,1250,889,892])
+    ]
+    for seed,edge in rows:
+        inside = np.zeros(len(v),bool)
+        inside[seed] = True
+        while True:
+            expanded = inside.copy()
+            expanded[tri[inside[tri].any(1)]] = True
+            expanded[edge] = False
+            if np.array_equal(inside,expanded):
+                break
+            inside = expanded
+        panel = inside.copy()
+        panel[edge] = True
+        faces = panel[tri].all(1)
+        assert inside.sum()==50 and faces.sum()==124
+        # Relajar el paño en coordenadas cilíndricas. Un promedio cartesiano
+        # hundiría el centro de la pieza hacia las costillas.
+        ids,idx = np.unique(tri[faces],return_inverse=True)
+        idx = idx.reshape(-1,3)
+        adjacency = np.zeros((len(ids),len(ids)))
+        adjacency[idx,np.roll(idx,1,axis=1)] = 1.
+        adjacency = np.maximum(adjacency,adjacency.T)
+        laplace = np.diag(adjacency.sum(1))-adjacency
+        free = inside[ids]
+        x,y,z = v[ids].T
+        fabric = np.column_stack([np.arctan2(x,z),y,np.hypot(x,z),w[ids]])
+        fabric[free] = np.linalg.solve(laplace[free][:,free],-laplace[free][:,~free]@fabric[~free])
+        a,height,r = fabric[:,:3].T
+        v[ids[free]] = np.column_stack([r*np.sin(a),height,r*np.cos(a)])[free]
+        w[ids[free]] = fabric[free,3:]
+        # Los mapas del saco incluyen la sombra y el relieve de la tapa.
+        # Reutilizar la trama sin cortes de la espalda para ambos paños.
+        coords = np.column_stack([a,height])
+        coords = (coords-coords.min(0))/np.ptp(coords,axis=0)
+        f[faces,:,1] = idx+len(uv)
+        uv = np.vstack([uv,[.065,.524]+coords*[.073,.090]])
+    return uv
+
+
 def fit(human, outfit):
     """Holgura exterior. Las cabezas, las manos y las articulaciones no cambian."""
     pilot = not human.jacket
@@ -240,16 +291,18 @@ def fit(human, outfit):
     # Islas del OBJ male_casualsuit05, versión fijada en personal_mh.py.
     jacket = np.zeros(len(v),bool)
     if chief:
-        # Retirar la isla de solapas con muesca. El nuevo cuello cubre
-        # el escote del saco sin duplicar la superficie original.
-        lapel = np.zeros(len(v),bool)
-        lapel[:236] = lapel[1318:1359] = True
-        assert np.all(lapel[f[:,:,0]].all(1)==lapel[f[:,:,0]].any(1))
-        f = f[~lapel[f[:,0,0]]]
+        # La camisa y las dos solapas del traje base se reemplazan completas.
+        # Conservar los índices hasta exportar para no desfasar pesos ni codos.
+        replaced = np.zeros(len(v),bool)
+        replaced[:236] = replaced[1318:1359] = replaced[1545:1918] = True
+        removed = replaced[f[:,:,0]]
+        assert np.array_equal(removed.all(1),removed.any(1))
+        f = f[~removed.any(1)]
+        uv = close_jacket_pockets(v,uv,f,w)
+        y = v[:,1]-height
         jacket[:1545] = True
         jacket[2804:] = True  # Mangas
-        # Acortar el faldón del saco y recogerlo sobre la cadera. La camisa
-        # y el pantalón permanecen por debajo de la campera en la nueva pose.
+        # Acortar el faldón del saco y recogerlo sobre la cadera.
         body = jacket*(1.-sleeve)
         hem = body*np.clip((-y-.24)/.27,0,1)
         v[:,1] += .081*hem
@@ -257,17 +310,26 @@ def fit(human, outfit):
         v[:,2] += body*np.tanh(v[:,2]*18)*np.exp(-((y+.412)/.073)**2)*(.007+.006*np.cos(v[:,0]*75+y*79))
         # Recoger el escote en la base del cierre.
         v[:,0] *= 1.-.33*body*np.exp(-((y+.076)/.077)**2)*(v[:,2]>.08)*np.clip((.146-abs(v[:,0]))*18,0,1)
-        # Evitar que la camisa asome al inclinarse sobre la mesa.
-        shirt = slice(1545,1918)
-        tucked = np.clip((.088-y[shirt])/.085,0,1)
-        v[shirt,2] -= .038*tucked
-        v[shirt,0] *= 1.-.10*tucked
+    # El paño se tensa en diagonal desde la sisa y se acumula sobre el
+    # cinturón. Las vistas, los parches y los bolsillos se proyectan después.
+    x = abs(v[:,0])
+    chest = (body if chief else 1.-sleeve)*smooth((v[:,2]-.052)/.064)
+    chest *= smooth((x-.053)/.077)*smooth((.235-x)/.066)
+    crease = y+.134-.51*(x-.146)+.009*np.sin(v[:,0]*32.)
+    tension = np.exp(-(crease/.031)**2)-.75*np.exp(-((crease-.034)/.022)**2)
+    gather = y+.337+.037*np.cos(v[:,0]*21.-.4)
+    folds = np.exp(-(gather/.06)**2)*np.sin(82.*gather+v[:,0]*14.)
+    v[:,2] += chest*((.008 if chief else .006)*tension+.009*folds)
     sleeve_weights(human,v,w,y)
     # El recorte del saco original conserva dos triángulos de piel sobre
     # cada clavícula que asoman al levantar el brazo. Los cubre el canesú.
     x = abs(human.points[:,0])
     dy = human.points[:,1]-height
     human.hide |= (x>.089)&(x<.15)&(dy>.025)&(dy<.107)
+    if pilot:
+        # Bajo el canesú las clavículas se levantan con el brazo. Recortar
+        # sólo la piel cubierta por el mameluco, fuera de la abertura en V.
+        human.hide |= (x>.045)&(x<.117)&(dy>-.075)&(dy<.055)&(human.points[:,2]>.035)
     # UV secundario para el color del material. El primero conserva el espacio
     # tangente de los mapas de normales y de oclusión que vienen con cada prenda.
     coords = uv[f[:,:,1]]
@@ -277,12 +339,12 @@ def fit(human, outfit):
     fabric = np.stack(tex(CANVAS,u,vv),axis=-1)
     # Leve sombra al pie del arnés y las costuras. Sigue el cuerpo incluso en movimiento.
     light = 1.-.20*np.exp(-((y+.403)/.03)**2)
+    light *= 1.+chest*np.minimum(.045,.085*tension+.14*folds)
     if not chief:
         belt = strap_x(y)
         light *= 1.-.39*np.exp(-((abs(v[:,0])-belt)/.031)**4)*np.clip((y+.46)*22,0,1)
         light *= 1.-.32*np.exp(-(v[:,0]/.018)**2)*(v[:,2]>.06)*(y>-.4)
-    else:
-        light[1545:1918] *= .73  # Camisa interior
+        light *= 1.-.24*np.exp(-((y-.016)/.047)**2-((abs(v[:,0])-.081)/.044)**2)*(v[:,2]>.06)
     tint = [.029,.044,.071] if chief else [.77,.95,.81]
     color = np.tile(tint,(len(v),1))
     color[jacket] = [.034,.053,.087]
@@ -556,10 +618,10 @@ def collar(human, base, cloth):
         [[77,111, -7],[107,104, -41]],
         [[80,106, 24],[110,101,   7]],
         [[79,100, 56],[108, 86,  58]],
-        [[76, 86, 83],[110, 57,  98]],
-        [[67, 60,106],[117, 23, 130]],
-        [[58, 38,128],[119,  1, 144]],
-        [[48,  2,147],[114,-13, 149]],
+        [[71, 82, 85],[106, 58,  93]],
+        [[57, 60,116],[103, 29, 118]],
+        [[46, 38,135],[102,  2, 136]],
+        [[37,  9,149],[ 97,-21, 147]],
     ])*.001
     pilot = not human.jacket
     if pilot:
@@ -601,6 +663,10 @@ def collar(human, base, cloth):
             if v==0.:
                 p[0] *= .76
                 p[1] -= .014
+            # El reverso vuelve hacia dentro en las esquinas libres.
+            if v>10./12.:
+                p[0] *= 1.-.055*smooth((p[2]-.084)/.045)
+                p[1] += .005*smooth((p[2]-.084)/.045)
         weights = np.zeros(len(human.bones))
         neck = .16*(1.-t)*smooth((p[1]-.055)/.073)
         weights[human.bones.index('neck_01')] = neck
@@ -609,7 +675,7 @@ def collar(human, base, cloth):
     start = len(cloth.points)
     region = CANVAS
     tint = [.76,.94,.82] if pilot else [.033,.052,.086]
-    cloth.patch(roll,region,len(fold)-1,len(rows)-1,tint,kind=6 if pilot else 10)
+    cloth.patch(roll,region,len(fold)-1,len(rows)-1,tint,kind=6 if pilot else 15)
     for j,shade in enumerate([.33,.56,.88,1.,1.,1.,1.,.96,.66,1.,.91,.48,.31]):
         for i in range(len(fold)):
             idx = start+j*len(fold)+i
@@ -643,6 +709,38 @@ def flightsuit(human, base, cloth):
         cloth.patch(teeth,(306,77,318,190),2,10,[.81,.81,.77])
 
 
+def chest_pockets(front,cloth,metal):
+    """Fuelles a ambos lados del cierre. El borde superior de cada bolsa
+    comparte inclinación, curvatura y pesos con su cremallera."""
+    for side in (-1,1):
+        def point(u,v,depth):
+            across = (u-.5)*(.076-.011*smooth((v-.86)/.14))
+            y = -.133+.148*across-.105*v+.005*(2.*u-1.)**6*v**3
+            return front(side*(.059+across),y,depth)
+
+        def pouch(u,v,edge):
+            # Una carga ligera tira del centro y arruga el borde cosido.
+            fullness = sin(pi*u)*sin(pi*v)
+            gather = .0018*sin(5.*pi*u+3.*v+side)*sin(pi*v)
+            h = .004+.008*fullness+gather-(.004 if edge else 0.)
+            return point(u,v,h)
+        cloth.patch(pouch,(365,303,592,557),12,12,[.94,.94,.88],.026)
+
+        def welt(u,v,edge):
+            return point(u,.219*(v-.48),.009+.002*sin(pi*v)-(.004 if edge else 0.))
+        cloth.patch(welt,(369,213,595,261),12,5,rim=.047)
+
+        def pull(u,v,edge):
+            return point(.13+.116*(u-.5)+.016*side*v,.052+.212*v,
+                         .014+.0022*sin(pi*v)-(.003 if edge else 0.))
+        cloth.patch(pull,(378,234,403,292),4,6,rim=.064)
+        def buckle(u,v,edge):
+            p,w = pull(.22+.56*u,.08+.45*v,False)
+            p[2] += .0017*sin(pi*u)
+            return p,w
+        metal.patch(buckle,CANVAS,4,3)
+
+
 def tailor(human, outfit):
     cloth,steel = Trim(),Trim()
     base = joint(human,'upperarm_l')[1]
@@ -663,12 +761,7 @@ def tailor(human, outfit):
     layers['Mameluco'].tab(front,0,-.228,.026,.395,TRIM,.006,4,26)
     layers['Mameluco'].tab(front,0,-.054,.018,.041,(302,4,329,70),.010,3,4)
     layers['Tiradores'].tab(front,0,-.056,.009,.018,depth=.015,nx=2,ny=2)
-    for s in (-1,1):
-        x = s*.059
-        layers['Mameluco'].tab(front,x,-.181,.072,.115,(365,303,592,557),.006,7,8,[.94,.94,.88])
-        layers['Mameluco'].tab(front,x,-.132,.074,.023,(369,213,595,261),.011,9,3,slope=.011*s)
-        layers['Mameluco'].tab(front,x-.025*s,-.150,.009,.023,(378,234,403,292),.015,2,3)
-        layers['Tiradores'].tab(front,x-.025*s,-.146,.005,.011,depth=.018,nx=1,ny=2)
+    chest_pockets(front,layers['Mameluco'],layers['Tiradores'])
     return cloth,steel,layers,patches
 
 

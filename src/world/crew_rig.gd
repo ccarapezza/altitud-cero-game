@@ -14,6 +14,30 @@ var _hands: Dictionary[String, Hand] = {}
 var walk: Walk
 
 var _on_helmet := false
+var _floor_shadow: ShaderMaterial
+var _floor_patch: MeshInstance3D
+
+func boot_contact() -> void:
+	if not _floor_shadow:
+		_floor_patch = MeshInstance3D.new()
+		var patch := PlaneMesh.new()
+		patch.size = Vector2(1.62,1.84)
+		_floor_patch.mesh = patch
+		_floor_patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_floor_shadow = ShaderMaterial.new()
+		_floor_shadow.shader = preload("res://shaders/apoyo_botas.gdshader")
+		_floor_patch.material_override = _floor_shadow
+		add_child(_floor_patch)
+	# La raíz baja con la pelvis en cada apoyo. Mantener la sombra en el
+	# suelo aunque cambie la altura local del tobillo.
+	_floor_patch.position.y = .002-position.y
+	# Separar el contacto del talón del metatarso para el despegue del pie.
+	var anchors := PackedVector3Array()
+	for key: String in ["foot_l","ball_l","foot_r","ball_r"]:
+		var point := _joint(key)
+		point.y += position.y-_rest(key).y
+		anchors.append(point)
+	_floor_shadow.set_shader_parameter(&"pie",anchors)
 
 func _bind_body(on_helmet := false) -> void:
 	_on_helmet = on_helmet
