@@ -12,6 +12,7 @@ var _damage: CheckButton
 var _graphs: CheckButton
 var _record: Button
 var _record_info: Label
+var _restart_hint: Label
 var _perf: Label
 var _perf_t := 0.0
 
@@ -67,7 +68,10 @@ func _ready() -> void:
 			var start_id: StringName = sp.id
 			mgo.pressed.connect(func() -> void: tools.goto_mission_start(start_id))
 			mrow.add_child(mgo)
-		box.add_child(_note("Para probar un tramo sin volar todo lo anterior. Las distancias y alturas se tunean en la pestaña Misión; Enter reinicia el intento completo."))
+		_restart_hint = _note("")
+		box.add_child(_restart_hint)
+		Bindings.changed.connect(_refresh_restart)
+		_refresh_restart()
 
 	# --- Escenarios ---
 	box.add_child(DebugTheme.heading("Escenarios de vuelo"))
@@ -112,6 +116,11 @@ func _ready() -> void:
 	box.add_child(DebugTheme.heading("Rendimiento"))
 	_perf = DebugTheme.label("", Color.WHITE, 13)
 	box.add_child(_perf)
+
+
+func _refresh_restart() -> void:
+	var key := ControlGlyphs.caption(Bindings.primary(&"restart_mission",Bindings.use_pad))
+	_restart_hint.text = "En Misión podés ajustar distancias y alturas. Pulsá %s para reiniciar el intento completo." % key
 
 
 func _note(text: String) -> Label:

@@ -1,7 +1,7 @@
 class_name ObjectivePanel
 extends Control
 ## Widget: la GUÍA de la misión. Responde "¿qué tengo que hacer ahora?":
-##   - arriba al centro: estado de la misión + la indicación del momento (con la tecla entre corchetes);
+##   - arriba al centro: estado de la misión + la indicación del momento;
 ##   - sobre el mundo: un rombo en el buque de referencia con su distancia (o una flecha si quedó fuera de vista);
 ##   - al centro: avisos grandes (derribado, buque hundido, misión cumplida).
 ## Lee SOLO `state`. El juego decide QUÉ pedir (`mission_cue`); acá se decide CÓMO decirlo.
@@ -15,21 +15,21 @@ const URGENT_COL := Color(1.0, 0.42, 0.28)
 const GOOD_COL := Color(0.45, 1.0, 0.6)
 const SHADOW := Color(0.0, 0.02, 0.05, 0.75)
 
-## Indicaciones. La tecla va entre corchetes; el joystick está en la tarjeta de ayuda ([H]).
+## Indicaciones. Las acciones se resuelven al dibujar, también en el laboratorio.
 const CUES: Dictionary[StringName, String] = {
 	&"rumbo": "Volá hacia la flota: seguí el rombo. Vas alto y el radar enemigo te ve.",
-	&"picar": "PICÁ AHORA: palanca adelante [W] y bajá al ras del mar.",
+	&"picar": "PICÁ AHORA: palanca adelante {pitch_up} y bajá al ras del mar.",
 	&"bajar": "Seguí bajando: el ataque es al ras, por debajo de 60 m.",
-	&"nivelar": "NIVELÁ: palanca atrás [S] antes de tocar el agua.",
+	&"nivelar": "NIVELÁ: palanca atrás {pitch_down} antes de tocar el agua.",
 	&"mas_bajo": "Más bajo: por encima de 40 m te detectan.",
-	&"emcon": "Apagá tus emisiones: EMCON [F].",
+	&"emcon": "Apagá tus emisiones: EMCON {toggle_emcon}.",
 	&"acercarse": "Seguí al ras hacia el rombo hasta entrar en alcance de lock.",
-	&"lockear": "En alcance: enganchá el blanco con [Tab].",
-	&"exocet": "Blanco enganchado: lanzá el Exocet [R].",
-	&"bomba": "Sin Exocet: pasá por encima del buque y soltá la bomba [B].",
-	&"canon": "Sin bombas: te queda el cañón [Espacio].",
-	&"sin_fuel": "Sin combustible: motor apagado. [Enter] reinicia el intento.",
-	&"cumplida": "Flota hundida. [Enter] para volver a intentarlo.",
+	&"lockear": "En alcance: enganchá el blanco con {cycle_lock}.",
+	&"exocet": "Blanco enganchado: lanzá el Exocet {launch_exocet}.",
+	&"bomba": "Sin Exocet: pasá por encima del buque y soltá la bomba {drop_bomb}.",
+	&"canon": "Sin bombas: te queda el cañón {fire_cannon}.",
+	&"sin_fuel": "Sin combustible: motor apagado. {restart_mission} reinicia el intento.",
+	&"cumplida": "Flota hundida. {restart_mission} para volver a intentarlo.",
 }
 ## Indicaciones que no admiten demora: van en rojo y laten.
 const URGENT: Array[StringName] = [&"picar", &"nivelar", &"mas_bajo", &"sin_fuel"]
@@ -73,7 +73,7 @@ func _draw_lines(font: Font) -> void:
 		draw_string(FlightPanel.NUM,corner+Vector2(23,37),summary,HORIZONTAL_ALIGNMENT_LEFT,-1,22,INK)
 		var color := URGENT_COL if URGENT.has(state.mission_cue) else FlightPanel.AMBER
 		var cue_text := _training_cue()
-		draw_multiline_string(FlightPanel.FACE,corner+Vector2(23,79),cue_text,HORIZONTAL_ALIGNMENT_LEFT,767,26,2,color)
+		ControlGlyphs.line(self,FlightPanel.FACE,corner+Vector2(23,94),cue_text,26,color,767)
 		return
 	var status := "MISIÓN DE PRUEBA  ·  %d de %d buques a flote" % [state.ships_alive, state.ships_total]
 	if state.target_valid:
@@ -89,30 +89,35 @@ func _draw_lines(font: Font) -> void:
 		elif URGENT.has(state.mission_cue):
 			col = URGENT_COL
 			col.a = 0.7 + 0.3 * sin(_pulse)
-		_centered(font, "▸ " + cue, 119.0, 19, col)
+		ControlGlyphs.line(self,font,Vector2(0,119),cue,19,col,size.x,HORIZONTAL_ALIGNMENT_CENTER,ControlGlyphs.Device.AUTO,true)
 
 
 func _training_cue() -> String:
 	if state.off_horizon() and state.mission_cue in [&"rumbo", &"virar", &"picar"]:
 		return "Vigilá la altura. Retomá el rumbo al salir de la maniobra."
-	var lower := "S" if state.inverted else "W"
-	var raise_nose := "W" if state.inverted else "S"
+	var lower := "{pitch_down}" if state.inverted else "{pitch_up}"
+	var raise_nose := "{pitch_up}" if state.inverted else "{pitch_down}"
 	match state.mission_cue:
 		&"picar":
-			return "Bajá el morro con [%s]. %s" % [lower,"Mantené hasta el aviso." if state.assisted else "Soltá al tomar la pendiente."]
+			return "Bajá el morro con %s. %s" % [lower,"Mantené hasta el aviso." if state.assisted else "Soltá al tomar la pendiente."]
 		&"descendiendo":
 			return "Mantené el descenso. Prepará la nivelación."
 		&"nivelar":
-			return "NIVELÁ. Soltá el mando de cabeceo." if state.assisted else "NIVELÁ. Levantá el morro con [%s]." % raise_nose
+			return "NIVELÁ. Soltá el mando de cabeceo." if state.assisted else "NIVELÁ. Levantá el morro con %s." % raise_nose
 	return _cue_text()
 
 
 func _cue_text() -> String:
 	if state.mission_cue == &"virar":
 		if state.target_bearing_deg > 0.0:
-			return "El blanco quedó a tu derecha: virá con [D]."
-		return "El blanco quedó a tu izquierda: virá con [A]."
-	return CUES.get(state.mission_cue, "")
+			return "El blanco quedó a tu derecha: virá con {roll_right}."
+		return "El blanco quedó a tu izquierda: virá con {roll_left}."
+	var cue: String = CUES.get(state.mission_cue, "")
+	if state.inverted and state.mission_cue == &"picar":
+		return cue.replace("{pitch_up}","{pitch_down}")
+	if state.inverted and state.mission_cue == &"nivelar":
+		return cue.replace("{pitch_down}","{pitch_up}")
+	return cue
 
 
 ## Rombo sobre el buque de referencia. Con el blanco enganchado no hace falta: ya están los brackets.

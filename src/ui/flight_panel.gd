@@ -13,11 +13,44 @@ const DARK := Color("#09151fdf")
 const INK := Color("#12161b")
 var state: HudState
 var instruments_only := false
+var training := false
+var _shortcuts: Control
+var _remaining := 0.
 
 func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# En entrenamiento ya hay una ayuda junto al estado del avión y un radar.
+	if training and not instruments_only:
+		return
+	_shortcuts = Control.new()
+	_shortcuts.mouse_filter = MOUSE_FILTER_IGNORE
+	_shortcuts.draw.connect(_draw_shortcuts)
+	add_child(_shortcuts)
+	Bindings.changed.connect(_show_shortcuts)
+	resized.connect(_shortcuts.queue_redraw)
+	_show_shortcuts()
 
-func _process(_delta: float) -> void:
+func _show_shortcuts() -> void:
+	_remaining = 5.
+	_shortcuts.show()
+	_shortcuts.queue_redraw()
+
+func _draw_shortcuts() -> void:
+	var rows := ["{toggle_camera}   Cámara","{toggle_help}   Controles","{pause_flight}   Pausa"]
+	if instruments_only:
+		rows[1] = "{toggle_help}   Tablero"
+		rows[2] = "{restart_mission}   Repetir"
+		rows.append("{toggle_help}   Mantener y salir" if state.use_pad else "{ui_cancel}   Volver")
+	var pos := Vector2(38,size.y-60.-rows.size()*41.)
+	_shortcuts.draw_rect(Rect2(pos,Vector2(251,rows.size()*41.+20)),DARK)
+	for i in rows.size():
+		ControlGlyphs.line(_shortcuts,FACE,pos+Vector2(18,38+i*41),rows[i],22,WHITE,216)
+
+func _process(delta: float) -> void:
+	if _remaining > 0.:
+		_remaining = maxf(0.,_remaining-delta)
+		_shortcuts.modulate.a = smoothstep(0.,.46,_remaining)
+		_shortcuts.visible = _remaining > 0.
 	queue_redraw()
 
 func _needle(c: Vector2, value: float, radius: float) -> void:
@@ -105,13 +138,14 @@ func _draw() -> void:
 func _training(feet: float) -> void:
 	var text := "POLÍGONO      GAS %d %%     %d m" % [state.throttle_pct,roundi(feet*.3048)]
 	var info := "INTEGRIDAD  %d / %d      %s" % [state.hp,state.max_hp,"EMCON" if state.emcon else "ACTIVO"]
-	var help := "H   Ayuda      Esc   Volver"
+	var help := "{toggle_help}  Ayuda    "
+	help += "Mantené para volver" if state.use_pad else "{ui_cancel}  Volver"
 	if not state.assisted:
-		help = "H Ayuda   Esc Volver   %+d m/s" % roundi(state.vertical_mps)
+		help += "   %+d m/s" % roundi(state.vertical_mps)
 	draw_rect(Rect2(36,32,518,136),DARK)
 	draw_string(NUM,Vector2(57,69),text,HORIZONTAL_ALIGNMENT_LEFT,-1,23,WHITE)
 	draw_string(NUM,Vector2(57,109),info,HORIZONTAL_ALIGNMENT_LEFT,-1,22,AMBER)
-	draw_string(NUM,Vector2(57,148),help,HORIZONTAL_ALIGNMENT_LEFT,-1,21,WHITE)
+	ControlGlyphs.line(self,FACE,Vector2(57,148),help,22,WHITE,476)
 	var corner := size-Vector2(350,202)
 	draw_rect(Rect2(corner,Vector2(322,154)),DARK)
 	var lock := "FIJADO  %.0f m" % state.lock_dist_m if state.lock_valid else "SIN FIJAR"
@@ -123,11 +157,8 @@ func _guidance(feet: float) -> void:
 	var left := size.x - 553.0
 	var turn := state.target_bearing_deg
 	var below := feet <= state.observe_ft
-	var pull := "S" if not state.inverted else "W"
-	var push := "W" if not state.inverted else "S"
-	if state.use_pad:
-		pull = "Stick ↑" if state.inverted else "Stick ↓"
-		push = "Stick ↓" if state.inverted else "Stick ↑"
+	var pull := "{pitch_up}" if state.inverted else "{pitch_down}"
+	var push := "{pitch_down}" if state.inverted else "{pitch_up}"
 	if state.sortie_leg == Sortie.Leg.REFUEL:
 		_refuel(pull,push)
 		return
@@ -148,17 +179,17 @@ func _guidance(feet: float) -> void:
 				hint = "Soltá y vigilá la altura"
 		Sortie.Leg.FIRST:
 			title = "PRIMERA PASADA"
-			hint = ("LB" if state.use_pad else "B")+"   Soltar o pasar de largo" if state.bombs else "Seguí al este con la sección"
+			hint = "{campaign_bomb}   Soltar o pasar de largo" if state.bombs else "Seguí al este con la sección"
 		Sortie.Leg.EAST:
 			title = "RUMBO AL ESTE"
 			hint = "Mantené el rumbo hasta la costa"
 		Sortie.Leg.SECOND:
 			title = "SEGUNDA PASADA"
-			hint = ("RB" if state.use_pad else "F")+"   Ráfaga o pasar de largo" if state.gun_rounds else "Seguí al oeste"
+			hint = "{campaign_cannon}   Ráfaga o pasar de largo" if state.gun_rounds else "Seguí al oeste"
 		Sortie.Leg.PRACTICE:
 			title = "ARMAMENTO"
-			var drop := "LB" if state.use_pad else "B"
-			var burst := "RB" if state.use_pad else "F"
+			var drop := "{campaign_bomb}"
+			var burst := "{campaign_cannon}"
 			hint = drop+"   Soltar      "+burst+"   Ráfaga"
 			if state.bombs == 0:
 				hint = burst+"   Mantener para disparar" if state.gun_rounds else "Sin munición"
@@ -173,12 +204,12 @@ func _guidance(feet: float) -> void:
 		match lesson.task:
 			FlightLesson.Task.BANK_AND_LEVEL:
 				title = lesson.title.to_upper()
-				hint = ("Stick lateral" if state.use_pad else "Toque de A o D")+"   /   %d°" % lesson.minimum
+				hint = "{roll_left} o {roll_right}   Incliná %d°" % lesson.minimum
 				if state.banked:
 					hint = "Soltá y nivelá las alas" if state.assisted else "Toque opuesto y nivelá"
 			FlightLesson.Task.THROTTLE:
 				title = lesson.title.to_upper()
-				var buttons := "RT / LT" if state.use_pad else "E / Q"
+				var buttons := "{throttle_up} {throttle_down}"
 				hint = "%s   Gas entre %d y %d %%" % [buttons,lesson.minimum,lesson.maximum]
 			FlightLesson.Task.LOW_PASS:
 				if not state.release_pitch and absf(state.vertical_mps) < 4.:
@@ -193,7 +224,7 @@ func _guidance(feet: float) -> void:
 			hint = "Bien. Mantené el rumbo"
 	if state.can_look and below and not state.strike and not state.release_pitch:
 		title = "CONTACTO"
-		hint = "Buscá las grúas del buque" if state.observing else "Mantené %s para mirar" % ("X" if state.use_pad else "Espacio")
+		hint = "Buscá las grúas del buque" if state.observing else "Mantené {observe_contact} para mirar"
 	var power := "GAS  %d %%" % state.throttle_pct
 	if not state.assisted:
 		power = "%+d m/s  GAS %d %%" % [roundi(state.vertical_mps), state.throttle_pct]
@@ -201,34 +232,32 @@ func _guidance(feet: float) -> void:
 		course = "EN VERTICAL" if absf(state.pitch_deg) > 60.0 else "INVERTIDO"
 		hint = "Vigilá la altura"
 	elif state.strike and leg in [Sortie.Leg.FIRST, Sortie.Leg.SECOND] and (state.can_look or state.target_dist_m < 350.):
-		var view := "X" if state.use_pad else "ESPACIO"
+		var view := "{observe_contact}"
 		course = "SEGUÍ DERECHO" if not state.can_look else view + ("   SOLTAR" if state.observing else "   MIRAR")
 	elif absf(turn)>4.0:
 		course = ("DERECHA  %d°  →" if turn>0 else "←  IZQUIERDA  %d°") % roundi(absf(turn))
 		if not state.release_pitch and (absf(turn)>26 or (leg == Sortie.Leg.RETURN and feet >= state.home_ft)):
 			if absf(state.bank_deg) > 24 and state.bank_deg * turn < 0:
 				hint = pull+"   Tirá suavemente"
-			elif state.use_pad:
-				hint = "Incliná y tirá del stick"
 			else:
-				hint = ("Toque de D y luego " if turn>0 else "Toque de A y luego ")+pull
+				hint = ("{roll_right}" if turn>0 else "{roll_left}")+"   Incliná y tirá  "+pull
 	elif leg == Sortie.Leg.RETURN and absf(state.bank_deg) > 18.0:
 		hint = "Soltá para nivelar" if state.assisted else "Nivelá las alas"
 	if leg == Sortie.Leg.PRACTICE:
-		var follow := "X" if state.use_pad else "ESPACIO"
-		var finish := "A" if state.use_pad else "ENTER"
+		var follow := "{observe_contact}"
+		var finish := "{finish_practice}"
 		var help := "Mantené %s para ver" % follow
 		if state.watching_load:
 			help = "Soltá %s para volver" % follow
 		elif state.bombs == 0:
-			help = ("Y" if state.use_pad else "C")+"   Cambiar vista"
+			help = "{toggle_camera}   Cambiar vista"
 		draw_rect(Rect2(60,48,473,142),DARK)
 		draw_string(NUM,Vector2(86,84),"PRÁCTICA     /     %02d s" % ceili(state.practice_left),HORIZONTAL_ALIGNMENT_LEFT,-1,22,AMBER)
-		draw_string(FACE,Vector2(86,129),help,HORIZONTAL_ALIGNMENT_LEFT,-1,29,WHITE)
-		draw_string(NUM,Vector2(86,169),finish+"   Terminar y ver parte",HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color("#b8dcef"))
+		ControlGlyphs.line(self,FACE,Vector2(86,129),help,29,WHITE,423)
+		ControlGlyphs.line(self,NUM,Vector2(86,169),finish+"   Terminar y ver parte",22,Color("#b8dcef"),423)
 		if state.watching_load:
 			title = "SOPORTE" if state.bombs else "SUELTA"
-			hint = ("LB" if state.use_pad else "B")+"   Soltar las bombas" if state.bombs else "Seguís al mando del avión"
+			hint = "{campaign_bomb}   Soltar las bombas" if state.bombs else "Seguís al mando del avión"
 		course = "BLANCO DE PRUEBA"
 	if leg == Sortie.Leg.DONE:
 		if state.strike:
@@ -243,8 +272,9 @@ func _guidance(feet: float) -> void:
 		draw_rect(Rect2(left,185,493*state.lesson_progress,5),AMBER)
 	draw_string(NUM,Vector2(left+28,84),title,HORIZONTAL_ALIGNMENT_LEFT,-1,22,AMBER)
 	draw_string(NUM,Vector2(left+244,84),"%.1f KM" % (state.target_dist_m/1000),HORIZONTAL_ALIGNMENT_RIGHT,220,23,WHITE)
-	draw_string(FACE,Vector2(left+28,129),hint,HORIZONTAL_ALIGNMENT_LEFT,-1,30,WHITE)
-	draw_string(NUM,Vector2(left+28,169),course,HORIZONTAL_ALIGNMENT_LEFT,-1,23,Color("#b8dcef"))
+	ControlGlyphs.line(self,FACE,Vector2(left+28,129),hint,30,WHITE,441)
+	var gap := 416. - NUM.get_string_size(power,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
+	ControlGlyphs.line(self,NUM,Vector2(left+28,169),course,23,Color("#b8dcef"),gap)
 	draw_string(NUM,Vector2(left+204,169),power,HORIZONTAL_ALIGNMENT_RIGHT,260,22,WHITE)
 	if leg in [Sortie.Leg.CHOICE,Sortie.Leg.IDENTIFY]:
 		var opt := "Esperar" if leg == Sortie.Leg.CHOICE else "Mercante"
@@ -256,8 +286,8 @@ func _guidance(feet: float) -> void:
 			call = "Mantené el buque a la vista"
 			draw_rect(Rect2(k+Vector2(-344,84),Vector2(688*state.sight,4)),AMBER)
 		draw_string(FACE,k-Vector2(338,-5),call,HORIZONTAL_ALIGNMENT_CENTER,676,29,WHITE)
-		draw_string(FACE,k+Vector2(-310,60),("A" if state.use_pad else "1")+"    Sin confirmar",HORIZONTAL_ALIGNMENT_LEFT,-1,30,AMBER)
-		draw_string(FACE,k+Vector2(35,60),("B" if state.use_pad else "2")+"    "+opt,HORIZONTAL_ALIGNMENT_LEFT,-1,30,AMBER if available else Color("#adb3b9"))
+		ControlGlyphs.line(self,FACE,k+Vector2(-310,60),"{reply_first}   Sin confirmar",30,AMBER,314)
+		ControlGlyphs.line(self,FACE,k+Vector2(35,60),"{reply_second}   "+opt,30,AMBER if available else Color("#adb3b9"),291)
 	var warning := ""
 	if state.is_flameout:
 		warning = "SIN COMBUSTIBLE"
@@ -269,7 +299,7 @@ func _guidance(feet: float) -> void:
 		warning = "¡ALTURA!    "+pull+"   SUBÍ"
 	if warning != "":
 		draw_rect(Rect2(left,196,493,60),Color("#812e20"))
-		draw_string(FACE,Vector2(left,236),warning,HORIZONTAL_ALIGNMENT_CENTER,493,29,WHITE)
+		ControlGlyphs.line(self,FACE,Vector2(left+18,236),warning,29,WHITE,457,HORIZONTAL_ALIGNMENT_CENTER)
 
 ## Indicador de práctica inspirado en el tablero. Contador de rodillos,
 ## lámparas de carga y dos tornillos, con las mismas tintas de las esferas.
@@ -305,9 +335,9 @@ func _refuel(pull: String, push: String) -> void:
 	var e := state.refuel_error
 	var phase := state.refuel_phase
 	var gas := state.throttle_pct
-	var increase := "RT" if state.use_pad else "E"
-	var reduce := "LT" if state.use_pad else "Q"
-	var side := ("Stick ←" if e.z<0. else "Stick →") if state.use_pad else ("A" if e.z<0. else "D")
+	var increase := "{throttle_up}"
+	var reduce := "{throttle_down}"
+	var side := "{roll_left}" if e.z<0. else "{roll_right}"
 	var align := Vector2(e.z,-e.y)
 	var shift := align.length()
 	var status := "APROXIMACIÓN"
@@ -319,7 +349,7 @@ func _refuel(pull: String, push: String) -> void:
 			status = "MANGUERA DERECHA"
 			cue = "Formá detrás del Hércules"
 			if state.target_dist_m < 260.:
-				cue = "Centrá la cruz con el stick" if state.use_pad else "Centrá la cruz con WASD"
+				cue = "Centrá la cruz con toques suaves"
 		RefuelFlight.Phase.APPROACH:
 			if gas < 38:
 				cue = increase+"   Subí a medio gas"
@@ -375,7 +405,7 @@ func _refuel(pull: String, push: String) -> void:
 	draw_line(c+Vector2(-43.,aim.y),c+Vector2(43.,aim.y),tone,3.,true)
 	draw_circle(c,3.,WHITE)
 	draw_string(NUM,Vector2(188,41),state.refuel_call+"   /   "+status,HORIZONTAL_ALIGNMENT_LEFT,359,21,tone)
-	draw_string(FACE,Vector2(188,89),cue,HORIZONTAL_ALIGNMENT_LEFT,-1,25,WHITE)
+	ControlGlyphs.line(self,FACE,Vector2(188,89),cue,25,WHITE,356)
 	var meters := "%.1f m" % maxf(0.,e.x) if e.x<10. else "%d m" % roundi(e.x)
 	var data := "GAS %02d %%  %s  %+.1f m/s" % [gas,meters,state.closure_mps]
 	if phase in [RefuelFlight.Phase.FULL,RefuelFlight.Phase.TRANSFER,RefuelFlight.Phase.RECOVER,RefuelFlight.Phase.DEPART]:

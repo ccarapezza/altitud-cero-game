@@ -90,7 +90,7 @@ var target_dist_m := 0.0
 var target_bearing_deg := 0.0       ## hacia dónde queda respecto de tu morro (+ = a tu derecha)
 var target_screen := Vector2.ZERO   ## posición en PANTALLA (ya proyectada)
 var target_on_screen := false       ## false si está detrás de la cámara
-var help_open := false              ## tarjeta de ayuda abierta ([H])
+var help_open := false              ## tarjeta de ayuda abierta
 
 # --- Contexto ---
 var cam_name := "—"

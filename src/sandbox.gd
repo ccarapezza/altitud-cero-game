@@ -162,9 +162,10 @@ func _process(delta: float) -> void:
 		_south.track(_pilot, delta)
 		_view.sea_spray(delta, _south.water.clock, _south.spindrift)
 		_sound.mix_flight(_pilot, _view, delta, _south.surface_rush)
+	var back := Bindings.primary(&"toggle_help",true) as InputEventJoypadButton
 	var holding := false
 	for device in Input.get_connected_joypads():
-		if Input.is_joy_button_pressed(device,JOY_BUTTON_BACK):
+		if back and Input.is_joy_button_pressed(device,back.button_index):
 			holding = true
 			break
 	_back_time = _back_time + delta if holding else 0.0

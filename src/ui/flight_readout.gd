@@ -12,6 +12,7 @@ var _blink := 0.0
 
 
 func _ready() -> void:
+	Bindings.changed.connect(queue_redraw)
 	_text = _make_label(Vector2(20, 16), Color(0.40, 1.0, 0.55), Color(0, 0.1, 0, 1), 4)
 	_warn = _make_label(Vector2(20, 162), Color(1.0, 0.25, 0.18), Color(0.1, 0, 0, 1), 5)
 	_warn.scale = Vector2(1.6, 1.6)
@@ -39,8 +40,6 @@ func _process(delta: float) -> void:
 			state.aoa_deg, state.g_load, state.pitch_deg, state.bank, state.cam_name]
 		+ "FIRMA %3.0f%%   EMCON %s   HP %d/%d\n\n" % [
 			state.signature * 100.0, "ACTIVO" if state.emcon else "off", state.hp, state.max_hp]
-		+ "[Space] cañón  [B] bomba  [Tab] lock  [R] Exocet  [F] EMCON  [C] cámara\n"
-		+ "[H] ayuda  [Enter] reiniciar el intento"
 	)
 
 	# Avisos, por prioridad. Parpadean.
@@ -66,3 +65,9 @@ func _process(delta: float) -> void:
 	else:
 		_warn.visible = sin(_blink) > -0.2
 		_warn.text = "\n".join(msgs)
+
+func _draw() -> void:
+	var font := get_theme_default_font()
+	draw_rect(Rect2(13,107,641,52),Color("#091923bd"))
+	ControlGlyphs.line(self,font,Vector2(20,126),"{fire_cannon} Cañón   {drop_bomb} Bomba   {cycle_lock} Fijar   {launch_exocet} Exocet   {toggle_emcon} EMCON",16,Color.WHITE,620)
+	ControlGlyphs.line(self,font,Vector2(20,150),"{toggle_camera} Cámara   {toggle_help} Ayuda   {restart_mission} Reiniciar intento",16,Color.WHITE,620)

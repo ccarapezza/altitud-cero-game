@@ -3,7 +3,7 @@ extends Resource
 ## Tunables de la ESTRUCTURA DE MISIÓN (los tres actos) y del ESCENARIO DE PRUEBA.
 ## El escenario de prueba no es una misión de la campaña: es un polígono para probar el juego entero
 ## (ingreso alto → picada → rasante → ataque) con una flota chica adelante tuyo.
-## Los cambios del grupo "Escenario de prueba" se aplican al REINICIAR (Enter).
+## Los cambios del grupo "Escenario de prueba" se aplican al reiniciar el intento.
 
 @export_group("Actos")
 @export var ingreso_alt := 700.0         ## m: por encima = Acto I (ingreso alto)

@@ -36,7 +36,13 @@ var _objective: ObjectivePanel
 var _help: HelpCard
 
 
+func _on_device_changed() -> void:
+	state.use_pad = Bindings.use_pad
+
+
 func _ready() -> void:
+	Bindings.changed.connect(_on_device_changed)
+	_on_device_changed()
 	# El acto de misión llega por EventBus (el MissionDirector lo emite); lo guardo en el state.
 	EventBus.act_changed.connect(func(a: StringName): state.act = a)
 
@@ -73,6 +79,7 @@ func _ready() -> void:
 	if sortie or training:
 		var instruments := FlightPanel.new()
 		instruments.instruments_only = instruments_only
+		instruments.training = training
 		instruments.state = state
 		instruments.set_anchors_preset(Control.PRESET_FULL_RECT)
 		instruments.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -126,9 +133,10 @@ func _ready() -> void:
 	_objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_objective)
 
-	# Tarjeta de ayuda ([H]). Arriba de todo.
+	# Tarjeta de ayuda. Arriba de todo.
 	_help = HelpCard.new()
 	_help.state = state
+	_help.training = training
 	_help.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_help.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_help)
