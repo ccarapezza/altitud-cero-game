@@ -1,6 +1,6 @@
 # Personajes reutilizables en Altitud Cero
 
-[Ver la conversación y el vestuario](figura-humana.html#reparto) · [Cascos, mesa y oficial](figura-humana.html#utileria) · [Comparar los rostros](figura-humana.html#rostros) · [Guion de campaña](campana.md) · [Créditos y archivos de origen](estudio/procedencia.md#archivos-de-origen)
+[Revisar el hangar](figura-humana.html#hangar) · [Comparar el vestuario](figura-humana.html#calce) · [Ver los gestos en la mesa](figura-humana.html#en-movimiento) · [Cascos, mesa y oficial](figura-humana.html#utileria) · [Comparar los rostros](figura-humana.html#rostros) · [Guion de campaña](campana.md) · [Créditos y archivos de origen](estudio/procedencia.md#archivos-de-origen)
 
 En el hangar de la primera misión hay tres personajes en la mesa y cinco mecánicos en la plataforma. Torre interviene por voz y retrato. Para probar si el sistema admite otra salida, intercambiá al guía y al numeral en el visor. La persona se lleva su cara, sus retratos, su voz y su manera de gesticular. El puesto conserva el indicativo, el avión, la ropa de esa salida y las intervenciones del guion.
 
@@ -29,6 +29,15 @@ Para inspeccionar el reparto, abrí [tests/Personal.tscn](../tests/Personal.tscn
 | H, M y Esc | Ocultar los rótulos, silenciar la voz o salir del visor. |
 
 Las capturas de Godot con sonido a 30 cuadros por segundo permiten revisar [el plan completo con la salida de los pilotos](estudio/personal/trueno-hangar.mp4) y [el intercambio entre los pilotos y la última orden](estudio/personal/trueno-reparto.mp4). En el [visor](figura-humana.html#reparto) podés pasar a [primeros planos](estudio/personal/trueno-caras.mp4) o al [detalle de las manos](estudio/personal/trueno-manos.mp4) sin perder el momento de la conversación.
+
+### Cámara y luz del hangar
+
+[El plan de Trueno](estudio/personal/puesta-trueno.mp4) se ve en Godot desde **Iniciar misión → Ver el plan y volar**. La [comparación](figura-humana.html#hangar) permite detener la reproducción en ocho instantes y recuperar la versión anterior con la misma frase o acción. La captura muestra los controles del mando. En el juego cambian al usar el teclado o reasignar un botón.
+
+- En [el plan](../data/campaign/trueno_1982_plan.tres), cada `FilmShot` admite la posición inicial y final, la mira y un desvío opcional en metros (`arc`). El segundo encuadre entra al comenzar la intervención de `reverse_cue`. El primer recorrido llega a su destino justo antes del corte. Las cámaras de recurso siguen disponibles durante la pausa.
+- En [el parte](../data/campaign/trueno_parte.tres), `light_cue` cambia la iluminación al comenzar un plano. Con `anochecer` se ve el avión a la vuelta y con `manana` empieza la reunión del día siguiente. Si el campo queda vacío se conserva la luz anterior. Las cargas visibles dependen de las que quedaron en cada avión.
+- [El decorado](../src/world/hangar.gd) tiene ambiente y reflejos propios. El cielo de vuelo queda intacto. En esta GPU las variantes de materiales producían manchas al compilar en frío con la pasada previa de profundidad. Mientras hay un hangar en el árbol se desactiva esa pasada en memoria. La última instancia restaura el valor de entrada, incluso al cancelar la charla. Las sombras de apoyo de las botas se calculan a partir del tobillo y el metatarso de cada pie.
+- Para medir la entrada, abrí [CostePersonal.tscn](../tests/CostePersonal.tscn) con **F6**. Además del costo de los cuadros, informa cuánto cambia la luminosidad del fuselaje al cortar desde la marcha al soporte. La cámara y la actuación permanecen inmóviles durante la comparación.
 
 ## 1. Separar a la persona del puesto
 
@@ -60,6 +69,10 @@ El [casco](../tools/casco_vuelo.py) mide 25,6 cm de ancho tanto en la mesa como 
 
 En la [primera comparación de vestuario](figura-humana.html#uniforme) podés detener la orden para ver las hombreras, las puntas de la camisa y el brevet de Operaciones. La cámara del plano de misión se bajó un poco para mantener el rostro, las insignias y el apoyo de las manos en cuadro. Los acercamientos de estudio mantienen la misma luz, cámara y pose entre versiones.
 
+En [el cuello actual de Operaciones](estudio/personal/calce-cuello.webp) las vistas de la campera cierran sobre la corbata. El exportador retira la camisa y las solapas originales del traje antes de montar el [patrón de servicio](../tools/servicio.py). Los bolsillos del saco están cosidos al cuerpo. Para reemplazarlos, se redistribuyen los vértices dentro de cada perímetro y se toman los mapas de una zona de tela lisa de la espalda. Los índices de esos perímetros corresponden a la versión fijada de `male_casualsuit05`.
+
+Para revisar el calce, mirá el nudo de frente y en tres cuartos, y después seguí la orden mientras se gira el oficial. En los pilotos, comprobá que [las clavículas queden cubiertas](estudio/personal/calce-mameluco.webp) al separar el brazo del cuerpo. El bolsillo de cada lado sigue la inclinación de su cierre y se abomba hacia el centro.
+
 [![Mismo piloto equipado con casco, máscara, manguera, guantes y chaleco](estudio/personal/trueno-vuelo.jpg)](estudio/personal/trueno-vuelo.jpg)
 
 El [exportador](../tools/personal_mh.py) omite la piel cubierta. El [vestuario](../tools/vestuario.py) y el [equipo de vuelo](../tools/equipo_vuelo.py) se ajustan a cada cuerpo al construir el GLB. Una prenda que exponga una zona cubierta requiere regenerar esa zona. Los accesorios son mallas separables que siguen el mismo esqueleto.
@@ -85,27 +98,33 @@ Con **0** en el visor, [el ensayo de relevo](../tests/personal/relevo.gd) interc
 
 Las 17 tomas del relevo son material de ensayo, generado sólo para el visor y las pruebas. Para cambiar de intérprete, entregá en `CrewMember.takes` un banco con la clave y el texto de cada línea, su audio, la envolvente y los visemas que correspondan. Si falta la toma de la nueva voz, quedan el subtítulo y la duración originales, con un diagnóstico al validar. Los cortes se calculan con el banco resuelto para esa salida.
 
-En tierra, **Tab** conserva las ilustraciones originales recortadas. En vuelo se usan los retratos enmascarados y el [piloto ligero del A-4B](../src/world/jet_exterior.gd) toma de la asignación el tono de la ropa y del casco. Los dos aviones estacionados tienen el asiento vacío. Las hojas pintadas conservan sus propios detalles de insignias y equipo. Para una matrícula nueva hay que preparar la marca exterior del avión, hoy disponible para C-215 y C-212.
+En tierra, **Tab** alterna entre los modelos y las siluetas. Los pilotos conservan sus ilustraciones recortadas y [Silueta.tscn](../tools/Silueta.tscn) genera las cuatro poses del oficial a partir del modelo de campaña. En vuelo se usan los retratos enmascarados y el [piloto ligero del A-4B](../src/world/jet_exterior.gd) toma de la asignación el tono de la ropa y del casco. Los dos aviones estacionados tienen el asiento vacío. Las hojas pintadas conservan sus propios detalles de insignias y equipo. Para una matrícula nueva hay que preparar la marca exterior del avión, hoy disponible para C-215 y C-212.
 
 ## 5. Actuación y diálogo
+
+[Comparar tres intervenciones de Trueno](figura-humana.html#dialogos) · [Revisar las vocales y el parpadeo](figura-humana.html#rostros) · [Mediciones y ajuste con visión artificial](ia-personajes.md)
 
 Los tres cuerpos comparten un esqueleto de 53 huesos. El GLB aporta las proporciones, los pesos y las formas de la cara y la ropa. Los movimientos se calculan en Godot. Los siguientes recuentos corresponden al archivo completo, incluidas las piezas ocultas.
 
 | Modelo | Mallas | Triángulos | Formas de piel | Formas de mangas | Clips grabados |
 |---|---:|---:|---:|---:|---:|
-| [Uno](../assets/models/tripulacion/uno.glb) | 25 | 108.126 | 21 | 2 | 0 |
-| [Dos](../assets/models/tripulacion/dos.glb) | 26 | 108.034 | 21 | 2 | 0 |
-| [Operaciones](../assets/models/tripulacion/jefe.glb) | 16 | 56.074 | 21 | 2 | 0 |
+| [Uno](../assets/models/tripulacion/uno.glb) | 26 | 111.918 | 21 | 2 | 0 |
+| [Dos](../assets/models/tripulacion/dos.glb) | 27 | 111.336 | 21 | 2 | 0 |
+| [Operaciones](../assets/models/tripulacion/jefe.glb) | 17 | 61.499 | 21 | 2 | 0 |
 
-En la [comparación de frente y en tres cuartos](figura-humana.html#rostros) se conserva el modelo de Uno como referencia. Dos tiene los pómulos más marcados, cejas oscuras, pelo corto ondulado y bigote fino. El [oficial de Operaciones](estudio/personal/trueno-oficial.jpg) está afeitado y tiene pelo entrecano, mentón marcado y surcos en la frente y bajo los ojos. Las cuatro expresiones del [retrato que aparece con Tab](estudio/personal/trueno-silueta.jpg) se generan con el mismo modelo. Los tres son personajes de ficción.
+La lengua sigue la forma `Mandibula` de los dientes y levanta la punta con `Boca_L`. El controlador enlaza vocales separadas por una muestra vacía y da prioridad al cierre de M, P y B. Los tres personajes comparten las reglas. Cada GLB incorpora las correcciones calculadas con sus propios rasgos.
+
+En la [comparación de frente y en tres cuartos](figura-humana.html#rostros) podés contrastar la misma pose antes y después del ajuste. Dos tiene los pómulos más marcados, cejas oscuras, pelo corto ondulado y bigote fino. El [oficial de Operaciones](estudio/personal/trueno-oficial.jpg) está afeitado y tiene pelo entrecano, mentón marcado y surcos en la frente y bajo los ojos. Las cuatro expresiones del [retrato que aparece con Tab](estudio/personal/trueno-silueta.jpg) se generan con el mismo modelo. Los tres son personajes de ficción.
 
 Cada [ficha](../src/mission/crew_member.gd) asigna el color del pelo y del iris, la proporción de canas y las dos texturas de detalle de la piel. Para otro cuerpo con las mismas UV de hm08, asigná `skin_detail` y `skin_relief` juntos. Si faltan, se usa el color de la piel del GLB. En Dos, las doce formas de la malla `Bigote` acompañan las nueve de pronunciación, la apertura por volumen, la presión labial y las mejillas.
 
-El [guion](../data/campaign/trueno_voces.json) da la intención, la mirada y las marcas de pronunciación de las ocho intervenciones presenciales. [CrewMotion](../src/world/crew_motion.gd) calcula la respiración, el cambio de peso, los gestos y la reacción al escuchar. Cuando cambia el foco, los ojos se adelantan, la cabeza acelera y frena según el ángulo del giro y el torso termina de acompañarla. [HangarFace](../src/world/hangar_face.gd) combina la mirada, los párpados, las cejas, la mandíbula y nueve formas de boca. Los modelos simples conservan el parpadeo y el habla por volumen.
+El [guion](../data/campaign/trueno_1982_voces.json) da la intención, la mirada y las marcas de pronunciación de las ocho intervenciones presenciales. [CrewMotion](../src/world/crew_motion.gd) calcula la respiración, el cambio de peso, los gestos y la reacción al escuchar. Cuando cambia el foco, los ojos se adelantan, la cabeza acelera y frena según el ángulo del giro y el torso termina de acompañarla. [HangarFace](../src/world/hangar_face.gd) combina la mirada, los párpados, las cejas, la mandíbula y nueve formas de boca. Los modelos simples conservan el parpadeo y el habla por volumen.
 
 Para preparar otro [puesto](../src/world/crew_place.gd), ubicá las muñecas con `right` y `left`. Orientá las manos sobre la mesa con `right_direction` y `left_direction`. En `finger_curl`, X corresponde a la derecha e Y a la izquierda. El valor 0 carga el peso, 1 relaja los dedos y 2 adelanta el índice. [HangarActor](../src/world/hangar_actor.gd) desplaza la muñeca según el gesto de la frase. [CrewRig](../src/world/crew_rig.gd) resuelve los brazos después de mover el torso. [CrewHand](../src/world/crew_hand.gd) ajusta cada falange para que Operaciones pueda levantar el índice manteniendo el pulgar en la mesa. Con `on_helmet` y la referencia `helmet`, la izquierda de Dos rodea el casco y aprieta al confirmar la orden.
 
 El personaje conserva `hand_bias` (preferencia de mano al cambiar de apoyo), `nod_scale` (amplitud de la cabeza) y `eyes_lead` (segundos de ventaja de los ojos). El puesto aporta los interlocutores y la posición de los apoyos. El [guion de la orden](campana.md) indica cuándo mirar al segundo interlocutor. Al intercambiar a los pilotos con **0**, comprobá el asentimiento y el agarre del casco en el plano **3**.
+
+[CrewMotion](../src/world/crew_motion.gd) lee la envolvente `levels` al empezar cada intervención. Una pausa de al menos 200 ms permite otra toma de aire si ya pasaron más de 780 ms desde la entrada anterior. Sin marcas, prepara la entrada inicial. La respiración y el acento siguen el tiempo del diálogo aun con el sonido silenciado. La muñeca sale y regresa por arcos distintos sólo cuando está levantada. Los apoyos del clip se conservan al bajar la mano.
 
 En el [plano de salida](../data/campaign/trueno_1982_plan.tres), la acción `partir` da paso a la marcha. Cada puesto de [Hangar](../scenes/Hangar.tscn) trae una lista `footprints`. Cada terna indica X y Z en metros dentro del nodo Mesa y el rumbo del pie en grados. Usá `left_first` para elegir qué pie sale primero, `step_seconds` para el tiempo entre pisadas y `delay` para escalonar a los actores. El piloto recoge el casco antes de avanzar. Operaciones deja libre la mesa con dos pasos atrás.
 
@@ -184,16 +203,16 @@ La [prueba de costo](../tests/CostePersonal.tscn) mide dos entradas al primer pl
 
 | Medida | Primera entrada | Segunda entrada |
 |---|---:|---:|
-| Precarga durante el parte | 275 ms | 569 ms |
-| Preparar el plano con los cuerpos cargados | 423 ms | 187 ms |
-| Cuadro completo, mediana / percentil 95 | 3,08 / 18,50 ms | 2,24 / 3,15 ms |
-| Radio y actuación, mediana / percentil 95 | 1,05 / 5,97 ms | 0,66 / 1,06 ms |
-| Llamadas de dibujo / primitivas, medianas | 578 / 826.344 | 578 / 826.344 |
-| Salir del plano | 5,0 ms | 5,7 ms |
-| Memoria de video total, en escena → tras salir | 483,6 → 369,5 MiB | 483,6 → 369,5 MiB |
-| Nodos, en escena → tras salir | 296 → 42 | 296 → 42 |
+| Precarga durante el parte | 438 ms | 363 ms |
+| Preparar el plano con los cuerpos cargados | 244 ms | 97 ms |
+| Cuadro completo, mediana / percentil 95 | 2,29 / 20,12 ms | 2,30 / 13,05 ms |
+| Radio y actuación, mediana / percentil 95 | 0,69 / 6,16 ms | 0,72 / 3,56 ms |
+| Llamadas de dibujo / primitivas, medianas | 608 / 831.475 | 608 / 831.475 |
+| Salir del plano | 4,9 ms | 7,9 ms |
+| Memoria de video total, en escena → tras salir | 508,5 → 393,9 MiB | 508,5 → 393,9 MiB |
+| Nodos, en escena → tras salir | 309 → 43 | 309 → 43 |
 
-Las dos pasadas corresponden al plano general de la reunión, con las animaciones por poses. La carga del equipo y las cachés afectan los resultados. La escena de salida, el vuelo y otros equipos requieren sus propias mediciones. La precarga se midió con archivos abiertos en pruebas previas. Puede demorar más al abrir el juego por primera vez. Para repetir la medición, usá el renderizador gráfico. Para la suite funcional alcanza con Godot en modo sin ventana.
+Cada columna resume la mediana de tres ejecuciones del mismo ensayo con los uniformes nuevos. El percentil 95 del cuadro completo varió entre 4,57 y 20,85 ms en las seis entradas. Algunas superaron los 16,67 ms por cuadro que exige sostener 60 FPS. La prueba mide la escena entera y no permite atribuir los picos a una pieza del personaje. La precarga se midió con archivos abiertos en pruebas previas. Puede demorar más al abrir el juego por primera vez. Para repetir la medición, usá el renderizador gráfico. Para la suite funcional alcanza con Godot en modo sin ventana.
 
 ```sh
 godot --path . --resolution 1280x720 --audio-driver Dummy --disable-vsync --fixed-fps 30 res://tests/CostePersonal.tscn

@@ -2,13 +2,19 @@
 
 Juego de vuelo y combate aéreo en el Atlántico Sur en 1982. Primera salida de campaña para PC en **Godot 4.6.3, Forward+ y GDScript**.
 
+[**Río Gallegos · El plan de Trueno en el hangar**](docs/estudio/personal/puesta-trueno.mp4) · [Comparar ocho planos](docs/figura-humana.html#hangar) · 40,5 s en Godot, 1080p sin audio
+
 [**Trueno en Godot · Resumen con desenlace · 2 min 53 s**](docs/estudio/trueno-historia.mp4) · [Plan de vuelo](docs/gdd.html#m1) · [Guion y 34 tomas](docs/guiones.html#m1) · [Reabastecimiento y descenso](docs/estudio/trueno-rev.mp4) · [Hangar del tutorial](docs/estudio/personal/trueno-hangar.mp4)
 
 [A-4B en detalle · 16 s](docs/estudio/detalle-godot.mp4) · [Comparar los acabados](docs/gdd.html#acabados) · [Vuelo en formación · 13 s](docs/estudio/escolta-godot.mp4) · [Maniobras en Godot · 23 s](docs/estudio/vuelo-godot.mp4) · [Portada en 3D](docs/estudio/godot-portada.png) · [Vuelo y radio](docs/estudio/godot-trueno.png) · [Polígono](docs/estudio/godot-poligono.png)
 
 ## Jugar
 
+**Iniciar misión** abre la [ficha animada del A-4B](docs/estudio/ficha-a4b.mp4). Usá **Tab**, **X del mando** o las pestañas para ver los sistemas, el armamento y los tanques mientras se prepara el hangar. [Cómo armar la ficha de otro avión](docs/campana.md#fichas-de-avión).
+
 Abrí `project.godot` en Godot, esperá la importación y ejecutá con **F5**. La entrada es [Campaign.tscn](scenes/Campaign.tscn). Los modelos y sonidos ya están incluidos.
+
+**Ajustes → Configurar controles** muestra el [mapa de teclado y joystick](docs/estudio/mandos-vuelo.webp). También podés abrirlo desde **Ver controles** en la ficha o **Pausa → Controles** en campaña. Cambiá de grupo con izquierda y derecha, elegí una acción y pulsá la nueva tecla o botón. Para las maniobras y las armas también podés mover una palanca o un gatillo. El cambio se guarda y se ve en las ayudas del juego. [Comparar el HUD de ambos dispositivos](docs/gdd.html#controles).
 
 **Polígono de vuelo → Armamento · A-4B** abre la práctica de 75 segundos. También podés abrir [Armamento.tscn](tests/Armamento.tscn) y pulsar **F6**. Mantené **Espacio o X** para mirar bajo el avión. Tocá **B o LB** y seguí la caída de las tres bombas inertes. Soltá la vista para volver al avión. Mantené **F o RB** para disparar los dos cañones. **Enter o A** cierra la práctica y muestra el parte. La réplica queda a flote. [Video con sonido · 17 s](docs/estudio/armamento-godot.mp4) · [Cargas para otras misiones](docs/campana.md#armamento-por-salida)
 
@@ -24,17 +30,23 @@ Abrí `project.godot` en Godot, esperá la importación y ejecutá con **F5**. L
 
 **Tab** o **X** en el mando alterna entre la reunión en 3D y los retratos sin fondo mientras hablan en el hangar. También funciona en pausa. [Compará las dos versiones y escuchá las voces](docs/personal.html). El tratamiento de radio se reserva para el vuelo.
 
+**Para comparar los rostros**, abrí el [video del plan de Trueno](docs/figura-humana.html#dialogos) o alterná las [cinco poses de estudio](docs/figura-humana.html#rostros). La [guía de ajuste facial](docs/ia-personajes.md) explica cómo medir una cara y regenerar los modelos y los mapas. La IA se usa al preparar los modelos. Para jugar alcanza con Godot.
+
 **Para revisar la caminata**, abrí [Marcha.tscn](tests/Marcha.tscn) con **F6**. **B** alterna entre poses y ciclo completo. **Espacio** pausa, **← →** avanza o retrocede y **L** cambia la velocidad a ¼×. [Antes y ahora · caminata y manos, 17 s](docs/estudio/personal/trueno-movimiento.mp4) · [Visor cuadro por cuadro](docs/figura-humana.html#marcha) · [Video de 8 s](docs/estudio/personal/trueno-marcha.mp4) · [Acciones de Blender y exportación](docs/personajes.md#banco-de-animación)
 
 **Para probar el reparto**, abrí [Personal.tscn](tests/Personal.tscn) y pulsá **F6**. Con **2** ves la mesa y la carta, con **3** a los pilotos, con **4** a Operaciones y con **5** la pregunta del guía. Pulsá **S** para ir a la salida de la mesa. Desactivá «Reducir movimiento» para ver las animaciones. **Espacio** pausa y **V** compara los modelos con la primera prueba de MakeHuman. **0** intercambia a los pilotos y desplaza la mesa.
 
-**Para ver el vestuario**, elegí **9** y pulsá **U** para acercarte a las hombreras del oficial. Con **7** u **8** y después **U** podés revisar los pañuelos de los pilotos. **C** cambia el equipo y **R** vuelve al cuerpo entero. Arrastrá para girar la figura y usá la rueda para acercarte. [Cascos, mesa y rostro · antes y después](docs/figura-humana.html#utileria) · [Primera prueba de uniforme y pañuelos](docs/figura-humana.html#uniforme) · [Cuatro láminas](docs/figura-humana.html#vestuario) · [Armar otra salida con los mismos personajes](docs/personajes.md) · [Primeros uniformes](docs/personal.html#uniformes).
+**Para ver el vestuario**, elegí **9** y pulsá **U** para acercarte al cuello y las hombreras del oficial. También podés [comparar los uniformes](docs/figura-humana.html#calce) y [ver los gestos en movimiento](docs/figura-humana.html#en-movimiento). Con **7** u **8** y después **U** podés revisar los pañuelos de los pilotos. **C** cambia el equipo y **R** vuelve al cuerpo entero. Arrastrá para girar la figura y usá la rueda para acercarte. [Cascos, mesa y rostro · antes y después](docs/figura-humana.html#utileria) · [Primera prueba de uniforme y pañuelos](docs/figura-humana.html#uniforme) · [Cuatro láminas](docs/figura-humana.html#vestuario) · [Armar otra salida con los mismos personajes](docs/personajes.md) · [Primeros uniformes](docs/personal.html#uniformes).
 
 Además de la carga obligatoria, la guía de la derecha propone tres prácticas opcionales. Con los mandos predeterminados, tocá A o D hasta inclinarte unos 10° y soltá. Cuando Dos te pida más motor, llevá el gas al 60 % con E. Después de la carga, al abrirse el claro, bajá con W, soltá al ver el aviso de nivelación e intentá mantenerte entre 140 y 440 pies durante cinco segundos. Si llegás bajo y estable, dos planos exteriores abrevian el cruce. El parte registra qué pudiste hacer.
 
 **Para atravesar las nubes**, después de soltar la manguera en Trueno, mantené **W** hasta que la guía te pida nivelar. Seguí el horizonte artificial mientras perdés de vista el agua. En **Polígono de vuelo → Entrar al polígono** los ves desde arriba, a 1.000 m. [Ver el descenso en Godot](docs/estudio/trueno-rev.mp4#t=58) · [Comparar el cielo](docs/gdd.html#nubes)
 
 **Para probar al escolta**, empezá Trueno con asistencia y mantené D unos dos segundos. Soltá al completar el tonel y seguí derecho. El C-212 se abre, puede salir del encuadre y vuelve por la izquierda. En el rasante gana altura para cubrirte.
+
+### Controles predeterminados
+
+En la portada se ven los dos esquemas. Durante el vuelo, la ficha y las escenas, los símbolos siguen al último dispositivo que usaste. Los mandos PlayStation identificados muestran [los símbolos de sus botones](docs/estudio/mandos-playstation.webp). En mandos genéricos se usa la convención Xbox.
 
 | Acción | Teclado | Mando tipo Xbox |
 |---|---|---|
@@ -71,6 +83,6 @@ Además de la carga obligatoria, la guía de la derecha propone tres prácticas 
 
 ## Verificación
 
-Ejecutá `bash tools/check.sh` desde la raíz. Usá Godot 4.6.3 en el PATH o definí `GODOT` con la ruta al ejecutable. La batería incluye compilación, capas, trazas de vuelo, interpolación, herramientas, combate, armamento por salida, misión de entrenamiento, campaña, respuesta del A-4B, escolta, nubes y pasada rasante.
+Ejecutá `bash tools/check.sh` desde la raíz. Usá Godot 4.6.3 en el PATH o definí `GODOT` con la ruta al ejecutable. La batería incluye compilación, capas, trazas de vuelo, interpolación, herramientas, [cambio de dispositivo y reasignación](tests/ControlsSmoke.tscn), combate, armamento por salida, misión de entrenamiento, campaña, respuesta del A-4B, escolta, nubes y pasada rasante.
 
 El directorio `docs/` queda fuera de la importación por `.gdignore`. Los materiales de prueba seleccionados para el juego viven en `assets/`. Consultá la [procedencia y los créditos](docs/estudio/procedencia.md) antes de preparar una distribución.

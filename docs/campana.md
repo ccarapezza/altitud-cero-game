@@ -11,7 +11,7 @@ El 1 de mayo cuatro A-4B salen de Río Gallegos con una orden de interdicción m
 | Escena | Para qué sirve |
 |---|---|
 | [Campaign](../scenes/Campaign.tscn) | Portada, parte, vuelo, pausa, reintento, cierre y testimonios. El modelo de portada y el del vuelo se instancian del mismo recurso. |
-| [Hangar](../scenes/Hangar.tscn) | Escenario para la previa, con dos aviones, personal de tierra, mesa, carta y plataforma. |
+| [Hangar](../scenes/Hangar.tscn) | Previa y regreso en Río Gallegos. Cada avión sale con la carga de la misión y vuelve con las bombas que conservó su piloto. |
 | [KC-130](../scenes/KC130.tscn) | Cisterna y dos mangueras. Se instancia sólo durante la cita. |
 | [Reabastecimiento](../tests/Reabastecimiento.tscn) | F6 empieza al final de la formación. Reintentar te devuelve al encuentro. |
 | [Tramo](../scenes/Tramo.tscn) | Escenario de la elipsis en vuelo. La sección atraviesa el entorno de mar de la campaña. |
@@ -130,6 +130,28 @@ godot --headless --path . --fixed-fps 120 res://tests/FlightHandling.tscn -- /tm
 
 En viraje nivelado a 407 nudos y 28,2° de inclinación medimos 1,44°/s. La prueba compara el giro estabilizado con la [relación de velocidad e inclinación de la FAA, capítulo 5](https://www.faa.gov/regulationspolicies/handbooksmanuals/aviation/phak/chapter-5-aerodynamics-flight). Se igualan la velocidad y el ángulo de alabeo, porque la amplitud de mando cambió respecto del POC. La prueba también cubre toques cortos, inversión de mando, recuperación de pérdida y vueltas completas con seguimiento de cámara.
 
+## Controles por acción
+
+En **Ajustes → Configurar controles** hay cuatro grupos. También se llega desde la ayuda de la ficha o la pausa. Las columnas de teclado y joystick se editan por separado. La dirección de la palanca cuenta como una entrada, así que para trasladar el cabeceo a otra palanca hay que cambiar tanto subir como bajar el morro.
+
+| Grupo | Dónde se aplica |
+|---|---|
+| Vuelo | Maniobras, gas, cámara y ayuda compartidos. La pausa se aplica a las salidas de campaña. |
+| Misión | Trueno, observación y práctica de armamento. El botón de «Sin confirmar» puede cerrar la práctica porque esas órdenes se dan en escenas distintas. |
+| Polígono | Armamento del entrenamiento libre y reinicio del intento, también en la pasada rasante. |
+| Ficha y escenas | Alternar láminas o retratos, pausar y omitir una secuencia. |
+
+**Para reasignar**, elegí una fila y usá el nuevo control. Si ya está ocupado, podés confirmar el intercambio cuando las dos acciones lo admiten. Tocá Esc o el botón de volver para cancelar. Para asignar ese botón a una acción de vuelo, mantenelo un segundo. El menú conserva sus accesos de navegación incluso después de cambiar los mandos de vuelo. **Restablecer todos los controles** pide confirmación y recupera los cuatro grupos.
+
+[Bindings](../src/autoload/bindings.gd) toma los valores originales de `InputMap` al arrancar. Guarda las diferencias en `user://controles.cfg` y conserva las teclas secundarias del proyecto. Un toque de teclado o un clic cambia las pistas al teclado. Un botón o una deflexión superior a 0,38 activa el mando. Para volver a contar el mismo movimiento, el eje debe regresar por debajo de 0,22. El editor pide superar 0,76 para capturar un eje. Al desconectar el mando activo se pausa la campaña.
+
+### Agregar una indicación a una misión
+
+1. Reutilizá una acción existente si hace lo mismo. Para una nueva, declarala en el mapa de entradas de Godot con teclado y mando para cualquier dispositivo. Agregá su nombre y grupo en `Bindings`. Revisá los contextos simultáneos en `_overlap`. Las acciones que se leen cada tick pueden admitir ejes mediante `AXIS_ACTIONS`.
+2. Hacé que el controlador lea esa acción. Usá [ControlGlyphs](../src/ui/control_glyphs.gd) con la misma referencia en el dibujo. Por ejemplo, `ControlGlyphs.line(self, FACE, origen, "Mantené {observe_contact} para mirar", 26, WHITE, 440)` coloca el símbolo activo dentro de la frase. Las dos columnas de una ayuda pueden pedir explícitamente `Device.KEYBOARD` y `Device.PAD`.
+3. Conectá `Bindings.changed` a `queue_redraw` si la pantalla queda quieta, como pasa en una secuencia pausada. En las instrucciones de cabeceo, tené en cuenta la inversión elegida por el jugador.
+4. Probá [ControlsSmoke](../tests/ControlsSmoke.tscn). Usa un perfil temporal, inyecta eventos de un segundo mando y comprueba el efecto sobre el avión. Con una carpeta después de `--` y una ventana gráfica también guarda capturas. La [comparación del HUD](gdd.html#controles) muestra una configuración de prueba con la suelta en J y RB.
+
 ## Incorporar contenido
 
 - Para cambiar de piloto, equipo o puesta, consultá la [guía de personajes](personajes.md). El [visor de reparto y vestuario](figura-humana.html#reparto) muestra a los tres actores y los dos conjuntos de vuelo.
@@ -138,6 +160,18 @@ En viraje nivelado a 407 nudos y 28,2° de inclinación medimos 1,44°/s. La pru
 - **Carga.** Trueno toma su carga del perfil `trueno`. El tutorial usa `observacion`. El perfil determina el equipo, la misión decide la consecuencia del contacto.
 - **Presentación.** Cada salida puede asociar su propio banco de diálogos, previa, cruce y prácticas. Las referencias se editan desde el inspector de Godot. La salida se puede probar también sin estos recursos.
 - **Historia.** Cada salida incluye fecha, testimonio y fuente. El campo `memories` admite una lista de [testimonios](../src/mission/aircrew_memory.gd) que se leen desde «Voces de la Fuerza Aérea». La primera ficha recoge el aliento de pilotos de A-4 a la tripulación de Parca en [Alfredo Cano, Recuerdos transporteros, p. 136](https://www.asociacionatta.com.ar/Libros/Malvinas-1982-Cano.pdf#page=136). El [testimonio de Juan Cristóbal Gregorio](https://fundacionmalvinas.org/1-de-mayo/) corresponde al Formosa. El relevo de Cachón es un episodio distinto, del 8 de junio. La frase atribuida a Carballo proviene de un relato posterior recogido por [Rosana Guber, Tabula Rasa n.º 6, p. 241](https://www.argentina.gob.ar/sites/default/files/ar_faa_mlv_c79_020.pdf#page=45). Las voces del juego son ficticias. Ver [procedencia de imágenes y sonido](estudio/procedencia.md).
+
+### Fichas de avión
+
+El parte de **Iniciar misión** muestra el exterior del avión con la matrícula del guía y la carga elegida. Mientras leés, se precargan los personajes del hangar. **Tab**, **X del mando** o un clic en la pestaña cambian la vista. El plan y el vuelo directo están disponibles desde el primer cuadro. [Ver la ficha de Trueno en Godot](estudio/ficha-a4b.mp4).
+
+1. En [Airframe](../src/campaign/airframe.gd), completá `service`, los pares de rótulo y valor de `facts` y la lista `diagrams`. El [A-4B](../data/campaign/a4b.tres) tiene tres datos de cabecera y dos vistas. Si dejás la lista vacía, la campaña muestra el parte de texto.
+2. Duplicá una vista de [sistemas](../data/campaign/a4b_sistemas.tres) o de [armamento](../data/campaign/a4b_carga.tres). En [AircraftDiagram](../src/campaign/aircraft_diagram.gd), `direction` apunta desde el centro hacia la cámara, `center_m` fija la mirada y `height_m` es la altura del encuadre ortográfico en metros. Ordená las referencias `left` y `right` de arriba abajo. En el A-4B entran tres por lado con dos o tres líneas de explicación.
+3. Cada [AircraftCallout](../src/campaign/aircraft_callout.gd) tiene título, texto y un punto en metros. Con `BODY`, usá la posición local de la pieza en `offset_m`. Con `PROBE`, `MUZZLE` o `STORE`, el punto parte de la sonda, la boca del cañón o el puesto de carga del vuelo. Los dos últimos toman `index` desde cero. El desplazamiento se suma al anclaje. Para rodear otras piezas, `guides` admite desvíos en píxeles desde el punto proyectado sobre la lámina de 1920 × 1080.
+4. Reservá las leyendas específicas para su `loadout`. En [Trueno](../data/campaign/trueno.tres), la referencia de las BRP acompaña la carga central. En [Observación](../data/campaign/observacion.tres), la misma vista omite el soporte, las bombas y esa leyenda. En la misión, `configuration` y `brief` describen la salida. Usá `briefing_note_title` y `briefing_note` para un dato histórico o una consigna de práctica que pueda leerse antes de despegar.
+5. Para capturar cada vista del primer avión de campaña, creá una carpeta y ejecutá `godot --path . --resolution 1600x900 --fixed-fps 30 res://tests/CampaignScreens.tscn -- /ruta/a/capturas --fichas`. Revisá que los puntos toquen cada pieza y que una línea nunca se confunda con la de otro sistema.
+
+La [Asociación de Pilotos de Caza](https://asociacionpilotosdecaza.com.ar/multimedia/aviones-escudos-y-panuelos/#:~:text=A-4B%20Skyhawk) detalla las dimensiones, el J65 y los cañones del A-4B. El [Museo Nacional de Aviación Naval de EE. UU.](https://navalaviationmuseum.org/a-4e-f-skyhawk/) explica por qué el ala corta del Skyhawk permitía prescindir del plegado. La historia de la FAA registra [la orden 1110 y las matrículas](https://asociacionatta.com.ar/Libros/La-Fuerza-Aerea-en-Malvinas-Tomo-I.pdf#page=275) y [el reabastecimiento con el TC-70](https://asociacionatta.com.ar/Libros/La-Fuerza-Aerea-en-Malvinas-Tomo-I.pdf#page=277). La disposición de los depósitos y el soporte sigue la [reconstrucción del exterior](armamento.html#trueno).
 
 ## Secuencias y radio
 
@@ -212,7 +246,7 @@ Para reconstruir el banco de campaña con las grabaciones actuales, ejecutá `py
 
 ### Armar una previa o abreviar un tramo
 
-Duplicá el [plan de cinco planos](../data/campaign/trueno_1982_plan.tres) o el [cruce de dos planos](../data/campaign/trueno_tramo.tres). Asigná la nueva [FilmSequence](../src/mission/film_sequence.gd) a `briefing` o `passage` en la misión. Elegí una escena 3D, el ambiente y su volumen. En cada [FilmShot](../src/mission/film_shot.gd) definí la posición y el objetivo de la cámara al principio y al final, el campo de visión, el rótulo, la nota y los segundos. Los puntos coincidentes dejan la cámara fija. [MissionFilm](../src/campaign/mission_film.gd) extiende el plano si hace falta para terminar de hablar. Un plano sin bloque queda en silencio de radio.
+Duplicá el [plan de Trueno](../data/campaign/trueno_1982_plan.tres) o el [cruce de dos planos](../data/campaign/trueno_tramo.tres). Asigná la nueva [FilmSequence](../src/mission/film_sequence.gd) a `briefing` o `passage` en la misión. Elegí una escena 3D, el ambiente y su volumen. En cada [FilmShot](../src/mission/film_shot.gd) definí la posición y el objetivo de la cámara al principio y al final, el campo de visión, el rótulo, la nota y los segundos. Los puntos coincidentes dejan la cámara fija. [MissionFilm](../src/campaign/mission_film.gd) extiende el plano si hace falta para terminar de hablar. Un plano sin bloque queda en silencio de radio.
 
 Una escena estática de raíz Node3D alcanza para un decorado. Para ubicar aviones según la misión o animar utilería, extendé [FilmStage](../src/campaign/film_stage.gd). Usá `prepare(mission, camera)` al entrar y `sample(t)` con los segundos desde el inicio de la secuencia. Las coordenadas locales están en metros. `over_sea` habilita el océano compartido y `speed_mps` controla el desplazamiento visual. «Reducir movimiento» usa el punto medio de cada plano y congela las poses.
 

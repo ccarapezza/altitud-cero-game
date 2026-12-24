@@ -30,6 +30,7 @@
   <p class="hook">El agua corre debajo de las alas. Una voz te pide que confirmes lo que viste. ¿Te quedás unos segundos más o guardás combustible para volver?</p>
   <div class="metabar">
     <a class="chip" href="#godot">Ver el juego</a>
+    <a class="chip" href="#controles">Teclado y joystick</a>
     <a class="chip" href="#motor">Motor y POC</a>
     <a class="chip" href="#m1">Trueno · 2 min 53 s</a>
     <a class="chip" href="#reabastecimiento">Reabastecimiento · 77 s</a>
@@ -65,12 +66,28 @@
   <h2>Al mando del A-4B</h2>
   <p class="lead">Abrí <code>project.godot</code>, pulsá F5 y elegí <strong>Iniciar misión → Ver el plan y volar</strong>. En el <a href="#m1">hangar de Río Gallegos</a> conocés la orden de vuelo. Salís en formación, cargás en el aire y llevás la escuadrilla hasta las islas. Para ir directo al último tramo, abrí <a href="../tests/Trueno.tscn">Trueno.tscn</a> con F6.</p>
   <figure class="study">
-    <a href="estudio/godot-portada.png"><img src="estudio/godot-portada.png" width="1280" height="720" loading="lazy" alt="Portada de Altitud Cero con el A-4B en vuelo, camuflaje oliva y ocre, escarapelas y bandera en la deriva"></a>
+    <a href="estudio/mandos-portada.webp"><img src="estudio/mandos-portada.webp" width="1280" height="720" loading="lazy" alt="Portada de Altitud Cero con el A-4B en vuelo, camuflaje oliva y ocre, escarapelas y bandera en la deriva"></a>
     <figcaption>La portada comparte el modelo del avión, el cielo y el mar con la salida. La cámara acompaña al avión mientras elegís.</figcaption>
   </figure>
   <figure class="study">
     <a href="estudio/godot-trueno.png"><img src="estudio/godot-trueno.png" width="1280" height="720" loading="lazy" alt="El piloto transmite con la máscara de oxígeno puesta. Sobre el tablero de cinco relojes se ven el compañero y un mercante"></a>
     <figcaption>Estados preparados en el motor para revisar la composición a 720p. <a href="estudio/godot-torre.png">Primera llamada de Torre</a> · <a href="estudio/godot-poligono.png">Polígono de combate</a></figcaption>
+  </figure>
+  <h3 id="controles">Del teclado al joystick</h3>
+  <p>La portada muestra ambos esquemas. En la ficha, las escenas y el vuelo, las indicaciones siguen al último dispositivo que usaste. Al tomar los mandos o cambiar de dispositivo, cámara, controles y pausa aparecen cinco segundos a la izquierda del tablero.</p>
+  <p>Abrí <strong>Ajustes → Configurar controles</strong> o entrá desde la ayuda de la misión. Elegí una acción para ver dónde queda en el joystick. Pulsá la nueva tecla o botón. Para maniobras y armamento también podés mover un eje. El juego guarda la asignación y actualiza la guía de vuelo.</p>
+  <figure class="study">
+    <a href="estudio/mandos-vuelo.webp"><img src="estudio/mandos-vuelo.webp" width="1280" height="720" loading="lazy" alt="Asignaciones de vuelo lado a lado. Se destaca la palanca izquierda hacia abajo para subir el morro."></a>
+    <figcaption>Las dos columnas pueden cambiar por separado. <a href="estudio/mandos-playstation.webp">Vista con símbolos PlayStation</a> · <a href="campana.md#controles-por-acción">Controles por acción</a>.</figcaption>
+  </figure>
+  <figure class="study">
+    <div class="comparison">
+      <img src="estudio/mandos-armas.webp" width="1280" height="720" loading="lazy" alt="Práctica de armamento con el joystick. La suelta está asignada a RB y la ráfaga a LB.">
+      <img src="estudio/mandos-armas-teclado.webp" width="1280" height="720" loading="lazy" alt="Práctica con teclado. La tecla J suelta las bombas y F dispara el cañón.">
+      <span aria-hidden="true"></span>
+      <input type="range" min="0" max="100" value="50" data-left="teclado" data-right="joystick" aria-label="Porcentaje visible de las indicaciones de teclado" aria-describedby="comparar-controles">
+    </div>
+    <figcaption id="comparar-controles">Arrastrá la línea o usá las flechas. En esta prueba cambiamos la suelta de B a J en el <a href="estudio/mandos-armas-teclado.webp">teclado</a> e intercambiamos LB y RB en el <a href="estudio/mandos-armas.webp">joystick</a>. Mirá las dos esquinas superiores y los accesos junto al tablero.</figcaption>
   </figure>
   <h3 id="nubes">Por encima y por debajo de las nubes</h3>
   <p>Trueno arranca a 3.000 m, sobre la capa de nubes. Después de separarte del <a href="#reabastecimiento">Hércules</a>, bajá con W. Cuando se pierda el horizonte, seguí el tercer instrumento del tablero. En el <a href="estudio/trueno-rev.mp4#t=62">descenso</a> vas a ver cómo reaparecen el reflejo del sol y las crestas entre los claros.</p>
@@ -183,18 +200,30 @@
     <video controls playsinline preload="none" poster="estudio/trueno-historia.jpg" src="estudio/trueno-historia.mp4" aria-label="Selección de escenas jugadas de Trueno con audio y subtítulos. Incluye el desenlace"></video>
     <figcaption><a href="estudio/trueno-historia.mp4">Resumen con desenlace · 2 min 53 s</a> · <a href="guiones.html#m1">Guion y 34 tomas de voz</a> · <a href="estudio/personal/trueno-hangar.mp4">Hangar del tutorial de observación</a>.</figcaption>
   </figure>
+  <h3 id="ficha-avion">Ficha de vuelo del C-215</h3>
+  <p>Al elegir <strong>Iniciar misión</strong>, podés examinar el avión mientras se prepara el hangar. Usá <strong>Tab</strong>, <strong>X del mando</strong> o las pestañas para pasar de la sonda, el ala y la cabina a la vista frontal. Ahí se distinguen las tres bombas del soporte central y los dos tanques de combustible. En el tutorial de observación quedan libres los anclajes centrales.</p>
+  <figure class="study">
+    <video controls playsinline preload="none" poster="estudio/ficha-a4b-sistemas.webp" src="estudio/ficha-a4b.mp4" aria-label="Ficha del A-4B en Godot. Las líneas señalan cada sistema y el avión gira para mostrar las cargas de Trueno."></video>
+    <figcaption><a href="estudio/ficha-a4b.mp4">Ficha en movimiento · 14 s</a> · <a href="estudio/ficha-a4b-sistemas.webp">Sistemas</a> · <a href="estudio/ficha-a4b-armamento.webp">Armamento y tanques</a> · <a href="campana.md#fichas-de-avión">Configurar otra ficha y consultar las fuentes</a></figcaption>
+  </figure>
+  <p>El parte permanece abierto hasta que elijas cómo seguir. Podés entrar al plan o ir directo al vuelo en cualquier momento. Con «Reducir movimiento» las dos vistas aparecen completas, sin el giro ni el trazado progresivo de las líneas.</p>
   <h3>La previa en Río Gallegos</h3>
+  <figure class="study">
+    <video controls muted playsinline preload="none" poster="estudio/personal/puesta-trueno.jpg" src="estudio/personal/puesta-trueno.mp4" aria-label="El plan de vuelo de Trueno y la salida de los pilotos. Captura sin sonido de Godot."></video>
+    <figcaption><a href="figura-humana.html#hangar">Comparar ocho instantes de la escena</a> · Río Gallegos, 1 de mayo de 1982. El recorrido de la carta sigue el encuentro con el Hércules y el descenso al sur de las islas.</figcaption>
+  </figure>
   <p>El plan empieza en 3D. <strong>Tab o X en el mando</strong> cambia a una puesta con retratos recortados y planos de los aviones y la carta. El retrato de quien habla mueve la boca y parpadea. Podés cambiar de vista durante una frase o con la escena en pausa. <a href="personal.html">Comparar las dos versiones y escuchar las voces</a>.</p>
-  <p>La cámara sigue a Operaciones, al guía y a Dos. Se ven los dos aviones de la primera pareja. El jefe explica la orden sobre la carta y el guía distribuye la formación. Al terminar la charla, los pilotos <a href="figura-humana.html#plan">levantan los cascos y caminan hacia los aviones</a>. Los mecánicos trabajan en el carro y la escalera y cruzan la plataforma.</p>
+  <p>La cámara sigue a Operaciones, al guía y a Dos. Se ven los dos aviones de la primera pareja. El jefe explica la orden sobre la carta y el guía distribuye la formación. Al terminar la charla, los pilotos <a href="figura-humana.html#hangar">levantan los cascos y caminan hacia los aviones</a>. Los mecánicos trabajan en el carro y la escalera y cruzan la plataforma.</p>
   <p>El <a href="figura-humana.html#marcha">visor de la caminata</a> muestra de perfil, frente y tres cuartos cómo cambia de apoyo Trueno Uno. En la <a href="figura-humana.html#reparto">conversación de la sección</a> podés detenerte en la intervención de cada personaje. Los pilotos visten mamelucos de dos tonos de verde y llevan el pañuelo amarillo del Grupo 5. Sobre la mesa se ven los <a href="figura-humana.html#utileria">cascos y los legajos</a>. Al cambiar con Tab, el retrato de Operaciones usa cuatro expresiones de su modelo 3D. Para el oficial ficticio de Operaciones elegimos un <a href="figura-humana.html#uniforme">uniforme de servicio con hombreras de brigadier</a>. El conjunto se inspira en referencias posteriores a 1982. Las <a href="figura-humana.html#vestuario">láminas de vestuario</a> muestran al guía de cuerpo entero, el equipo de vuelo y dos variantes de protección antiexposición reservadas para el visor.</p>
   <p>Para ensayar otro <a href="personajes.md">reparto</a>, abrí <code>tests/Personal.tscn</code> con F6 y pulsá <strong>0</strong>. Con <strong>7, 8 y 9</strong> inspeccionás cada cuerpo. <strong>U</strong> acerca la cámara al uniforme y <strong>C</strong> cambia el equipo de los pilotos. También se conservan las comparaciones de <a href="personal.html#uniformes">uniformes</a>, <a href="personal.html#ajuste">hombros y cuello</a> y la <a href="estudio/personal/gestos.mp4">primera prueba de las manos sobre la carta</a>.</p>
-  <p>El plan dura unos 38 s en cinco planos. Las voces en tierra se oyen en limpio. El ruido de transmisión y el filtro VHS aparecen al tomar los mandos. Espacio o Y pausa la previa, Enter o A permite omitirla y Esc o B vuelve al parte.</p>
+  <p>Antes de despegar, la cámara se acerca al C-215 y muestra <a href="estudio/personal/hangar-salida.webp">las tres BRP de 250 kg bajo el fuselaje</a>. Al volver, el mismo encuadre muestra <a href="estudio/personal/hangar-suelta.webp">el soporte vacío si las soltaste</a> o <a href="estudio/personal/hangar-regreso.webp">las tres bombas si las conservaste</a>. Los dos tanques de combustible bajo las alas permanecen en ambos casos. Dos vuelve con su propia carga restante.</p>
+  <p>El plan dura 40,5 s. Sus seis tramos incluyen cuatro cambios de cámara ligados a las intervenciones del reparto. Las voces en tierra se oyen en limpio. El ruido de transmisión y el filtro VHS aparecen al tomar los mandos. Espacio o Y pausa la previa, Enter o A permite omitirla y Esc o B vuelve al parte.</p>
   <div class="grid g2">
-    <figure class="study"><a href="estudio/seccion-godot.jpg"><img src="estudio/seccion-godot.jpg" width="1280" height="720" loading="lazy" alt="Los dos pilotos de pie junto a la mesa, con sus mamelucos y correajes"></a><figcaption>El guía se ocupa del buque. Dos vigila el espacio alrededor de la sección.</figcaption></figure>
-    <figure class="study"><a href="estudio/operaciones-godot.jpg"><img src="estudio/operaciones-godot.jpg" width="1280" height="720" loading="lazy" alt="El jefe de Operaciones da la última orden frente al C-215"></a><figcaption>Operaciones confirma qué hacer si la visibilidad empeora.</figcaption></figure>
+    <figure class="study"><a href="estudio/personal/hangar-seccion.webp"><img src="estudio/personal/hangar-seccion.webp" width="1280" height="720" loading="lazy" alt="Los dos pilotos de pie junto a la mesa, con sus mamelucos y correajes"></a><figcaption>Uno le pide a Dos que se quede a su izquierda. Tres y Cuatro van del otro lado.</figcaption></figure>
+    <figure class="study"><a href="estudio/personal/hangar-orden.webp"><img src="estudio/personal/hangar-orden.webp" width="1280" height="720" loading="lazy" alt="El jefe de Operaciones da la última orden frente al C-215"></a><figcaption>Operaciones da la orden y espera que el guía la confirme.</figcaption></figure>
   </div>
   <figure class="study">
-    <a href="estudio/carta-godot.jpg"><img src="estudio/carta-godot.jpg" width="1280" height="720" loading="lazy" alt="El jefe de Operaciones explica sobre la carta el descenso después del reabastecimiento, la zona de observación y el regreso"></a>
+    <a href="estudio/personal/hangar-carta.webp"><img src="estudio/personal/hangar-carta.webp" width="1280" height="720" loading="lazy" alt="El jefe de Operaciones explica sobre la carta el descenso después del reabastecimiento, la zona de observación y el regreso"></a>
     <figcaption>La carta es un croquis de instrucción sin escala. Tomás los mandos a 3.000 m de altura, antes del encuentro con el cisterna.</figcaption>
   </figure>
   <h3>La radio en el aire</h3>
@@ -360,7 +389,7 @@ addEventListener('scroll',()=>{const h=document.documentElement;prog.style.width
 document.querySelectorAll('.comparison input').forEach(slider=>{
   function comparar(){
     slider.parentElement.style.setProperty('--corte', slider.value+'%');
-    slider.setAttribute('aria-valuetext', slider.value+' % anterior, '+(100-slider.value)+' % actual');
+    slider.setAttribute('aria-valuetext', slider.value+' % '+(slider.dataset.left || 'anterior')+', '+(100-slider.value)+' % '+(slider.dataset.right || 'actual'));
   }
   slider.addEventListener('input', comparar);
   comparar();

@@ -36,7 +36,7 @@ figure{margin:0;min-width:0}
 #cuadro{flex:1;accent-color:var(--gold);min-width:0;height:32px;cursor:pointer}
 #cursor button{min-width:44px;font-size:18px}
 #momento{font:15px var(--mono);color:var(--gold)}
-#reparto,#utileria,#marcha,#rostros,#vestuario,#plan,#gesto{scroll-margin-top:16px}
+#dialogos,#reparto,#utileria,#marcha,#rostros,#vestuario,#plan,#gesto{scroll-margin-top:16px}
 #utileria .actions{margin:0 0 12px}
 #utileria .pair{margin-bottom:0}
 #utileria img:hover{outline:1px solid var(--gold)}
@@ -80,17 +80,145 @@ code{overflow-wrap:anywhere}
 #caras strong{display:block;font:16px var(--mono);color:var(--gold);margin-bottom:4px}
 #estado{font-size:15px;color:var(--ice)}
 #angulos{padding:0 0 10px}
+#calce img{height:auto;aspect-ratio:115/51;margin:0}
+#calce img:hover{outline:1px solid var(--gold)}
+#calce figcaption{padding-top:10px}
+#calce h2{margin-bottom:12px}
+#en-movimiento video{aspect-ratio:2/1}
+#en-movimiento,#dialogos{border-top:1px solid var(--line);padding-top:22px;margin-top:22px}
 @media(max-width:640px){
  #caras{grid-template-columns:1fr;gap:14px}
  #rostros .bar+.bar{padding-left:0;border-left:0}
  #rostros .controles{gap:8px}
 }
+#hangar{padding-bottom:22px;margin-bottom:26px;border-bottom:1px solid var(--line);scroll-margin-top:14px}
+#hangar aside a{font:12px var(--mono)}
+#hangar .tag{margin-bottom:6px}
+.indice{display:flex;flex-wrap:wrap;gap:10px 16px}
+.indice a{font-size:12px}
+.reloj{display:flex;align-items:center;gap:12px;padding:8px 0 0;font:13px var(--mono);color:var(--ice)}
+.reloj input{min-width:0;flex:1;accent-color:var(--gold);cursor:pointer}
+#ver-hangar{background:var(--gold);color:#091923;font-weight:bold;min-width:135px}
+#hangar figure:fullscreen{display:flex;flex-direction:column;justify-content:center;background:#050b10;padding:16px}
+#hangar figure:fullscreen .visor-hangar{min-height:0;flex:1}
+#hangar figure:fullscreen .visor-hangar>*{height:100%;object-fit:contain}
+#hangar figure:fullscreen figcaption{display:none}
+.visor-hangar{position:relative}
+.visor-hangar video:not([controls]){cursor:pointer}
+#anterior-hangar{position:absolute;inset:0;margin:0;object-fit:contain;background:#060d11}
+#anterior-hangar[hidden]{display:none}
+.planos{display:grid;gap:1px;margin:14px 0}
+.planos button{text-align:left;background:none;border-width:0 0 1px;min-height:38px;padding:7px 8px;color:var(--paper)}
+.planos time{display:inline-block;margin-right:16px;color:var(--gold)}
+.planos button:hover,.planos button[aria-pressed=true]{background:#1c303c;border-color:var(--gold)}
+#cambio-hangar{margin-left:auto}
+@media(max-width:1160px){.indice{width:100%}}
+@media(max-width:920px){.planos{grid-template-columns:1fr 1fr}}
+@media(max-width:630px){.planos{grid-template-columns:1fr}#cambio-hangar{margin:0}.indice{gap:7px 14px}.reloj{gap:5px;font-size:11px}#ver-hangar{min-width:102px;padding:6px;font-size:12px}}
 </style>
 </head>
 <body>
 <main>
 <header><a href="gdd.html#m1">‹ ALTITUD CERO</a><span>TRUENO &nbsp; / &nbsp; ESTUDIO DE PERSONAJES</span></header>
-<div class="actions"><h1>La sección Trueno</h1><a href="#utileria">Cascos y mesa ↓</a><a href="#marcha">Caminata ↓</a><a href="#rostros">Rostros ↓</a><a href="#vestuario">Vestuario ↓</a><a href="#uniforme">Pañuelos ↓</a></div>
+<div class="actions"><h1>La sección Trueno</h1><nav aria-label="Estudios de personajes" class="indice"><a href="#calce">Uniformes</a><a href="#en-movimiento">Gestos</a><a href="#rostros">Rostros</a><a href="#utileria">Cascos y mesa</a><a href="#marcha">Caminata</a><a href="#vestuario">Vestuario</a><a href="#uniforme">Pañuelos</a></nav></div>
+<div class="hero" id="hangar">
+  <figure>
+    <div class="visor-hangar">
+      <video id="puesta" poster="estudio/personal/puesta-trueno.jpg" muted controls playsinline preload="metadata" aria-label="Trueno en Río Gallegos. Plan, salida de los pilotos y detalle del A-4B en Godot. Sin audio." src="estudio/personal/puesta-trueno.mp4"></video>
+      <img hidden alt="" id="anterior-hangar">
+    </div>
+    <div class="reloj">
+      <button type="button" id="ver-hangar">▶ Reproducir</button>
+      <input id="tiempo-hangar" type="range" min="0" max="1214" value="0" step="1" aria-label="Fotograma del plan">
+      <span id="contador-hangar">00:00 / 00:40</span>
+    </div>
+    <div class="bar" role="group" aria-label="Reproducción y comparación">
+      <button type="button" id="inicio-hangar">↺ Inicio</button>
+      <button type="button" id="lento-hangar" aria-pressed="false">Velocidad ½×</button>
+      <button type="button" id="ampliar-hangar">Ampliar</button>
+      <button type="button" id="cambio-hangar" aria-pressed="false">Ver versión anterior</button>
+    </div>
+    <figcaption id="pie-hangar" aria-live="polite">Río Gallegos · Elegí un instante para comparar las dos versiones del plan de vuelo.</figcaption>
+  </figure>
+  <aside>
+    <div class="tag">1 de mayo de 1982 &nbsp; / &nbsp; 16 h</div>
+    <h2>Antes de despegar</h2>
+    <div class="planos" role="group" aria-label="Detener en un momento de la secuencia">
+      <button type="button" data-instante="64" data-antes="0-063"><time>00:02</time>El hangar</button>
+      <button type="button" data-instante="182" data-antes="0-181"><time>00:06</time>La pregunta de Uno</button>
+      <button type="button" data-instante="471" data-antes="1-246"><time>00:15</time>La ruta a las islas</button>
+      <button type="button" data-instante="683" data-antes="2-169"><time>00:22</time>La respuesta de Dos</button>
+      <button type="button" data-instante="789" data-antes="3-063"><time>00:26</time>La orden</button>
+      <button type="button" data-instante="923" data-antes="3-197"><time>00:30</time>«Vamos, muchachos»</button>
+      <button type="button" data-instante="1104" data-antes="4-138"><time>00:36</time>Salida a plataforma</button>
+      <button type="button" data-instante="1174" data-antes="5-039"><time>00:39</time>La carga del C-215</button>
+    </div>
+    <a href="estudio/personal/puesta-trueno.mp4" download>Descargar el plan · 1080p sin audio ↓</a>
+  </aside>
+</div>
+<div class="hero" id="calce">
+  <figure>
+    <a id="ampliar-calce" href="estudio/personal/calce-cuello.webp" target="_blank" rel="noopener">
+      <img src="estudio/personal/calce-cuello.webp" width="1840" height="816" alt="El cuello de Operaciones antes y después del ajuste. Abrir la comparación a tamaño completo.">
+    </a>
+    <figcaption aria-live="polite">Operaciones · Las dos puntas celestes se pliegan sobre el nudo. La campera cubre el resto de la camisa.</figcaption>
+  </figure>
+  <aside>
+    <div class="tag">Detalle &nbsp; / &nbsp; Misión 1</div>
+    <h2>El uniforme en primer plano</h2>
+    <p>Elegí una zona y abrí la imagen para verla en grande. Los dos lados tienen la misma pose, cámara y luz de estudio.</p>
+    <div class="bar" role="group" aria-label="Detalle del personaje">
+      <button type="button" data-calce="cuello" aria-pressed="true">Cuello</button>
+      <button type="button" data-calce="campera" aria-pressed="false">Campera</button>
+      <button type="button" data-calce="mameluco" aria-pressed="false">Mameluco</button>
+      <button type="button" data-calce="bolsillos" aria-pressed="false">Bolsillos</button>
+      <button type="button" data-calce="pelo" aria-pressed="false">Pelo</button>
+      <button type="button" data-calce="dientes" aria-pressed="false">Dientes</button>
+    </div>
+    <p>En Godot, abrí <a href="../tests/Personal.tscn">Personal.tscn</a> con <strong>F6</strong>. Pulsá <strong>9</strong> y después <strong>U</strong> para acercarte al oficial.</p>
+  </aside>
+</div>
+<div class="hero" id="en-movimiento">
+  <figure>
+    <video id="apoyos" poster="estudio/personal/trueno-actuacion.jpg" muted controls playsinline preload="metadata" aria-label="Antes y después de los gestos del oficial, el guía y el numeral en la mesa. Comparación sin sonido." src="estudio/personal/trueno-actuacion.mp4"></video>
+    <div class="bar" role="group" aria-label="Pausar en el gesto de cada actor">
+      <button type="button" class="replay">▶ Inicio</button>
+      <button type="button" data-frame="87">Operaciones</button>
+      <button type="button" data-frame="183">Uno pregunta</button>
+      <button type="button" data-frame="246">Dos confirma</button>
+      <button type="button" class="slow" aria-pressed="false">Velocidad ½×</button>
+    </div>
+    <figcaption aria-live="polite">Plan de vuelo · Las dos versiones siguen el mismo instante de la conversación. Comparación sin sonido a 30 cuadros por segundo.</figcaption>
+  </figure>
+  <aside>
+    <div class="tag">Río Gallegos &nbsp; / &nbsp; Hangar</div>
+    <h2>Al tomar la palabra</h2>
+    <p>Seguí el hombro de Operaciones mientras levanta la izquierda. El peso pasa al otro brazo y la palma derecha sigue apoyada sobre la mesa.</p>
+    <p>La pausa entre frases da tiempo para tomar aire. Los pilotos reaccionan en momentos distintos y Dos conserva la mano sobre el casco.</p>
+    <p><a href="estudio/personal/trueno-actuacion.mp4" download>Descargar la comparación · 9,9 s ↓</a></p>
+  </aside>
+</div>
+<div class="hero" id="dialogos">
+  <figure>
+    <video id="replicas" poster="estudio/personal/dialogos-trueno.jpg" muted controls playsinline preload="metadata" aria-label="Comparación de tres diálogos del hangar. A la izquierda la versión anterior y a la derecha los nuevos retratos y planos." src="estudio/personal/dialogos-trueno.mp4"></video>
+    <div class="bar" role="group" aria-label="Detener la comparación en una frase">
+      <button type="button" class="replay">▶ Inicio</button>
+      <button type="button" data-frame="24">Uno pregunta</button>
+      <button type="button" data-frame="93">Dos responde</button>
+      <button type="button" data-frame="189">La orden</button>
+      <button type="button" class="slow" aria-pressed="false">Velocidad ½×</button>
+    </div>
+    <figcaption aria-live="polite">Tres fragmentos del plan a 30 cuadros por segundo. Los dos lados siguen la misma frase. La comparación es silenciosa.</figcaption>
+  </figure>
+  <aside>
+    <div class="tag">Río Gallegos &nbsp; / &nbsp; 1 MAY 1982</div>
+    <h2>«Te cubro yo»</h2>
+    <p>Dos le contesta a Uno sin soltar el casco. El corte a su cara sigue el inicio de la respuesta. En el juego, el encuadre completo también muestra la mano y el distintivo del grupo.</p>
+    <p>Fijate en los labios entre sílabas. Para separar el efecto de la luz y la cámara, <a href="#rostros">compará las poses en el estudio</a>.</p>
+    <p><a href="estudio/personal/dialogos-trueno.mp4" download>Descargar la comparación · 6,9 s ↓</a></p>
+  </aside>
+</div>
+<div class="actions"><h2>Ensayo anterior con voces</h2></div>
 <div class="hero" id="reparto">
   <figure>
     <div class="bar" id="angulos" role="group" aria-label="Cámara de la charla">
@@ -210,30 +338,33 @@ code{overflow-wrap:anywhere}
     <div class="controles">
       <div class="bar" role="group" aria-label="Versión del reparto">
         <button type="button" data-version="antes" aria-pressed="false" aria-controls="caras">Antes</button>
-        <button type="button" data-version="actual" aria-pressed="true" aria-controls="caras">Ahora</button>
+        <button type="button" data-version="despues" aria-pressed="true" aria-controls="caras">Ahora</button>
       </div>
-      <div class="bar" role="group" aria-label="Ángulo de los retratos">
-        <button type="button" data-vista="frente" aria-pressed="true" aria-controls="caras">Frente</button>
+      <div class="bar" role="group" aria-label="Pose de los retratos">
+        <button type="button" data-vista="reposo" aria-pressed="false" aria-controls="caras">Reposo</button>
         <button type="button" data-vista="giro" aria-pressed="false" aria-controls="caras">Tres cuartos</button>
+        <button type="button" data-vista="A" aria-pressed="true" aria-controls="caras">Vocal A</button>
+        <button type="button" data-vista="U" aria-pressed="false" aria-controls="caras">Vocal U</button>
+        <button type="button" data-vista="cerrado" aria-pressed="false" aria-controls="caras">Parpadeo</button>
       </div>
     </div>
   </div>
-  <p id="estado" aria-live="polite">Reparto actual de frente. Las dos versiones usan la misma cámara, luz y pose de reposo en Godot.</p>
+  <p id="estado" aria-live="polite">Ahora · Vocal A. Las dos versiones comparten la cámara, la luz y la pose de Godot.</p>
   <div id="caras">
     <figure>
-      <img src="estudio/personal/rostros-actual-frente.jpg" alt="Trueno Uno, el guía, sin bigote">
-      <figcaption><strong>01 · Trueno Uno</strong>Conservamos el modelo del guía como referencia de proporciones, luz y detalle.</figcaption>
+      <img src="estudio/personal/perfil-despues-A.webp" alt="Trueno Uno, el guía, sin bigote">
+      <figcaption><strong>01 · Trueno Uno</strong>Al pronunciar la A se distinguen el esmalte, el interior de la boca y la lengua sobre la mandíbula.</figcaption>
     </figure>
     <figure>
-      <img src="estudio/personal/rostros-actual-frente.jpg" alt="Trueno Dos, el numeral de pelo oscuro">
+      <img src="estudio/personal/perfil-despues-A.webp" alt="Trueno Dos, el numeral de pelo oscuro">
       <figcaption><strong>02 · Trueno Dos</strong>Fijate en el arco de las cejas, el pómulo y las ondas sobre la frente. El bigote fino sigue al labio al hablar.</figcaption>
     </figure>
     <figure>
-      <img src="estudio/personal/rostros-actual-frente.jpg" alt="El oficial de Operaciones con camisa celeste y corbata">
+      <img src="estudio/personal/perfil-despues-A.webp" alt="El oficial de Operaciones con pelo entrecano">
       <figcaption><strong>03 · Operaciones</strong>Fijate en el mentón, los pómulos y los surcos bajo los ojos. En tres cuartos se distinguen las canas de las sienes.</figcaption>
     </figure>
   </div>
-  <p><a id="ampliar-caras" href="estudio/personal/rostros-actual-frente.jpg">Abrir la lámina completa</a> · En <a href="../tests/Personal.tscn">Personal.tscn</a>, elegí <strong>7</strong>, <strong>8</strong> o <strong>9</strong> y pulsá <strong>F</strong> para acercarte. Con <strong>R</strong> volvés al cuerpo entero.</p>
+  <p><a id="ampliar-caras" href="estudio/personal/perfil-despues-A.webp">Abrir la lámina completa</a> · En <a href="../tests/Personal.tscn">Personal.tscn</a>, elegí <strong>7</strong>, <strong>8</strong> o <strong>9</strong> y pulsá <strong>F</strong> para acercarte. Con <strong>R</strong> volvés al cuerpo entero.</p>
 </section>
 <section id="vestuario">
   <div class="actions">
@@ -425,6 +556,27 @@ code{overflow-wrap:anywhere}
 <footer><a href="personal.html">PERSONAL DEL HANGAR</a><a href="gdd.html#m1">VOLVER A TRUENO ↑</a></footer>
 </main>
 <script>
+const fitting = document.querySelector('#calce');
+const fittingNote = fitting.querySelector('figcaption');
+const fittingLink = fitting.querySelector('a');
+const fittingViews = {
+  cuello: fittingNote.textContent,
+  campera: 'Operaciones · El frente de la campera sigue la forma del pecho. Los bolsillos llevan una sola tapa y un broche cada uno.',
+  mameluco: 'Uno · Mirá entre el pañuelo y el tirante de la izquierda de la imagen. La gabardina cubre la clavícula.',
+  bolsillos: 'Dos · La tela forma un fuelle bajo cada cierre. Las esquinas inferiores se redondean y los tiradores quedan junto al cierre central.',
+  pelo: 'Operaciones · Los mechones más finos siguen las entradas y se mezclan con las canas de la sien.',
+  dientes: 'Uno · La vocal E deja ver la curva de los incisivos. Los laterales quedan más cortos y se oscurecen hacia las comisuras.'
+};
+const fittingButtons = fitting.querySelectorAll('[data-calce]');
+for (const button of fittingButtons) button.addEventListener('click', () => {
+  const detail = button.dataset.calce;
+  for (const item of fittingButtons) item.setAttribute('aria-pressed', String(item === button));
+  fittingNote.textContent = fittingViews[detail];
+  fittingLink.href = 'estudio/personal/calce-' + detail + '.webp';
+  const image = fittingLink.querySelector('img');
+  image.src = fittingLink.href;
+  image.alt = button.textContent + ' antes y después del ajuste. Abrir la comparación a tamaño completo.';
+});
 const conversation = document.querySelector('#seccion');
 const cameras = document.querySelectorAll('[data-cam]');
 for (const button of cameras) button.addEventListener('click', () => {
@@ -450,14 +602,13 @@ for (const group of document.querySelectorAll('#rostros [role="group"]')) {
   const buttons = group.querySelectorAll('button');
   for (const button of buttons) button.addEventListener('click', () => {
     for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
-    const version = document.querySelector('[data-version][aria-pressed=true]').dataset.version;
-    const view = document.querySelector('[data-vista][aria-pressed=true]').dataset.vista;
-    const path = 'estudio/personal/rostros-' + version + '-' + view + '.jpg';
+    const version = document.querySelector('[data-version][aria-pressed=true]');
+    const view = document.querySelector('[data-vista][aria-pressed=true]');
+    const path = 'estudio/personal/perfil-' + version.dataset.version + '-' + view.dataset.vista + '.webp';
     for (const portrait of portraits) portrait.src = path;
     fullPlate.href = path;
-    state.textContent = (version === 'actual' ? 'Reparto actual' : 'Reparto anterior')
-      + (view === 'frente' ? ' de frente.' : ' en tres cuartos.')
-      + ' Las dos versiones usan la misma cámara, luz y pose de reposo en Godot.';
+    state.textContent = version.textContent+' · '+view.textContent
+      + '. Las dos versiones comparten la cámara, la luz y la pose de Godot.';
   });
 }
 const plate = document.querySelector('#equipo');
@@ -491,6 +642,12 @@ voice.onclick = () => {
 };
 showVoice();
 const captions = {
+  87: 'Operaciones · El brazo izquierdo sube mientras la mano derecha sostiene el peso del cuerpo.',
+  183: 'Uno · La palma se abre hacia el oficial. Fijate en la inclinación de los hombros al hacer la pregunta.',
+  246: 'Dos · El numeral adelanta la derecha y mantiene la izquierda sobre el casco.',
+  24: 'Uno · «¿Y los buques nuestros, señor?» Mirá el cierre de los labios antes de la siguiente sílaba.',
+  93: 'Dos · «Quedate tranquilo. Te cubro yo.» El contraplano empieza con la respuesta del numeral.',
+  189: 'Operaciones · La orden. La luz separa los pómulos y el fondo pierde detalle detrás del oficial.',
   17: 'Casco · El borde inferior del visor deja espacio para la nariz. La guía sigue la curvatura de la copa.',
   104: 'Mano · El apoyo de la izquierda de Dos baja hasta la copa del casco más chico.',
   178: 'Interior · Al levantar el casco se ven las almohadillas y las correas por debajo del visor.',
@@ -528,6 +685,88 @@ const captions = {
   124: 'Ojos cerrados · En B los dos bordes se encuentran un poco más arriba y se conserva el pliegue de abajo.',
   223: 'Manga · Seguí el pliegue oblicuo por debajo del bolsillo. Mirá también el pespunte de los tirantes y el bordado de la bandera.'
 };
+// Los dos registros comparten el reloj de cada plano. La versión anterior
+// se conserva en ocho fotos para evitar descargar una segunda película.
+{
+  const film = document.querySelector('#puesta');
+  const photo = document.querySelector('#anterior-hangar');
+  const swap = document.querySelector('#cambio-hangar');
+  const slow = document.querySelector('#lento-hangar');
+  const notice = document.querySelector('#pie-hangar');
+  const player = film.closest('figure');
+  const play = document.querySelector('#ver-hangar');
+  const timeline = document.querySelector('#tiempo-hangar');
+  const counter = document.querySelector('#contador-hangar');
+  const enlarge = document.querySelector('#ampliar-hangar');
+  const initial = notice.textContent;
+  const shots = [...document.querySelectorAll('#hangar [data-instante]')];
+  const seconds = button => (Number(button.dataset.instante) + 0.12) / 30;
+  function choose(shot, prior) {
+    for (const item of shots) item.setAttribute('aria-pressed', String(shot === item));
+    swap.setAttribute('aria-pressed', String(prior));
+    swap.textContent = prior ? 'Ver versión actual' : 'Ver versión anterior';
+    photo.hidden = !prior;
+    if (!shot) {
+      notice.textContent = initial;
+      return;
+    }
+    const label = shot.textContent.slice(5);
+    if (prior) {
+      photo.alt = label + ', versión anterior de la escena en Godot';
+      photo.src = 'estudio/personal/hangar-anterior-' + shot.dataset.antes + '.webp';
+    }
+    notice.textContent = (prior ? 'Anterior' : 'Actual') + '   /   ' + label + '   ·   ' + shot.firstChild.textContent;
+  }
+  function still(shot, prior) {
+    film.pause();
+    film.currentTime = seconds(shot);
+    choose(shot, prior);
+  }
+  function updateTime() {
+    const now = Math.floor(film.currentTime);
+    timeline.value = Math.floor(30 * film.currentTime);
+    timeline.setAttribute('aria-valuetext', 'Fotograma ' + timeline.value + ' · ' + now + ' segundos');
+    counter.textContent = '00:' + String(now).padStart(2,'0') + ' / 00:40';
+  }
+  function toggle() {
+    if (film.paused) film.play();
+    else film.pause();
+  }
+  timeline.oninput = () => {
+    film.pause();
+    choose(null, false);
+    film.currentTime = (Number(timeline.value) + 0.12) / 30;
+  };
+  play.onclick = toggle;
+  film.onclick = toggle;
+  film.addEventListener('timeupdate', updateTime);
+  film.addEventListener('play', () => { play.textContent = 'Ⅱ Pausa'; });
+  film.addEventListener('pause', () => { play.textContent = '▶ Reproducir'; });
+  if (document.fullscreenEnabled) {
+    enlarge.onclick = () => document.fullscreenElement ? document.exitFullscreen() : player.requestFullscreen();
+    document.addEventListener('fullscreenchange', () => {
+      enlarge.textContent = document.fullscreenElement === player ? 'Reducir' : 'Ampliar';
+    });
+  } else {
+    enlarge.hidden = true;
+  }
+  for (const item of shots) item.addEventListener('click', () => still(item, !photo.hidden));
+  swap.addEventListener('click', () => {
+    const delta = entry => Math.abs(film.currentTime - seconds(entry));
+    const closest = shots.reduce((a,b) => delta(a) <= delta(b) ? a : b);
+    still(closest, photo.hidden);
+  });
+  film.addEventListener('play', () => choose(null, false));
+  film.addEventListener('seeked', () => {
+    const marked = shots.find(item => item.getAttribute('aria-pressed') === 'true');
+    if (marked && Math.abs(film.currentTime - seconds(marked)) > 0.04) choose(null, false);
+  });
+  document.querySelector('#inicio-hangar').onclick = () => { film.currentTime = 0; film.play(); };
+  slow.onclick = () => { film.playbackRate = film.playbackRate === 0.5 ? 1 : 0.5; };
+  film.addEventListener('ratechange', () => slow.setAttribute('aria-pressed', String(film.playbackRate === 0.5)));
+  film.controls = false;
+  choose(null, false);
+}
 const videos = [...document.querySelectorAll('video')];
 for (const clip of videos) {
   clip.addEventListener('play', () => {

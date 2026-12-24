@@ -70,6 +70,23 @@ Las [34 tomas de la misión](../guiones.html#m1) y las [24 del tutorial](../guio
 
 El [resumen de la misión](trueno-historia.mp4) reúne capturas con sonido de Godot 4.6.3. Se recortaron tiempos de vuelo y se combinaron varios intentos con el piloto automático de pruebas de [TruenoSmoke](../../tests/campaign/trueno_smoke.gd). La duración y la reserva del parte que cierra el video son las del ensayo abreviado. Los perfiles de color, los diálogos y los rótulos pertenecen al juego.
 
+## Río Gallegos · Plan en el hangar
+
+[El video](personal/puesta-trueno.mp4) muestra la secuencia de campaña con los rótulos de mando en Godot 4.6.3 Forward+. Son 1.215 cuadros del motor a 30 por segundo, en 1920 × 1080 y sin pista de audio. Las [ocho vistas anteriores](../figura-humana.html#hangar) se registraron antes de esta pasada con los indicadores de teclado. Las imágenes, el montaje, las luces y la disposición de los objetos son decisiones de puesta en escena. Los personajes son ficticios.
+
+La base de costa se dibujó con [Natural Earth, Land 1:10m, versión 5.1.1](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/), con datos de [dominio público](https://www.naturalearthdata.com/about/terms-of-use/). [El generador](../../tools/costa_carta.py) recorta y simplifica el contorno. La grilla, la ruta y las marcas del [croquis](../../src/world/planning_chart.gd) se compusieron para explicar la misión. Las franjas junto a la costa son decorativas. El croquis carece de precisión para navegar.
+
+Para reproducir los recursos desde la raíz del proyecto, usá Python con Shapely 2, el [archivo de polígonos](https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_land.zip) y el ejecutable de Godot. El juego incluye los recursos terminados y no necesita acceso a Internet.
+
+```sh
+python3 tools/costa_carta.py /ruta/ne_10m_land.zip
+python3 tools/hangar.py
+godot --headless --path . --script tools/pavimento.gd
+godot --headless --import --path .
+```
+
+El [taller y el exterior](../../tools/taller_hangar.py), el tren de aterrizaje y el paño de la bandera se modelaron para el juego. La pintura de cada avión estacionado conserva las texturas del modelo de vuelo. El soporte y sus piezas usan una [malla visual](../../src/world/store_model.gd) compartida. Los cambios de materiales no alteran el registro de sueltas.
+
 ## Prueba de personajes
 
 La [comparación de la charla](../personal.html) usa seis pares de capturas de la campaña. La [comparación de vestuario](../personal.html#uniformes) usa seis pares de [Personal.tscn](../../tests/Personal.tscn) en Godot 4.6.3, Forward+, a 1440 × 810. La opción A usa las prendas de la [primera prueba de MakeHuman](../../tests/personal/). La B carga los [uniformes de la misión](../../assets/models/tripulacion/). Se pausó la escena para conservar la cámara, la luz y la pose de los tres personajes. Las vistas de perfil y del agarre usan cámaras de inspección.
@@ -138,7 +155,7 @@ La [sarga](../../assets/textures/sarga.png) es una textura propia de 256 × 256.
 
 El [generador de pelo](../../tools/pelo_tripulacion.py) proyecta los mechones de Dos y del oficial sobre el volumen de cada cráneo. Los dos lados del bigote de Dos se anclan a los triángulos del labio superior con coordenadas baricéntricas. Las deformaciones de la piel se transfieren al bigote al exportar. En Godot, el [material](../../shaders/bigote.gdshader) suaviza sus bordes y el controlador facial envía el mismo peso a las formas con el mismo nombre.
 
-El [mapa de cuero](../../assets/textures/cuero.png) se genera con `godot --headless --path . --script tools/cuero.gd`. Usa la misma codificación de canales que la sarga. Los tipos 7, 8 y 9 de la segunda UV corresponden a la versión anterior del oficial. El uniforme de servicio usa los tipos 10 a 14 para la campera, la camisa, la corbata, el soporte de cuero del brevet y el tejido elástico, en ese orden.
+El [mapa de cuero](../../assets/textures/cuero.png) se genera con `godot --headless --path . --script tools/cuero.gd`. Usa la misma codificación de canales que la sarga. Los tipos 7, 8 y 9 de la segunda UV corresponden a la versión anterior del oficial. El uniforme de servicio usa los tipos 10 a 14 para la campera, la camisa, la corbata, el soporte de cuero del brevet y el tejido elástico, en ese orden. El tipo 15 sigue el dobladillo del cuello vuelto y el 16 orienta la costura longitudinal de la tapeta.
 
 ### Archivos de origen
 
@@ -147,6 +164,14 @@ El [mapa de cuero](../../assets/textures/cuero.png) se genera con `godot --headl
 - [Faceunits 01](https://static.makehumancommunity.org/assets/assetpacks/faceunits01.html) y [Visemes 02](https://static.makehumancommunity.org/assets/assetpacks/visemes02.html), de Mika Suominen, CC0. Se adaptaron los desplazamientos de párpados, mejillas, cejas y labios a las tres cabezas.
 - Las primeras pruebas con cabellos `short01`, `short02` y `short04` se conservan en las comparaciones. Los bigotes anteriores de Dos y Operaciones eran adaptaciones de `rehmanpolanski_moustache_viking`, de Rehman Polanski, del [paquete Bodyparts 05](https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html), CC0. Los modelos actuales llevan pelo y bigotes generados para el juego.
 - El corte de pelo del guía, el correaje y la reconstrucción del equipo están descritos en la [guía de personajes](../personajes.md). La [guía de licencias de MakeHuman](https://static.makehumancommunity.org/mpfb/faq/can_i_sell_models.html) explica el uso comercial y la revisión individual de recursos de terceros que se agreguen en el futuro.
+
+### Calibración de rostros
+
+Las [seis comparaciones de vestuario y rostro](../figura-humana.html#calce) se capturaron en Godot con los mismos actores, iluminación y cámara de estudio a 1200 × 1000. El [video de los gestos](personal/trueno-actuacion.mp4) reúne 296 pares de cuadros del plan de vuelo a 30 Hz, con las cámaras de inspección encuadradas sobre la mesa. Las dos versiones siguen el mismo reloj de diálogo. El montaje es mudo y los rótulos usan la fuente del proyecto.
+
+El [estudio de diálogo](../figura-humana.html#dialogos) usa capturas propias del plan de Trueno a 1600 × 900 y 30 cuadros por segundo. La comparación reúne tres pares de 69 cuadros, recortados al centro de cada intervención y sin sonido. Las [poses del estudio](../figura-humana.html#rostros) muestran el estado previo y el actual con la misma luz, cámara y postura. El ensayo con voces y las láminas anteriores se conservan como archivo.
+
+La [guía de medición](../ia-personajes.md) registra el detector, las fuentes y los comandos. Usamos [Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) de Google en capturas de los tres personajes ficticios. El repositorio conserva las referencias numéricas del ajuste y los resultados editables. El modelo de visión se obtiene por separado para volver a medir.
 
 ### Regenerar los modelos
 
