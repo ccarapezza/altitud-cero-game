@@ -1,5 +1,6 @@
 extends FilmStage
 ## Decorado del plan de Río Gallegos, construido en metros por tools/hangar.py.
+const Lighting := preload("res://src/world/hangar_light.gd")
 const CHART := preload("res://src/world/planning_chart.gd")
 const HEAD := preload("res://assets/fonts/NotoSansDisplay-ExtraCondensedBlack.ttf")
 const Actor := preload("res://src/world/hangar_actor.gd")
@@ -11,30 +12,30 @@ var crew: Dictionary[StringName, Actor] = {}
 var _age := 0.
 var mechanics: Array[Mechanic] = []
 var apron_crew := Node3D.new()
+var lighting := Lighting.new()
+
+func _enter_tree() -> void:
+	Lighting.open()
+
+func _exit_tree() -> void:
+	Lighting.close()
 
 func prepare(mission: MissionDef, camera: Camera3D) -> void:
-	var env := get_world_3d().environment.duplicate() as Environment
-	env.ambient_light_color = Color("#aabed4")
-	env.ambient_light_energy = .47
-	env.ssao_enabled = true
-	env.ssao_radius = .25
-	env.ssao_intensity = 1.77
-	env.ssao_light_affect = .42
-	env.fog_density = .0039
-	env.fog_light_color = Color("#8a9cab")
-	env.fog_sun_scatter = .93
-	camera.environment = env
+	lighting.environment_for(camera)
+	var loadout := mission.weapons()
+	var paints := {}
 	for i in 2:
 		var plane := mission.airframe.exterior.instantiate() as JetExterior
 		plane.power = 0.
+		_finish_paint(plane,paints)
 		var occupant := plane.get_node_or_null("Piloto") as Node3D
 		if occupant:
 			occupant.hide()
 		plane.reduce_motion = true
 		plane.position = Vector3(0,2.,0) if i==0 else Vector3(-4,2.,-9)
 		add_child(plane)
-		if mission.weapons():
-			mission.weapons().install(plane,remaining_stores[i] if i < remaining_stores.size() else -1)
+		if loadout:
+			loadout.install(plane,remaining_stores[i] if i < remaining_stores.size() else -1)
 		if mission.roster:
 			plane.assign(mission.roster.aircraft(i),true)
 		elif i==1:
@@ -45,28 +46,26 @@ func prepare(mission: MissionDef, camera: Camera3D) -> void:
 	apron.mesh = floor_plane
 	var concrete := ShaderMaterial.new()
 	concrete.shader = preload("res://shaders/plataforma.gdshader")
-	concrete.set_shader_parameter(&"surface",preload("res://assets/textures/rompiente.png"))
+	concrete.set_shader_parameter(&"surface",preload("res://assets/textures/pavimento.png"))
 	apron.material_override = concrete
 	add_child(apron)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-17.,67.,0.)
-	sun.light_energy = 1.88
-	sun.light_color = Color("#ffdcaf")
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 58.
-	sun.shadow_bias = .04
-	add_child(sun)
-	_sign(mission.unit.to_upper().replace(" ","  "),Vector3(-11.1,4.97,-14.97),0.,.0095)
-	_sign(mission.station.to_upper().replace(" ","  "),Vector3(-17.4,5.62,-9.5),PI*.5,.011)
-	_sign("02",Vector3(8.8,4.44,-15.48),0.,.023)
-	_sign("01",Vector3(10.8,4.44,15.48),PI,.023)
+	lighting.rig(self,table)
+	_walls()
+	_sign(mission.unit.to_upper().replace(" ","  "),Vector3(-10.53,4.26,-14.922),0.,.0076)
+	_sign(mission.station.to_upper().replace(" ","  "),Vector3(-17.32,5.72,-4.02),PI*.5,.0094)
+	_sign("02",Vector3(8.68,4.24,-14.936),0.,.016)
+	_sign("01",Vector3(9.42,4.24,14.936),PI,.016)
 	var bulb := StandardMaterial3D.new()
 	bulb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bulb.albedo_color = Color("#fff1cb")
+	bulb.albedo_color = Color(1.75,1.57,1.32)
+	bulb.emission_enabled = true
+	bulb.emission = Color("#ffedc7")
+	bulb.emission_energy_multiplier = 4.
 	# Dibujar el difusor en una sola pasada, con alfa 1. La pasada previa de
 	# profundidad puede dejar puntos negros en las luces vistas de costado.
 	bulb.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var fixture := CylinderMesh.new()
+	$Estructura/Tubos.material_override = bulb
 	fixture.radial_segments = 12
 	fixture.rings = 0
 	fixture.cap_top = false
@@ -86,7 +85,8 @@ func prepare(mission: MissionDef, camera: Camera3D) -> void:
 				light.light_color = Color("#ffe0b1")
 				light.position = lamp.position - Vector3.UP*.32
 				light.omni_range = 10.
-				light.light_energy = 1.4
+				light.light_energy = 2.55
+				light.light_volumetric_fog_energy = .34
 				light.omni_attenuation = .5
 				add_child(light)
 	var steel := ShaderMaterial.new()
@@ -97,6 +97,19 @@ func prepare(mission: MissionDef, camera: Camera3D) -> void:
 		get_node("Estructura/"+obj).reparent(table,false)
 	_table(mission)
 	_gather(mission.roster if mission.roster else DEFAULT_CAST)
+
+func _walls() -> void:
+	var groups := [&"Galpon",&"Trenes",&"Utillaje",&"Banderolas",&"Plataforma",&"Playa"]
+	for i in groups.size():
+		var coat := ShaderMaterial.new()
+		coat.shader = preload("res://shaders/chapa_hangar.gdshader")
+		coat.set_shader_parameter(&"superficie",preload("res://assets/textures/pavimento.png"))
+		coat.set_shader_parameter(&"familia",i)
+		($Estructura.get_node(NodePath(groups[i])) as MeshInstance3D).material_override = coat
+	var fabric := ShaderMaterial.new()
+	fabric.shader = preload("res://shaders/pabellon.gdshader")
+	fabric.set_shader_parameter(&"hilo",CrewModel.TWILL)
+	$Estructura/Bandera.material_override = fabric
 
 func _actor(mark: CrewPlace, post: CrewAssignment) -> void:
 	if not post or not post.member or not post.ground or not ResourceLoader.exists(post.member.body):
@@ -150,23 +163,6 @@ func _gather(roster: CrewRoster) -> void:
 	_mechanic(Mechanic.Job.CROSS,Vector3(-5.,-6.38,91.),-.84,15,.54)
 	_mechanic(Mechanic.Job.CROSS,Vector3(12.2,-7.,-86.),21.,27,.51)
 	_mechanic(Mechanic.Job.CROSS,Vector3(11.2,12.57,-90.),15.65,24,.50)
-	# Luz difusa de la hilera del fondo. Mantener suaves los contrastes detrás de las caras.
-	var bounce := OmniLight3D.new()
-	bounce.position = Vector3(6.7,3.,12.74)
-	bounce.light_color = Color("#ffeed6")
-	bounce.light_energy = 1.42
-	bounce.omni_attenuation = 1.48
-	bounce.omni_range = 5.15
-	add_child(bounce)
-	# Rebote de la lámpara sobre el papel y luz de cielo por el portón.
-	for i in 2:
-		var fill := OmniLight3D.new()
-		fill.position = Vector3(5.55,2.17,6.2) if i==0 else Vector3(8.42,2.62,6.21)
-		fill.light_color = Color("#ffe2c3" if i==0 else "#d4e7ff")
-		fill.light_energy = .84 if i==0 else 2.34
-		fill.omni_range = 4.83
-		fill.omni_attenuation = 1.58
-		table.add_child(fill)
 
 func _show_apron() -> void:
 	apron_crew.visible = people.visible
@@ -175,8 +171,12 @@ func _show_apron() -> void:
 			actor.helmet.visible = people.visible or actor.departure==0.
 			actor.helmet_contact.visible = actor.helmet.visible and actor.departure<.94
 
+func change_light(cue: StringName) -> void:
+	lighting.change(cue,$Estructura/Banderolas.material_override)
+
 func sample(time: float) -> void:
 	_age = time
+	lighting.dust.set_shader_parameter(&"tiempo",time)
 	for actor: Actor in crew.values():
 		actor.depart(action_time if action==&"partir" else 0.)
 		if actor.helmet:
@@ -184,8 +184,11 @@ func sample(time: float) -> void:
 			actor.helmet_contact.visible = actor.helmet.visible and actor.departure<.94
 	if not people.visible:
 		return
+	for actor: Actor in crew.values():
+		actor.boot_contact()
 	for mechanic in mechanics:
 		mechanic.sample(time)
+		mechanic.boot_contact()
 
 func perform(line: RadioCue, strength: float, progress: float, delta: float) -> void:
 	if not people.visible and action!=&"partir":
@@ -246,6 +249,7 @@ func _sign(text: String, pos: Vector3, yaw: float, scale_m: float) -> void:
 	signboard.pixel_size = scale_m
 	signboard.position = pos
 	signboard.rotation.y = yaw
+	signboard.shaded = true
 	signboard.text = text
 	signboard.modulate = Color("#e6d6a7")
 	add_child(signboard)
@@ -261,25 +265,55 @@ func _table(mission: MissionDef) -> void:
 	enamel.cull_mode = BaseMaterial3D.CULL_DISABLED
 	$Mesa/Jarro.material_override = enamel
 	var chart := SubViewport.new()
-	chart.size = Vector2i(1536,896)
+	chart.size = Vector2i(2304,1344)
 	chart.disable_3d = true
 	chart.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(chart)
+	chart.canvas_transform = Transform2D.IDENTITY.scaled(Vector2.ONE*1.5)
 	chart.add_child(CHART.new(mission))
 	var surface := MeshInstance3D.new()
 	var paper := PlaneMesh.new()
 	paper.size = Vector2(2.45,1.43)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = chart.get_texture()
-	mat.emission_enabled = true
-	mat.emission_texture = chart.get_texture()
-	mat.albedo_color = Color(.51,.51,.51)
-	mat.metallic_specular = 0.
-	mat.emission = Color.BLACK
-	mat.emission_energy_multiplier = .35
+	paper.subdivide_width = 90
+	paper.subdivide_depth = 58
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/carta.gdshader")
+	mat.set_shader_parameter(&"carta",chart.get_texture())
+	mat.set_shader_parameter(&"papel",preload("res://assets/textures/pavimento.png"))
 	paper.material = mat
 	surface.mesh = paper
 	# El tablero termina a 1,06 m. La carta pasa bajo las yemas al señalar.
 	surface.position = Vector3(6.56,1.0605,6.26)
 	surface.rotation.y = -.044
 	table.add_child(surface)
+
+# Las superficies pintadas se preparan antes del primer plano. Una variante
+# por material de origen, compartida por todos los aviones estacionados.
+func _finish_paint(plane: JetExterior, paints: Dictionary) -> void:
+	for obj in plane.get_children():
+		var piece := obj as MeshInstance3D
+		if not piece or not piece.mesh is ArrayMesh or piece.material_override:
+			continue
+		for i in piece.mesh.get_surface_count():
+			var finish := (piece.mesh as ArrayMesh).surface_get_name(i)
+			if finish not in ["Camuflaje","Esmalte","Aluminio","AceroPavonado","Caucho"]:
+				continue
+			var source := piece.get_active_material(i) as StandardMaterial3D
+			if not source:
+				continue
+			if not paints.has(source):
+				var coat := ShaderMaterial.new()
+				if finish=="Camuflaje":
+					if not source.albedo_texture or not source.ao_texture or not source.normal_texture:
+						continue
+					coat.shader = preload("res://shaders/aeronave_hangar.gdshader")
+					coat.set_shader_parameter(&"pintura",source.albedo_texture)
+					coat.set_shader_parameter(&"metal",source.ao_texture)
+					coat.set_shader_parameter(&"normal",source.normal_texture)
+				else:
+					coat.shader = preload("res://shaders/esmalte_aeronave.gdshader")
+					coat.set_shader_parameter(&"metal",source.metallic)
+					coat.set_shader_parameter(&"rugosidad",source.roughness)
+				coat.set_shader_parameter(&"superficie",preload("res://assets/textures/pavimento.png"))
+				paints[source] = coat
+			piece.set_surface_override_material(i,paints[source])

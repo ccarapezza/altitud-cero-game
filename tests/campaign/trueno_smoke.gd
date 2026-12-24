@@ -4,6 +4,7 @@ extends Node
 const Tutor := preload("res://tests/campaign/refuel_pilot.gd")
 const Exercise := preload("res://tests/campaign/trueno_exercise.gd")
 const Leg := Sortie.Leg
+const LightRig := preload("res://src/world/hangar_light.gd")
 var game: Campaign
 var failures := 0
 var calls: Array[StringName] = []
@@ -25,7 +26,7 @@ func _test() -> void:
 	await get_tree().process_frame
 	var m := game.mission
 	check(m.id == &"trueno" and m.strike.valid() and m.roster.issues(m.dialogue).is_empty(),"portada y reparto histórico")
-	var clean := not "Formosa" in m.brief
+	var clean := not "Formosa" in m.brief and not "Formosa" in m.briefing_note
 	for cue in m.cast_dialogue().cues:
 		clean = clean and cue.audio != null and not cue.levels.is_empty() and cue.role.avatar != null
 		if cue.track in [&"plataforma",&"carta",&"pareja",&"salida",&"noticia",&"gente",&"confirmacion"]:
@@ -40,15 +41,56 @@ func _test() -> void:
 		game.choose(&"back")
 		check(game.mission == m and game.menu.page == &"practice","salir del tutorial restaura Trueno")
 		game.choose(&"back")
+		game.settings.reduced = true
 	game.choose(&"brief")
 	if movie:
 		await get_tree().create_timer(3.).timeout
+	else:
+		_sheet()
+		game.settings.reduced = false
+	var depth_before: bool = ProjectSettings.get_setting(LightRig.PREPASS)
+	var sky := game.south.get_world_3d().environment
 	game.choose(&"plan")
 	check(game.film and game.film.radio.in_person,"orden de operaciones en tierra")
+	check(_stores() == PackedInt32Array([3,3]),"C-215 y C-212 con tres BRP cada uno antes del despegue")
 	if not movie:
+		var film := game.film
+		check(film.camera.environment!=sky and not ProjectSettings.get_setting(LightRig.PREPASS),
+				"el hangar conserva el cielo de vuelo y dibuja los opacos en una sola pasada")
+		var start := film.camera.position
+		film._process(film._reverse_at*.5)
+		var first := film.sequence.shots[0]
+		check(film.camera.position.is_equal_approx(start.lerp(first.end_eye,.5)+first.arc),
+				"el travelling llega a su marca antes de cortar al primer plano")
+		film._next()
+		if is_finite(film._reverse_at):
+			film.radio._process(film._reverse_at+.1)
+			film._process(film._reverse_at+.1)
+		check(film.radio.key==&"plan" and film.camera_shot()==film.sequence.shots[1].reverse
+				and film.camera.attributes.dof_blur_near_enabled,"el recorrido de la carta entra con la indicación del cruce")
+		var pair := film.sequence.shots[2]
+		film._next()
+		var change := film._reverse_at
+		if is_finite(change):
+			film.radio._process(change+.15)
+			film._process(change+.15)
+		check(film.radio.key==&"conforme" and film.camera_shot()==pair.reverse
+				and film.camera.attributes!=null,"la respuesta de Dos tiene contraplano y foco propio")
+		film.toggle_portraits()
+		check(film.camera_shot()==pair.cutaway and film.camera.attributes==null,
+				"el plano de los aviones recupera el fondo al pasar a retratos")
+		film.toggle_portraits()
+		film._next()
+		if is_finite(film._reverse_at):
+			film.radio._process(film._reverse_at+.1)
+			film._process(film._reverse_at+.1)
+		check(film.radio.key==&"listos" and film.camera_shot()==film.sequence.shots[3].reverse,
+				"el cierre de la orden vuelve a Uno al responder")
 		game._finish_film()
 	while game.film:
 		await get_tree().process_frame
+	check(ProjectSettings.get_setting(LightRig.PREPASS)==depth_before and game.south.get_world_3d().environment==sky,
+			"se recuperan la pasada de profundidad y el cielo al tomar los mandos")
 	await _fly(true,skip)
 	if movie:
 		await get_tree().create_timer(6.).timeout
@@ -85,6 +127,57 @@ func _heard(track: StringName) -> void:
 	calls.append(track)
 	print(Engine.get_process_frames(),"  ",track)
 
+func _sheet() -> void:
+	var sheet := game.menu.sheet
+	var m := game.mission
+	var kit := m.weapons()
+	check(sheet._registration == m.roster.aircraft(0).registration and sheet._points.has(m.airframe.probe_m)
+		and sheet._points.has(kit.muzzles_m[1]),"ficha de Uno con la matrícula, la sonda y la boca del cañón del vuelo")
+	var origin := sheet.camera.transform
+	var tab := sheet._tabs[1].get_center()+(sheet.size-AircraftSheet.PAGE)*.5
+	for down in [true,false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = tab
+		click.global_position = tab
+		get_viewport().push_input(click,true)
+	var bombs := 0
+	for piece in sheet.plane.get_children():
+		if piece.scene_file_path==kit.store.resource_path and piece.is_visible_in_tree():
+			bombs += 1
+	check(sheet.index==1 and bombs==3 and sheet.plane.has_node("TER") and sheet.plane.get_node("Depositos").visible
+		and sheet._pins.any(func(p): return p.anchor==AircraftCallout.Anchor.STORE),
+		"la vista frontal distingue las tres cargas, el soporte y los tanques")
+	check(origin!=sheet.camera.transform and not sheet.is_processing() and not game.run,
+		"movimiento reducido presenta la ficha completa sin iniciar el vuelo")
+	var bare := m.airframe.duplicate() as Airframe
+	bare.diagrams = []
+	check(not bare.has_sheet() and m.airframe.has_sheet(),"un avión sin láminas puede usar el parte de texto")
+
+## Inspeccionar los modelos que ve la cámara, además del parte de vuelo.
+func _stores() -> PackedInt32Array:
+	var kit := game.mission.weapons()
+	var counts := PackedInt32Array()
+	for plane in game.film.stage.get_children():
+		if not plane is JetExterior:
+			continue
+		var stations := PackedVector3Array()
+		var racks := 0
+		for piece in plane.get_children():
+			if piece.scene_file_path == kit.rack.resource_path and piece.is_visible_in_tree():
+				racks += 1
+			elif piece.scene_file_path == kit.store.resource_path:
+				if not piece.is_visible_in_tree() or not piece.mesh:
+					return PackedInt32Array()
+				stations.append(piece.position)
+		if racks != 1 or not plane.get_node("Depositos").is_visible_in_tree():
+			return PackedInt32Array()
+		if stations != kit.stations_m.slice(0,stations.size()):
+			return PackedInt32Array()
+		counts.append(stations.size())
+	return counts
+
 func _fly(engage: bool, short: bool) -> void:
 	var r := game.run
 	var d := r.director
@@ -107,6 +200,7 @@ func _fly(engage: bool, short: bool) -> void:
 	var watched := false
 	var passed := false
 	var reversed := false
+	var morning := false
 	var debriefed := false
 	var safe := true
 	var mark := r.merchant
@@ -120,15 +214,22 @@ func _fly(engage: bool, short: bool) -> void:
 			if film.sequence == m.strike.reversal and not reversed:
 				reversed = true
 				fuel = p.fuel
-				check(film.remaining_stores == PackedInt32Array([0 if engage else 3,0,0]),"tres dobles con sus propias cargas")
+				check(film.remaining_stores == PackedInt32Array([0 if engage else 3,0,0,3]),"inventario por puesto incluso tras el regreso de Cuatro")
+				check(_stores() == PackedInt32Array([0 if engage else 3,0,0]),"tres dobles con sus propias cargas")
 				if not engage:
 					game._finish_film(true)
 			elif film.sequence == m.strike.debrief and not debriefed:
 				debriefed = true
+				check(film.camera.environment.ambient_light_energy<.2,"la vuelta del C-215 tiene luz de anochecer")
 				print(Engine.get_process_frames(),"  parte")
 				check(film.radio.in_person and not r.can_process() and not r.hud.visible,"revelación en el hangar, con el vuelo detenido")
+				check(_stores() == PackedInt32Array([0 if engage else 3,0]),
+					"regreso con los dos soportes vacíos" if engage else "regreso con la carga de Uno y el soporte vacío de Dos")
 				if not engage:
 					game._finish_film()
+			elif film.sequence == m.strike.debrief and film.shot_index==1 and not morning:
+				morning = true
+				check(film.camera.environment.ambient_light_energy>.3,"el parte del día siguiente tiene luz de mañana")
 			elif film.sequence == m.passage:
 				passed = true
 			await get_tree().process_frame

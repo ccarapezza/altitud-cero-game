@@ -84,6 +84,8 @@ func _next() -> void:
 		finished.emit()
 		return
 	var shot := sequence.shots[shot_index]
+	if stage is FilmStage and not shot.light_cue.is_empty():
+		stage.change_light(shot.light_cue)
 	_duration = shot_length(shot)
 	_reverse_at = INF
 	if not shot.track.is_empty() and radio.bank:
@@ -150,13 +152,21 @@ func _process(delta: float) -> void:
 func _frame_shot() -> void:
 	var shot := camera_shot()
 	var start := _reverse_at if shot == sequence.shots[shot_index].reverse else 0.
-	var u := .5 if _reduced else clampf((_shot_time-start)/maxf(.01,_duration-start),0.,1.)
+	var finish := minf(_duration,_reverse_at) if shot == sequence.shots[shot_index] else _duration
+	var u := .5 if _reduced else clampf((_shot_time-start)/maxf(.01,finish-start),0.,1.)
 	var blend := lerpf(u,smoothstep(0.,1.,u),.36)
-	camera.position = shot.eye.lerp(shot.end_eye,blend)
+	camera.position = shot.eye.lerp(shot.end_eye,blend)+shot.arc*(4.*blend*(1.-blend))
 	var direction := shot.target.lerp(shot.end_target,blend)-camera.position
 	if direction.length_squared()>.0001:
 		camera.basis = Basis.looking_at(direction,Vector3.BACK if absf(direction.normalized().y)>.9999 else Vector3.UP)
 	camera.fov = shot.fov
+	if sequence.in_person:
+		# En 4:3 y 16:10 conservar ambos extremos de la mesa y los pilotos.
+		var ratio := get_viewport().get_visible_rect().size.aspect()
+		if ratio>0. and ratio<16./9.:
+			camera.fov = rad_to_deg(2.*atan(tan(deg_to_rad(shot.fov*.5))*16./(9.*ratio)))
+	if camera.attributes != shot.lens:
+		camera.attributes = shot.lens
 
 func _draw_overlay() -> void:
 	if shot_index >= sequence.shots.size():

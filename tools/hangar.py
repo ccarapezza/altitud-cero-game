@@ -1,34 +1,98 @@
 """Escenografía de Río Gallegos para el plan de vuelo. Metros, salida al este (+X)."""
 from math import sin, cos, pi
-from modelos import Model, INK, BLUE, FOAM
+from modelos import Model, FOAM
+from taller_hangar import airfield, building, fittings
 
 m = Model()
 box, tube = m.box, m.tube
 STEEL, CHROME, TYRE, YELLOW, RED = '394a50', 'a8aeaa', '222629', 'df9c32', 'a43325'
 
 
-def wheel(x, y, z, r, axle):
-    for k, color, size in [(1, TYRE, 1), (1.03, CHROME, .55), (1.06, STEEL, .34), (1.09, 'dad2b2', .15)]:
-        half = k * axle * .5
-        tube(color,(x,y,z-half),(x,y,z+half),r*size,16)
+def wheel(x, y, z, r, axle, high=False):
+    """Cubierta con hombros redondos, canales, llanta embutida y bulones."""
+    if not high:
+        for k,color,size in [(1,TYRE,1),(1.03,CHROME,.55),(1.06,STEEL,.34),(1.09,'dad2b2',.15)]:
+            half = k*axle*.5
+            tube(color,(x,y,z-half),(x,y,z+half),r*size,14)
+        return
+    sidewall = '252629'
+    profile = [(0,1,TYRE),(.26,1,'151a1b'),(.29,.977,'151a1b'),(.36,.977,TYRE),
+               (.39,.998,TYRE),(.62,.99,'1d2021'),(.79,.961,sidewall),
+               (.98,.887,sidewall),(1.04,.74,'16191c'),(1.02,.72,sidewall),
+               (.99,.65,'181918'),(.92,.594,'16191c'),(.8,.57,'87877c'),
+               (.87,.55,'c4c4b1'),(.87,.51,'77786f'),(.73,.46,'939b91'),
+               (.63,.39,'a7aaa0'),(.68,.255,'525751'),(.82,.23,'868b7f')]
+    for sign in (-1,1):
+        prev = None
+        for width,radius,col in profile:
+            ring = [(x+r*radius*cos(i*pi/18),max(.001,y+r*radius*sin(i*pi/18)),
+                     z+sign*width*axle*.5) for i in range(36)]
+            if prev:
+                for i in range(36):
+                    m.face(paint,prev[i-1],prev[i],ring[i],ring[i-1])
+            prev,paint = ring,col
+        for i in range(8):
+            a = i*pi/4
+            for offset,dist,rad,color in [(0,.369,.074,'3a4141'),(.19,.292,.027,'ced4c7')]:
+                X,Y = x+r*dist*cos(a+offset),y+r*dist*sin(a+offset)
+                tube(color,(X,Y,z+sign*axle*.313),(X,Y,z+sign*axle*.381),r*rad,8)
+    for rad,d,shade in [(.234,.42,STEEL),(.163,.445,CHROME),(.102,.47,'525b55')]:
+        tube(shade,(x,y,z-axle*d),(x,y,z+axle*d),r*rad,18)
 
 
 def gear(x, z):
+    m.part('Trenes')
     for side in [-1, 1]:
         w = z+side*1.18
-        tube('c7cab9',(x-.41,1.68,w),(x-.74,.31,w),.075)
-        tube(CHROME,(x+.23,1.51,w),(x-.69,.57,w),.042)
-        tube('868e7d',(x-.68,.65,w),(x-.76,.28,w),.093)
+        upper,lower = (x-.41,1.68,w),(x-.74,.31,w)
+        tube('9eaa9f',upper,lower,.075,20)
+        tube(CHROME,(x+.23,1.51,w),(x-.69,.57,w),.042,16)
+        tube('869289',(x-.68,.65,w),(x-.76,.28,w),.093,16)
+        for y in [.57,.76,1.16,1.29,1.47]:
+            X = x-.74+.24*(y-.31)
+            tube('636d68',(X,y,w),(X+.009,y+.041,w),.087,16)
+        # Tijera, línea de freno y refuerzos interiores de las dos puertas.
+        for dz in [-.047,.047]:
+            tube(STEEL,(x-.69,.51,w+dz),(x-.44,.645,w+dz),.021)
+            tube('c4cbbf',(x-.44,.645,w+dz),(x-.63,.829,w+dz),.022)
+        tube('778583',(x-.44,.645,w-.084),(x-.44,.645,w+.084),.044,12)
+        line = [(x-.85,.32,w),(x-.91,.58,w),(x-.818,.83,w),(x-.69,1.14,w),(x-.61,1.54,w)]
+        for a,b in zip(line,line[1:]):
+            tube('292729',a,b,.014)
         box('a6afa6',(x-.49,1.24,w+side*.18),(.55,.73,.056))
-        wheel(x-.74,.325,w,.325,.22)
+        for k in range(4):
+            box('858f88',(x-.49,.945+k*.19,w+side*.146),(.48,.032,.026))
+        wheel(x-.74,.325,w,.325,.22,True)
         for dx in [-.35,.35]:
-            box(YELLOW,(x-.74+dx,.06,w),(.16,.12,.36))
-    tube(CHROME,(x+3.23,1.49,z),(x+3.44,.235,z),.065)
-    tube('cacec4',(x+2.45,1.53,z),(x+3.41,.5,z),.04)
-    tube('cacec4',(x+3.39,.54,z),(x+3.46,.24,z),.074)
+            # Cuña de sección triangular con asa.
+            X = x-.74+dx
+            slope = -.085 if dx>0. else .085
+            profile = [(X+slope,.002),(X-slope,.002),(X-slope,.123),(X-slope*.19,.123)]
+            for k in range(4):
+                a,b = profile[k-1],profile[k]
+                m.face('cea042',(*a,w-.18),(*b,w-.18),(*b,w+.18),(*a,w+.18))
+            for end in [-.18,.18]:
+                m.face('b88632',*[(X0,Y,w+end) for X0,Y in profile])
+                tube(STEEL,(X,.044,w+end),(X,.044,w+end*1.16),.021)
+        last = None
+        for i in range(13):
+            point = (x-.74+.35*cos(i*pi/12),.014+.032*abs(cos(i*pi/12))**8,
+                     w+side*(.20+.235*sin(i*pi/12)))
+            if last:
+                tube('8c7854',last,point,.01,6)
+            last = point
+    tube(CHROME,(x+3.23,1.49,z),(x+3.44,.235,z),.065,18)
+    tube('cacec4',(x+2.45,1.53,z),(x+3.41,.5,z),.04,12)
+    tube('cacec4',(x+3.39,.54,z),(x+3.46,.24,z),.074,14)
+    for h in [.59,.68,.96,1.24]:
+        X = x+3.44-(h-.235)*.168
+        tube('737d79',(X,h,z),(X-.006,h+.036,z),.084,16)
     for side in [-1,1]:
-        wheel(x+3.46,.229,z+side*.095,.23,.119)
+        wheel(x+3.46,.229,z+side*.095,.229,.119,True)
         box('bfc3b6',(x+3.19,1.17,z+side*.14),(.73,.4,.029))
+        for k in range(3):
+            box('858f88',(x+3.19,1.+k*.156,z+side*.157),(.69,.014,.015))
+    m.part('Plataforma')
 
 
 def cart(x, z, color):
@@ -58,9 +122,11 @@ def structure():
         box('deb454',(-3,3.,15.74*s),(30,.11,.05))
         for i in range(60):
             box('41545b',(-17.85+.5*i,4.37,15.83*s),(.055,2.55,.088))
+        m.part('Banderolas')
         for k in range(12):
             for j in range(2):
                 box('96b4b6' if k%4 else '798d90',(-16.75+k*2.5,6.29+j*1.18,s*15.82),(2.38,1.08,.087))
+        m.part('Galpon')
         for x in [-17.6,-12,-6,0,6,11.8]:
             box(STEEL,(x,4.65,s*15.45),(.32,9.3,.45))
             box('34414a',(x,4.65,s*15.16),(.58,9.3,.09))
@@ -86,7 +152,7 @@ def structure():
     for x in [-14,-8,-1,6]:
         for j in range(5):
             box('314047',(x+j*.76,1.17,-15.),(.745,2.32,.72))
-            box('617376',(x+j*.76,1.2,-14.62),(.66,2.12,.042))
+            box('475d61',(x+j*.76,1.2,-14.62),(.66,2.12,.042))
             for k in range(3):
                 box('2c3941',(x+j*.76,1.87+k*.07,-14.59),(.34,.029,.02))
     for z in [-11,-4,2,8,12]:
@@ -151,7 +217,7 @@ def lockers():
                 box('a68b52',(x+.184,.96,14.486),(.054,.059,.035))
         box('344444',(bank+2.025,2.092,15.),(4.82,.045,.78))
     # Cajas bajas entre las hileras, con listones, pestillos y asas embutidas.
-    for x,z,first,count in [(5.34,14.83,0.,3),(1.,14.96,2.117,1),(8.,14.96,2.117,1)]:
+    for x,z,first,count in [(5.34,14.36,0.,2),(1.,14.96,2.117,1),(8.,14.96,2.117,1)]:
         for i in range(count):
             y = first+.179+i*.367
             wood = ['726049','78674d','615744'][i]
@@ -165,21 +231,22 @@ def lockers():
 
 
 def flag():
+    # Una sola tela de algodón. El sol y las franjas se estampan en el mismo
+    # plano de la tela para acompañar tanto los valles como las crestas.
     m.part('Bandera')
-    for i,col in enumerate([BLUE,FOAM,BLUE]):
-        for j in range(40):
-            points=[]
-            for k in (j,j+1):
-                x=-5.4+ k*.21
-                z=-14.92+.15*cos(k*.64)+.034*sin(1.35*k)
-                y=7.77-i*1.51-.055*cos(.54*k)
-                points.append(((x,y,z),(x,y-1.52,z)))
-            m.face(col,points[0][0],points[0][1],points[1][1],points[1][0])
-    for i in range(32):
-        a=i*pi/16
-        p=[(-1.2+cos(a+b)*r,5.48+sin(a+b)*r,-14.65) for b,r in [(-.14,.21),(0,.606),(.14,.21)]]
-        m.face('ca9228',*p)
-    tube('eaba52',(-1.2,5.48,-14.68),(-1.2,5.48,-14.63),.309,20)
+    def point(u,v):
+        a = 2*pi*u
+        y = 7.76-4.51*v
+        z = -14.77+(.122+.043*v)*sin(4.*a+.63*v)+.053*sin(8.*a-1.48*v)+.024*cos(15.*a+.22*v)
+        return (-5.4+8.4*u,y,z)
+    for i in range(96):
+        for j in range(12):
+            m.face('fffdf4',*[point((i+a)/96,(j+b)/12) for a,b in [(0,0),(0,1),(1,1),(1,0)]])
+    m.part('Galpon')
+    tube('939791',(-5.65,7.798,-14.77),(3.25,7.798,-14.77),.046,12)
+    for i in range(9):
+        x,y,z = point(i/8,0.)
+        tube('948460',(x,7.697,z),(x,7.84,-14.77),.027)
 
 
 def board():
@@ -312,6 +379,9 @@ def table():
 
 if __name__ == '__main__':
     structure()
+    building(m)
+    fittings(m)
+    airfield(m)
     lockers()
     flag()
     m.part('Plataforma')

@@ -14,6 +14,9 @@ func prepare(_mission: MissionDef, _camera: Camera3D) -> void:
 func sample(_time: float) -> void:
 	pass
 
+func change_light(_cue: StringName) -> void:
+	pass
+
 ## En una conversación presencial el escenario decide qué personaje reacciona.
 func perform(_line: RadioCue, _strength: float, _progress: float, _delta: float) -> void:
 	pass
