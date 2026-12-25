@@ -1,6 +1,8 @@
 extends Node
 ## Capturas para revisar arte. Pasar una carpeta existente después de --.
 ## Con --airframe después de la carpeta se generan sólo las vistas del A-4B.
+## --pintura encuadra las marcas de Trueno por ambas bandas y desde atrás.
+## --pintura --giro registra nueve segundos para buscar destellos en los bordes.
 ## La navegación y la física se prueban por separado en CampaignSmoke.
 var game: Campaign
 var folder: String
@@ -8,7 +10,8 @@ var folder: String
 func _ready() -> void:
 	folder = OS.get_cmdline_user_args()[0]
 	game = preload("res://scenes/Campaign.tscn").instantiate()
-	if not OS.get_cmdline_user_args().has("--fichas"):
+	var args := OS.get_cmdline_user_args()
+	if not args.has("--fichas") and not args.has("--pintura"):
 		game.missions[0] = preload("res://data/campaign/observacion.tres")
 	add_child(game)
 	_capture.call_deferred()
@@ -17,12 +20,19 @@ func _shot(id: String) -> void:
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var frame := get_viewport().get_texture().get_image()
-	var path := folder.path_join(id+".png")
-	if frame.save_png(path) != OK:
+	var moving := id.begins_with("giro-")
+	var path := folder.path_join(id+(".jpg" if moving else ".png"))
+	var error := frame.save_jpg(path,.99) if moving else frame.save_png(path)
+	if error != OK:
+		push_error("No se pudo guardar "+path)
 		get_tree().quit(1)
 	print(path,"  draws ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 
 func _capture() -> void:
+	if OS.get_cmdline_user_args().has("--pintura"):
+		await _paintwork()
+		await _finish()
+		return
 	if OS.get_cmdline_user_args().has("--fichas"):
 		game.choose(&"brief")
 		var sheet := game.menu.sheet
@@ -31,7 +41,8 @@ func _capture() -> void:
 				sheet.next_view()
 			await _settle()
 			await _shot("ficha-%s-%d" % [game.mission.airframe.id,i+1])
-		game.choose(&"back")
+		await get_tree().process_frame
+		_close_game()
 		await _finish()
 		return
 	if OS.get_cmdline_user_args().has("--armamento"):
@@ -92,10 +103,7 @@ func _capture() -> void:
 	game.choose(&"home")
 	game.choose(&"practice")
 	await _shot("practice")
-	game.music.stop()
-	game.click.stop()
-	remove_child(game)
-	game.queue_free()
+	_close_game()
 	var training := preload("res://scenes/Training.tscn").instantiate()
 	add_child(training)
 	await _shot("training")
@@ -109,6 +117,59 @@ func _detail(id: String, offset: Vector3, center: Vector3, fov: float) -> void:
 	cam.position = origin + offset
 	cam.look_at(origin + center)
 	await _shot(id)
+
+func _paintwork() -> void:
+	game.menu.hide()
+	game.south.set_process(false)
+	var jet := game.south.showcase as JetExterior
+	var roster := game.mission.roster
+	jet.rotation = Vector3.ZERO
+	jet.power = 0.
+	if OS.get_cmdline_user_args().has("--giro"):
+		jet.assign(roster.aircraft(0))
+		game.south.daylight.rotation_degrees = Vector3(-33.,-64.,0.)
+		await _wait_frames(6)
+		for frame in 270:
+			var t := frame/269.
+			var u := lerpf(t,smoothstep(0.,1.,t),.58)
+			var angle := lerpf(1.21,-1.24,u)
+			var high := pow(sin(PI*u),2.)
+			var center := Vector3(-1.04+.52*high,.323-.16*high,0.)
+			var radius := 1.81+2.18*high
+			var camera := center + Vector3(-radius*cos(angle),.29+1.04*high,radius*sin(angle))
+			await _detail("giro-%03d" % frame,camera,center,30.)
+		await get_tree().process_frame
+		_close_game()
+		return
+	for i in 4:
+		var post := roster.aircraft(i)
+		jet.assign(post)
+		var side := -1. if i%2==0 else 1.
+		game.south.daylight.rotation_degrees = Vector3(-34.,-23. if side>0 else 157.,0.)
+		await _detail(post.registration,Vector3(.07,.54,5.1*side),Vector3(.07,.18,0.),22.)
+		if i==0:
+			await _detail("proa",Vector3(1.41,.24,-1.42),Vector3(.93,.08,0.),24.)
+			await _detail("panza",Vector3(-1.25,-2.31,-.21),Vector3(-.61,0.,0.),44.)
+		if i==1:
+			await _detail("deriva",Vector3(-1.68,.59,1.48),Vector3(-1.04,.33,0.),33.)
+			await _detail("bordes",Vector3(-2.66,.66,.38),Vector3(-1.06,.29,0.),34.)
+			await _detail("seguimiento",Vector3(-5.12,1.64,.16),Vector3(-.4,.16,0.),22.)
+	game.choose(&"brief")
+	game.choose(&"plan")
+	var film := game.film
+	film.set_paused(true)
+	film.radio.get_parent().hide()
+	film.camera.attributes = null
+	film.camera.fov = 31.
+	for i in 2:
+		var at := Vector3(3.19,1.23,0.)+Vector3(-4.,0.,-9.)*i
+		film.camera.position = at + Vector3(.44,.28,(-1. if i==0 else 1.)*2.54)
+		film.camera.look_at(at)
+		await _wait_frames(4)
+		await _shot("tren-"+roster.aircraft(i).registration)
+	await get_tree().process_frame
+	film.stop()
+	_close_game()
 
 func _airframe() -> void:
 	game.menu.hide()
@@ -128,14 +189,17 @@ func _airframe() -> void:
 	for percent in [0,50,100]:
 		plane.power = percent / 100.
 		await _detail("motor%d" % percent,Vector3(-2.55,.164,.356),Vector3(-1.305,.035,0),21.)
-	game.music.stop()
-	game.click.stop()
-	remove_child(game)
-	game.queue_free()
+	_close_game()
 
 func _settle() -> void:
 	while game._crew_loader.loading() or (game.menu.sheet and game.menu.sheet.is_processing()):
 		await get_tree().process_frame
+
+func _close_game() -> void:
+	game.music.stop()
+	game.click.stop()
+	remove_child(game)
+	game.queue_free()
 
 func _finish() -> void:
 	var drain := Time.get_ticks_msec()+220
@@ -195,10 +259,7 @@ func _weapons() -> void:
 	await _wait_frames(5)
 	await _shot("parte")
 	await _wait_frames(59)
-	game.music.stop()
-	game.click.stop()
-	remove_child(game)
-	game.queue_free()
+	_close_game()
 
 func _wait_frames(count: int) -> void:
 	for i in count:
