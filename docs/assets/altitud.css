@@ -173,6 +173,13 @@ footer b{color:var(--phosphor)}
 .cover .sub {color:#f1edda}
 .metabar a.chip {background:#10202cf5; color:#f1edda}
 .metabar a.chip:hover {border-color:#ffc174}
+#atlas .metabar {margin:0 0 12px}
+#atlas a.chip {padding:10px 14px; font-size:13px}
+#atlas a.chip[aria-current] {background:#ffc174; border-color:#ffc174; color:#10202c}
+#atlas .comparison {--corte:40%}
+@media (max-width:480px) {
+  #atlas .metabar {display:grid; grid-template-columns:1fr 1fr; text-align:center}
+}
 .study {display:block; font:14px/1.8 var(--mono); margin:20px 0}
 .study video, .study img {display:block; width:100%; height:auto; aspect-ratio:16/9; margin-bottom:12px; background:#101a22}
 .comparison {position:relative; overflow:hidden; margin-bottom:12px; --corte:42%}

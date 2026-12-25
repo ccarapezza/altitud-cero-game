@@ -264,7 +264,7 @@ Las mallas glTF 2.0 se pueden importar en Blender. El generador trabaja en metro
 
 | Archivo | Piezas | Triángulos |
 |---|---:|---:|
-| [A-4B](../assets/models/a4b.glb) | 16 | 16.554 |
+| [A-4B](../assets/models/a4b.glb) | 17 | 18.022 |
 | [ELMA Formosa](formosa.md) | 15 | 14.920 |
 | [Costa](../assets/models/costa.glb) | 1 | 840 |
 | [Carga de práctica](../assets/models/practica.glb) | 1 | 152 |
@@ -274,9 +274,22 @@ En el [A-4B](estudio/a4b.jpg) cada superficie curva tiene su propio grupo de sua
 El GLB contiene 15 materiales PBR. El camuflaje cubre también el carenado dorsal, la base de la sonda y la cubierta detrás del piloto. Los herrajes, la manguera de oxígeno, el arnés, el casco, el visor y las luces usan color de vértice con un acabado específico para cada material. Mantené junto al GLB los cuatro PNG externos que referencia.
 
 - [Pintura](../assets/models/a4b_pintura.png) de 2048 × 2048 con la costura principal bajo el fuselaje, paneles, remaches, escarapelas, aceite y hollín. El desgaste sigue el flujo hacia la [cola](estudio/a4b-cola.jpg).
-- [Materiales](../assets/models/a4b_orm.png) de 2048 × 2048 con oclusión en rojo, rugosidad en verde y metal en azul. La pintura satinada refleja más luz que las franjas antideslizantes. El desgaste deja ver el aluminio en los bordes.
+- [Materiales](../assets/models/a4b_orm.png) de 2048 × 2048 con oclusión en rojo, rugosidad en verde y metal en azul. La pintura satinada refleja más luz que las franjas antideslizantes. Hay aluminio expuesto en pequeñas zonas del borde de ataque. Los cantos del timón y los estabilizadores conservan el esmalte.
 - [Normales](../assets/models/a4b_normal.png) de 2048 × 2048 con el relieve de las juntas, las tapas y los remaches. Las escarapelas y las demás marcas pintadas siguen la superficie del avión.
-- [Matrículas](../assets/models/a4b_matriculas.png) con C-215 y C-212. El escolta cambia el desplazamiento UV de su propia calca. Los depósitos son visuales y dejan sitio a la carga ficticia en el polígono.
+- [Primera pareja](../assets/models/a4b_matriculas.png) y [segunda pareja](../assets/models/a4b_numerales.png). Cada avión lee una fila de 512 × 128 para ambos lados de la proa y de la popa. Las tapas del tren de nariz del hangar toman sólo las dos últimas cifras de esa fila. El GLB usa la primera hoja y [JetExterior](../src/world/jet_exterior.gd) elige la segunda cuando corresponde.
+
+### Pintura de Trueno
+
+| Indicativo | Matrícula en el juego | Tren desplegado |
+|---|---|---|
+| Uno | [C-215 · babor](estudio/a4b-C-215.webp) | [15](estudio/a4b-tren-C-215.webp) |
+| Dos | [C-212 · estribor](estudio/a4b-C-212.webp) | [12](estudio/a4b-tren-C-212.webp) |
+| Tres | [C-225 · babor](estudio/a4b-C-225.webp) | Fuera del hangar |
+| Cuatro | [C-240 · estribor](estudio/a4b-C-240.webp) | Fuera del hangar |
+
+El [comparador](gdd.html#pintura) muestra la deriva, el borde de fuga, la proa y el seguimiento. Para repetir las tomas, pasá una carpeta existente y la opción `--pintura` a [CampaignScreens](../tests/campaign/screens.gd). Agregá `--giro` para recorrer la cola del C-215 en 270 cuadros a 30 fps. Las [referencias de época](estudio/procedencia.md#pintura-de-trueno) explican qué marcas se reconstruyeron.
+
+La [plantilla de pintura](../tools/skyhawk_markings.py) separa las marcas de la chapa. La curva de la bisagra y las alturas de las nervaduras se comparten con la malla. El generador comprueba que la bandera entre en la parte fija y que las 13 islas UV sigan separadas al extenderlas 12 píxeles. Antes de importar se rellena hasta 20 píxeles alrededor de cada isla con el valor válido más cercano en los tres mapas. Así se evita que la reducción de textura mezcle el reverso celeste con los cantos superiores.
 
 Las [escarapelas](estudio/a4b-planta.jpg) se centran a mitad de la cuerda a 2,78 m del eje. Tienen un diámetro de un metro en el modelo. El generador compensa la distinta relación de píxeles por metro de la cara superior y la inferior. En el atlas se ven elípticas.
 

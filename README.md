@@ -8,6 +8,8 @@ Juego de vuelo y combate aéreo en el Atlántico Sur en 1982. Primera salida de 
 
 [A-4B en detalle · 16 s](docs/estudio/detalle-godot.mp4) · [Comparar los acabados](docs/gdd.html#acabados) · [Vuelo en formación · 13 s](docs/estudio/escolta-godot.mp4) · [Maniobras en Godot · 23 s](docs/estudio/vuelo-godot.mp4) · [Portada en 3D](docs/estudio/godot-portada.png) · [Vuelo y radio](docs/estudio/godot-trueno.png) · [Polígono](docs/estudio/godot-poligono.png)
 
+[Pintura del C-215 · 9 s](docs/estudio/a4b-giro.mp4) · [Comparar la cola y la proa en Godot](docs/gdd.html#pintura) · [Matrículas de Trueno](docs/campana.md#pintura-de-trueno)
+
 ## Jugar
 
 **Iniciar misión** abre la [ficha animada del A-4B](docs/estudio/ficha-a4b.mp4). Usá **Tab**, **X del mando** o las pestañas para ver los sistemas, el armamento y los tanques mientras se prepara el hangar. [Cómo armar la ficha de otro avión](docs/campana.md#fichas-de-avión).

@@ -35,6 +35,7 @@
     <a class="chip" href="#m1">Trueno · 2 min 53 s</a>
     <a class="chip" href="#reabastecimiento">Reabastecimiento · 77 s</a>
     <a class="chip" href="armamento.html#practica">Armamento del A-4B · 17 s</a>
+    <a class="chip" href="#pintura">Pintura del A-4B</a>
     <a class="chip" href="#nubes">Vuelo entre nubes</a>
     <a class="chip" href="#impacto">Impacto en el mar · 10 s</a>
     <a class="chip" href="#vuelo-v2">Maniobras en Godot · 23 s</a>
@@ -125,10 +126,32 @@
   </figure>
   <p>En la pasada rasante, mantené <strong>W</strong> con los mandos predeterminados. También podés tocar el agua con la punta del ala en un viraje aunque el altímetro todavía marque varios metros. En ese instante se corta la turbina, se oye ceder la estructura y la cámara se aparta para seguir los restos. Un roce veloz deja un abanico alargado. Una picada levanta una columna más alta.</p>
   <p>La toma dura 2,8 s. Con «Reducir movimiento» se usa un plano general fijo. Enter o Start permite saltarla. En Trueno sigue el parte de la misión. En el polígono y en la pasada libre empieza otro intento. La rotura y el agua llevan el peso del golpe. Las <a href="estudio/procedencia.md#impacto-en-el-agua">referencias de otros aviones</a> orientan la escena.</p>
+  <h3 id="pintura">Las marcas de Trueno</h3>
+  <p>Río Gallegos, 1 de mayo de 1982. El <a href="estudio/a4b-C-215.webp">C-215</a> encabeza la escuadrilla. Lo acompañan el <a href="estudio/a4b-C-212.webp">C-212</a>, el <a href="estudio/a4b-C-225.webp">C-225</a> y el <a href="estudio/a4b-C-240.webp">C-240</a>. El número se repite bajo la cabina y delante de la tobera. En tierra, las dos últimas cifras identifican las tapas del tren de nariz de <a href="estudio/a4b-tren-C-215.webp">Uno</a> y <a href="estudio/a4b-tren-C-212.webp">Dos</a>.</p>
+  <figure class="study" id="atlas">
+    <div class="metabar" role="group" aria-label="Vistas del A-4B">
+      <a class="chip" href="estudio/a4b-deriva.webp" aria-current="true" data-detail="La bandera entra completa entre la bisagra y el borde de ataque.">Deriva</a>
+      <a class="chip" href="estudio/a4b-bordes.webp" data-detail="El camuflaje envuelve el borde de fuga y los extremos de los estabilizadores.">Bordes</a>
+      <a class="chip" href="estudio/a4b-proa.webp" data-detail="El halcón del Grupo 5 va a babor, por delante de la matrícula.">Proa</a>
+      <a class="chip" href="estudio/a4b-seguimiento.webp" data-detail="Desde atrás se ve cómo cambia el reflejo de la chapa al alejar la cámara.">Seguimiento</a>
+    </div>
+    <div class="comparison">
+      <img src="estudio/a4b-deriva.webp" width="1600" height="900" loading="lazy" alt="Deriva del A-4B con la pintura actual">
+      <img src="estudio/a4b-deriva-antes.webp" width="1600" height="900" loading="lazy" alt="Deriva del A-4B con la pintura anterior">
+      <span aria-hidden="true"></span>
+      <input type="range" min="0" max="100" value="40" aria-label="Porcentaje visible de la pintura anterior" aria-describedby="detalle-atlas">
+    </div>
+    <figcaption id="detalle-atlas">Arrastrá la línea o usá las flechas para comparar la <a href="estudio/a4b-deriva-antes.webp">versión anterior</a> con la <a href="estudio/a4b-deriva.webp">actual</a>. <span aria-live="polite">La bandera entra completa entre la bisagra y el borde de ataque.</span></figcaption>
+  </figure>
+  <figure class="study">
+    <video controls playsinline muted preload="none" poster="estudio/a4b-cola.jpg" src="estudio/a4b-giro.mp4" aria-label="La cámara rodea la cola del C-215 y muestra ambas caras del timón y los estabilizadores"></video>
+    <figcaption><a href="estudio/a4b-giro.mp4">Giro alrededor del C-215 · 9 s sin audio</a> · <a href="../assets/models/a4b_pintura.png">Pintura</a> · <a href="../assets/models/a4b_normal.png">Relieve</a> · <a href="../assets/models/a4b_orm.png">Materiales</a></figcaption>
+  </figure>
+  <p>La <a href="https://www.asociacionatta.com.ar/Libros/La-Fuerza-Aerea-en-Malvinas-Tomo-I.pdf#page=275">orden de vuelo 1110</a> documenta las matrículas. Para reconstruir la pintura usamos <a href="estudio/procedencia.md#pintura-de-trueno">fotografías del Grupo 5 y del museo</a>. Los cuatro aviones comparten un patrón de camuflaje aproximado. Se omitieron las bandas amarillas y las siluetas de buques para esta salida.</p>
   <h3 id="seccion">Volar en formación</h3>
   <figure class="study">
     <video controls playsinline preload="none" poster="estudio/a4b.jpg" src="estudio/detalle-godot.mp4" aria-label="La cámara sigue los reflejos en la cúpula, pasa sobre las escarapelas y se acerca a la tobera cuando el piloto acelera"></video>
-    <figcaption><a href="estudio/detalle-godot.mp4">Ver MP4 · 16 s</a> · Cámara de prueba en Godot. <a href="estudio/a4b.jpg">Exterior</a> · <a href="estudio/a4b-cupula.jpg">Cúpula</a> · <a href="estudio/a4b-planta.jpg">Alas</a> · <a href="estudio/a4b-cola.jpg">Tobera</a> · <a href="../assets/models/a4b_pintura.png">Pintura</a> · <a href="estudio/procedencia.md">Referencias</a></figcaption>
+    <figcaption><a href="estudio/detalle-godot.mp4">Prueba de la turbina con la pintura anterior · 16 s</a> · Vistas actuales del <a href="estudio/a4b.jpg">exterior</a>, la <a href="estudio/a4b-cupula.jpg">cúpula</a>, las <a href="estudio/a4b-planta.jpg">alas</a> y la <a href="estudio/a4b-cola.jpg">tobera</a>.</figcaption>
   </figure>
   <figure class="study" id="acabados">
     <div class="comparison">
@@ -137,7 +160,7 @@
       <span aria-hidden="true"></span>
       <input type="range" min="0" max="100" value="42" aria-label="Porcentaje visible del acabado anterior" aria-describedby="comparar">
     </div>
-    <figcaption id="comparar">Arrastrá la línea o usá las flechas para comparar el <a href="estudio/a4b-toma-anterior.jpg">acabado anterior</a> a la izquierda con el <a href="estudio/a4b-toma.jpg">actual</a> a la derecha. La cámara, la luz y la geometría son las mismas.</figcaption>
+    <figcaption id="comparar">Arrastrá la línea o usá las flechas para comparar el <a href="estudio/a4b-toma-anterior.jpg">acabado anterior</a> a la izquierda con el <a href="estudio/a4b-toma.jpg">actual</a> a la derecha. La cámara y la luz son las mismas.</figcaption>
   </figure>
   <p>El brillo recorre el fuselaje y los depósitos de forma continua. Las juntas y los remaches se leen con luz rasante. Las bisagras y las tapas conservan sus aristas. El piloto lleva un casco satinado, un visor oscuro y un arnés mate. Al acelerar, el interior de la tobera se ilumina con el retardo de la turbina. Cerca del agua, la bruma suaviza la costa y dificulta reconocer el buque hasta que abre el chubasco.</p>
   <p>En Trueno llevás el C-215. Dos se mantiene a tu izquierda. Tres y Cuatro se ubican a la derecha. Cada numeral elige su velocidad y su posición. Si hacés un tonel, se abre para evitar el cruce. Al estabilizarte se reúne con vos. En la primera pasada Dos y Tres se quedan atrás para entrar por turno.</p>
@@ -385,6 +408,21 @@
 <footer><div class="wrap"><span>ALTITUD <b>CERO</b> · GDD v0.4 · Primera salida jugable</span><a href="archive/gdd-poc.html">Versión previa</a></div></footer>
 <script>
 const prog=document.getElementById('prog');
+const atlas=document.getElementById('atlas');
+const views=atlas.querySelectorAll('.chip');
+const photos=atlas.querySelectorAll('img');
+const links=atlas.querySelectorAll('figcaption a');
+views.forEach(view=>view.addEventListener('click',event=>{
+  if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  for(const item of views) item.removeAttribute('aria-current');
+  view.setAttribute('aria-current','true');
+  photos[0].src=links[1].href=view.href;
+  photos[1].src=links[0].href=view.href.replace('.webp','-antes.webp');
+  photos[0].alt=view.textContent+' del A-4B con la pintura actual';
+  photos[1].alt=view.textContent+' del A-4B con la pintura anterior';
+  atlas.querySelector('figcaption span').textContent=view.dataset.detail;
+}));
 addEventListener('scroll',()=>{const h=document.documentElement;prog.style.width=h.scrollTop/Math.max(1,h.scrollHeight-h.clientHeight)*100+'%'},{passive:true});
 document.querySelectorAll('.comparison input').forEach(slider=>{
   function comparar(){
