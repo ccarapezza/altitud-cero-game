@@ -197,16 +197,37 @@ def airframe(m):
     m.loft([(*p,0) for p in sections],uv.body,32)
     m.tube((5.852,-.19,0),(5.934,-.19,0),.112,DARK,16,.065,material='Caucho')
     m.tube((5.932,-.19,0),(5.948,-.19,0),.055,METAL,14,.036,material='Aluminio')
-    # Dos matrículas en una sola calca. Seguir la curvatura real de la piel.
+    # La misma fila de la plantilla se lee en proa y debajo del estabilizador.
+    # Respetar las diagonales del loft para que la calca no atraviese el paño.
     m.part('Matriculas')
     profile = np.asarray(sections).T
+    steps = np.linspace(0,pi,17)
+    def station(i, j, s):
+        x,y,h,w = sections[i]
+        a = steps[j]
+        return np.array((x,y+(h+.003)*cos(a),s*(w+.003)*sin(a)))
+
     for s in (-1,1):
         def stamp(x, a):
-            y,h,w = (np.interp(x,profile[0],column) for column in profile[1:])
-            return x, y+(h+.007)*cos(a), s*(w+.007)*sin(a)
-        def code(x, a):
-            return 1024+s*(x-3.15)*1740, (a-.96)*1024/.48
-        m.patch([2.59,2.68,2.9,3.15,3.35,3.55,3.71], np.linspace(.96,1.44,7), stamp, code, material='Codigo',flip=s<0)
+            i = bisect_right(profile[0],x)-1
+            j = bisect_right(steps,a)-1
+            p = (x-profile[0,i])/(profile[0,i+1]-profile[0,i])
+            q = (a-steps[j])/(steps[j+1]-steps[j])
+            if s<0:
+                q = 1-q
+                j += 1
+            return ((1-max(p,q))*station(i,j,s) + min(p,q)*station(i+1,j+s,s)
+                    + max(p-q,0)*station(i+1,j,s) + max(q-p,0)*station(i,j+s,s))
+        # La base de la sonda obliga a subir la identificación de estribor.
+        nose = (3.31,1.075 if s>0 else 1.18,.995,.442)
+        for center, angle, width, height in [nose,(-4.616,1.237,.801,.378)]:
+            def code(x, a):
+                return uv.SIZE*(.5+s*(x-center)*.995/width), uv.SIZE*(.25+.49*(a-angle)/height)
+            def cuts(mid, size, grid):
+                start,end = mid-size*.5,mid+size*.5
+                return [start]+[val for val in grid if start<val<end]+[end]
+            m.patch(cuts(center,width,profile[0]),cuts(angle,height,steps),
+                    stamp,code,material='Codigo',flip=s<0)
 
     m.part('Tomas')
     for s in (-1,1):
@@ -234,7 +255,6 @@ def airframe(m):
         hole = (1.64,.156,.41,.247,.806)
         segment([inner,hole],'373331','Antirreflejo')
         m.face([intake(hole,a) for a in np.arange(24)*pi/12], color='111617', material='Antirreflejo')
-        m.tube((1.03,.458,.962*s),(1.51,.496,1.047*s),.027,GREY,6)
     # Sonda recta a estribor y carenado de la base.
     m.part('Sonda')
     m.loft([(2.84,.001,.07,.07,.527),(3.26,.012,.127,.11,.612),
@@ -251,7 +271,7 @@ def airframe(m):
     for x,y,h in [(1.19,.88,.31),(-.85,-.76,-.27)]:
         for s in (-1,1):
             m.face([(x-.17,y,.018*s),(x+.13,y,.018*s),(x-.13,y+h,.009*s),
-                    (x-.245,y+h,.009*s)],color='cbcbbd')
+                    (x-.245,y+h,.009*s)],color='989780')
     m.tube((-.73,.992,0),(-.73,1.077,0),.066,'a13325',10,.04,material='LenteRoja')
 
 
@@ -348,13 +368,28 @@ def canopy(m):
     m.patch(np.append(stations,hoops[-1][0]),angles,glass,color='e5f3fa')
 
 
+def painted_edges(m, point, project, spans, chord, side):
+    """Continuar el esmalte del extradós sobre los cantos de la superficie."""
+    for a,b in zip(spans,spans[1:]):
+        for edge in [0,1]:
+            inside = .018 if not edge else .982
+            m.face([point(a,edge),point(b,edge),point(b,edge,-1),point(a,edge,-1)],
+                   [project(a,edge),project(b,edge),project(b,inside),project(a,inside)],
+                   flip=(side>0) != bool(edge))
+    end = spans[-1]
+    for a,b in zip(chord,chord[1:]):
+        m.face([point(end,a),point(end,b),point(end,b,-1),point(end,a,-1)],
+               [project(end,a),project(end,b),project(end-.026,b),project(end-.026,a)],
+               flip=side>0)
+
+
 def wings(m):
     for s,name in [(-1,'Babor'),(1,'Estribor')]:
         m.part('Ala'+name)
         def point(z,u,sign=1,dy=0):
             x = uv.chord_x(z,u)
             chord_length = uv.chord_x(z,1)-uv.chord_x(z,0)
-            foil = .024 + .036*chord_length*sin(u*pi)**.68
+            foil = .009+.015*min(1,u/.08) + .036*chord_length*sin(u*pi)**.68
             return (x, -.395+.074*z+sign*foil+dy, s*z)
         span = [.4,.68,.88,1.16,1.49,1.93,2.21,2.6,3.09,3.55,3.91,4.03,4.105,4.16,4.19]
         chord = [0,.08,.185,.196,.29,.43,.55,.68,.76,.855,.868,.925,.979,1.]
@@ -364,14 +399,7 @@ def wings(m):
                 return uv.wing(s,x,z) if sign>0 else uv.underside(x,z)
             m.patch(span,chord,lambda z,u:point(z,u,sign),mapping,flip=sign*s>0,
                     creases=(.185,.196,.855,.868))
-        for a,b in zip(span,span[1:]):
-            for u,col in [(0,'555342'),(1,'9a9380')]:
-                m.face([point(a,u),point(b,u),point(b,u,-1),point(a,u,-1)],color=col)
-            # Ranuras entre los alerones, los flaps y los slats.
-            for u,v in [(.185,.196),(.855,.868)]:
-                m.face([point(a,u,1,.002),point(a,v,1,.002),point(b,v,1,.002),point(b,u,1,.002)],color='39392d')
-        for a,b in zip(chord,chord[1:]):
-            m.face([point(4.19,a),point(4.19,b),point(4.19,b,-1),point(4.19,a,-1)],color='645b47')
+        painted_edges(m,point,lambda z,u:uv.wing(s,uv.chord_x(z,u),z),span,chord,s)
         for z in [1.01,1.58,2.17,2.69,3.24,3.88]:
             m.tube(point(z,.08,-1),point(z,.31,-1,-.012),.03,SHADE,6,material='AceroPavonado')
             m.tube(point(z,.838,-1,-.025),point(z,.966,-1),.028,METAL,6,material='Aluminio')
@@ -410,56 +438,80 @@ def empennage(m):
             (.937,-5.36,-2.28,.143),(1.06,-5.36,-2.65,.132),(1.29,-5.36,-2.985,.115),
             (1.74,-5.34,-3.425,.095),(2.19,-5.32,-3.857,.079),(2.65,-5.30,-4.306,.062),
             (2.772,-5.29,-4.47,.052),(2.82,-5.255,-4.69,.042)]
-    def fin(i,u,s):
-        y,b,f,w = rows[i]
-        return b+(f-b)*u,y,s*(.018+w*sin(pi*u)**.64)
-    chord = [0,.07,.18,.24,.36,.49,.62,.81,.95,1.]
+    # u = 1 sigue la bisagra. Las nervaduras tienen espesor en la propia
+    # piel del timón, sin chapitas suspendidas ni pasadores de metal blanco.
     profile = np.asarray(rows).T
+    levels = sorted(set(profile[0]) | {y+d for y in uv.RIBS for d in (-.019,0,.019)})
+    chord = [0,.08,.68,.91,.965,1.,1.04,1.16,1.38,1.65,1.87,1.97,2.]
+    ribs = set(uv.RIBS)
+    def fin(y,u,s):
+        back,front,w = (np.interp(y,profile[0],column) for column in profile[1:])
+        hinge = uv.hinge(y)
+        x = back+(hinge-back)*u if u<=1 else hinge+(front-hinge)*(u-1)
+        ratio = max(0.,min(1.,(x-back)/(front-back)))
+        depth = .007 + .009*ratio + w*sin(pi*ratio)**.73
+        if y in ribs and 0<u<.965:
+            depth += .011 if u<=.68 else .006
+        if u==1 and y>1.31:
+            depth -= .007
+        return x,y,s*depth
+
+    # No permitir que una nueva silueta vuelva a recortar la bandera.
+    x,y,width,height = uv.markings.FLAG
+    for h in (y-height*.5,y+height*.5):
+        assert uv.hinge(h)+.06 < x-width*.5 and x+width*.5 < fin(h,2,1)[0]-.06
+    def project(y,u):
+        return uv.fin(*fin(y,u,1)[:2])
     for s in (-1,1):
-        m.patch(range(len(rows)),chord,lambda i,u:fin(i,u,s),
-                lambda i,u:uv.fin(*fin(i,u,s)[:2]),flip=s<0)
-        # Costillas externas del timón, muy visibles desde la cámara de seguimiento.
-        for y in np.linspace(1.42,2.72,10):
-            back,front,w = (np.interp(y,profile[0],column) for column in profile[1:])
-            end = min(front-.068,-4.77+.116*(y-1.42))
-            def rib(x,dy):
-                return x,y+dy,s*(.026+w*sin(pi*(x-back)/(front-back))**.64)
-            xs = np.linspace(back+.005,end,6)
-            group = m.new_group()
-            for x,x2 in zip(xs,xs[1:]):
-                m.face([rib(x,-.011),rib(x,.011),rib(x2,.011),rib(x2,-.011)],color='4a4937',group=group)
-            m.tube(rib(end,0),rib(end,-.039),.019,METAL,5,material='Aluminio')
-        m.tube((-4.38,2.29,.082*s),(-4.08,2.31,.075*s),.033,'555340')
+        m.patch(levels,chord,lambda y,u:fin(y,u,s),project,flip=s<0,creases=(1.,))
+        # Aro de la antena sobre la deriva. Ambos extremos entran en la
+        # chapa siguiendo el estrechamiento de la punta.
+        loop = []
+        for a in np.linspace(-1.36,1.36,11):
+            x = -4.573+.137*sin(a)
+            y = 2.456-.091*cos(a)
+            u = 1.+(x-uv.hinge(y))/(fin(y,2,s)[0]-uv.hinge(y))
+            loop.append((x,y,fin(y,u,s)[2]+s*.022))
+        for a,b in zip(loop,loop[1:]):
+            m.tube(a,b,.009,'373932',6)
+        for x,y,z in [loop[0],loop[-1]]:
+            m.tube((x,y,z-.036*s),(x,y,z+.005*s),.022,'4a493c',8,tip=.015)
         m.part('Estabilizador'+('Babor' if s<0 else 'Estribor'))
         def stab(z,u,sign=1):
-            return (-5.015-.28*z+(2.12-.713*z)*u,1.06+.106*z+sign*(.018+(.075-.028*z)*sin(pi*u)),s*z)
+            depth = .008+.01*min(1.,u/.15)+(.075-.028*z)*sin(pi*u)
+            if u==.279:
+                depth -= .007
+            return (uv.tail_x(z,u),1.06+.106*z+sign*depth,s*z)
         spans = [.04,.18,.68,1.02,1.55,1.91,2.04]
-        lengths = [0,.147,.279,.31,.48,.62,.83,.94,1.]
-        m.patch(spans,lengths,stab,lambda z,u:uv.tail(stab(z,u)[0],z),flip=s>0,creases=(.279,))
-        m.patch(spans,lengths,lambda z,u:stab(z,u,-1),color='a3a49a',flip=s<0,creases=(.279,))
-        for z0,z1 in zip(spans,spans[1:]):
-            for edge in (0,1):
-                m.face([stab(z0,edge),stab(z1,edge),stab(z1,edge,-1),stab(z0,edge,-1)],
-                       color=METAL,material='Aluminio')
-            m.tube(stab(z0,.28),stab(z1,.28),.012,SHADE,5,material='AceroPavonado')
-        for a,b in zip(lengths,lengths[1:]):
-            m.face([stab(2.04,a),stab(2.04,b),stab(2.04,b,-1),stab(2.04,a,-1)],color=PAINT)
+        lengths = [0,.147,.262,.279,.296,.48,.62,.83,.94,1.]
+        def upper(z,u):
+            return uv.tail(uv.tail_x(z,u),z)
+        m.patch(spans,lengths,stab,upper,flip=s>0,creases=(.279,))
+        m.patch(spans,lengths,lambda z,u:stab(z,u,-1),
+                lambda z,u:uv.tail_lower(uv.tail_x(z,u),z),flip=s<0,creases=(.279,))
+        painted_edges(m,stab,upper,spans,lengths,s)
         m.part('Deriva')
-    for i in range(len(rows)-1):
-        for u in [0,1]:
-            m.face([fin(i,u,-1),fin(i,u,1),fin(i+1,u,1),fin(i+1,u,-1)],color='655f4d')
+    for a,b in zip(levels,levels[1:]):
+        for u in [0,2]:
+            inset = .048 if u==0 else 1.966
+            m.face([fin(a,u,-1),fin(a,u,1),fin(b,u,1),fin(b,u,-1)],
+                   [project(a,u),project(a,inset),project(b,inset),project(b,u)],flip=u==2)
+    top = levels[-1]
     for a,b in zip(chord,chord[1:]):
-        m.face([fin(-1,a,-1),fin(-1,a,1),fin(-1,b,1),fin(-1,b,-1)],color='726955')
-    m.tube((-5.22,2.821,0),(-5.078,2.82,0),.046,'ad3428',10,.035,material='LenteRoja')
-    m.tube((-5.363,1.29,0),(-5.441,1.29,0),.037,'ded4b3',10,.024,material='LenteClara')
+        m.face([fin(top,a,-1),fin(top,a,1),fin(top,b,1),fin(top,b,-1)],
+               [project(top,a),project(top-.022,a),project(top-.022,b),project(top,b)])
+    m.tube((-5.206,2.819,0),(-5.05,2.819,0),.035,'444538',10,.019)
+    m.tube((-5.19,2.848,0),(-5.095,2.848,0),.024,'9d3027',12,.021,material='LenteRoja')
+    m.tube((-5.341,1.29,0),(-5.409,1.29,0),.039,'4a4937',12,.025)
+    m.tube((-5.406,1.29,0),(-5.433,1.29,0),.021,'aaa394',10,.013,material='LenteClara')
 
 
 def build(textures=True):
-    if textures:
-        uv.paint(OUT)
     jet = Jet()
     for fn in (airframe,canopy,wings,empennage,nozzle):
         fn(jet)
+    if textures:
+        uv.paint(OUT,jet)
     jet.write(OUT)
 
 

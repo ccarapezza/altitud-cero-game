@@ -26,6 +26,9 @@ size = Vector3(3.9, 1.17, 1.17)
 [node name="A4B" instance=ExtResource("1")]
 script = ExtResource("2")
 
+[node name="Matriculas" parent="." index="1"]
+cast_shadow = 0
+
 [node name="Cristal" parent="." index="8"]
 cast_shadow = 0
 material_override = SubResource("Vidrio")

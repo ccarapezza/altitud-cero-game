@@ -5,10 +5,13 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import distance_transform_edt, gaussian_filter, label
+import skyhawk_markings as markings
 
 SIZE = 2048
 FONT = Path(__file__).resolve().parents[1] / 'assets/fonts/NotoSans-SemiBold.ttf'
+
+
 # Las islas se reservan por superficie. La costura del fuselaje va en el vientre.
 def body(x, angle):
     return (1016 + 172*x, 435 + 131*angle)
@@ -27,11 +30,26 @@ def wing(side, x, z):
 
 
 def fin(x, y):
-    return (700 + 122*x, 1881 - 134*y)
+    return (745 + 130*x, 1908 - 145*y)
+
+
+def hinge(y):
+    return -4.605 - .208*(y-1.32)
+
+
+RIBS = np.linspace(1.383,2.667,11)
+
+
+def tail_x(z, fraction):
+    return -5.015 - .28*z + (2.12 - .713*z)*fraction
 
 
 def tail(x, z):
-    return (1448 + 150*x, 1460 + 153*z)
+    return (1448 + 150*x, 1483 + 154*z)
+
+
+def tail_lower(x, z):
+    return (2410 + 172*x, 1846 + 86*z)
 
 
 def tank(x, angle):
@@ -63,19 +81,69 @@ def _noise(rng, h, w, sx, sy):
     return np.asarray(Image.fromarray(small).resize((w, h), Image.Resampling.BICUBIC))
 
 
-def _paint(rng, w, h, a, b, seed=0):
-    y, x = np.mgrid[:h, :w].astype('f')
-    # Manchas grandes, borde ligeramente difuminado y moteado más fino.
-    field = (np.sin(.012*x + .008*y + seed + 1.0*np.sin(.014*y)) +
-             .64*np.cos(.011*y - .007*x + seed) +
-             .33*_noise(rng, h, w, 97, 74) + .09*_noise(rng, h, w, 32, 25))
-    blend = np.clip(.5 + field*4.6, 0, 1)[:, :, None]
-    rgb = np.array(a) + blend*(np.subtract(b, a))
-    return Image.fromarray(rgb.astype('uint8'))
+def _camouflage(skin):
+    # Una plantilla en metros para todas las islas superiores. En el
+    # fuselaje, t es distancia desde el lomo, con signo por banda.
+    def field(x,t):
+        return (np.sin(2.14*x+.93*t+.95*np.sin(1.9*t+.62*x)+.4)
+                + .61*np.cos(2.78*t-1.56*x-.35)
+                + .21*np.sin(4.64*x-3.85*t) + .097*np.cos(7.82*x+5.3*t)
+                + .026*np.sin(26*x+5*t)*np.sin(17*t-6*x))
+
+    def cover(rect, mapping, distance):
+        left,top,w,h = rect
+        u,v = mapping(0,0)
+        dx,dy = mapping(1,1)
+        x = (np.arange(w,dtype='f')[None,:]+left+.5-u)/(dx-u)
+        t = (np.arange(h,dtype='f')[:,None]+top+.5-v)/(dy-v)
+        # Bordes de aerógrafo. Verde oliva y tierra, aclarados por el uso.
+        mix = np.clip(.5+field(x,distance(t))*4.8,0.,1.)
+        ratio = (mix*mix*(3.-2.*mix))[:,:,None]
+        green = np.array([61,78,57],'f')
+        brown = np.array([113,83,61],'f')
+        skin.paste(Image.fromarray((green+(brown-green)*ratio).astype('uint8')),(left,top))
+
+    cover((0,0,SIZE,870),body,lambda a:.72*a)
+    for side in (-1,1):
+        cover((1623,876+285*(side>0),421,272),partial(inlet,side),
+              lambda a:side*(1.17-.53*np.cos(a)))
+        cover((4+804*(side>0),875,800,609),partial(wing,side),
+              lambda z:side*(.86+z))
+    cover((0,1473,598,370),fin,lambda y:np.maximum(0,y-.77))
+    cover((598,1473,467,370),tail,lambda z:.43+z)
+    cover((353,1847,523,201),spine,lambda a:.225*np.sin(a))
+    cover((876,1847,210,201),hood,lambda a:.41*np.sin(a))
+    cover((1086,1847,307,201),probe,lambda a:1.16-.17*np.cos(a))
 
 
-def _line(d, relief, points, width=1, color=(24, 29, 27, 154)):
-    d.line([(u+1,v+1) for u,v in points], (238, 232, 212, 81), width)
+def _margins(jet):
+    # Rasterizar exactamente las UV emitidas, incluidos los cantos. Extender
+    # el texel válido más próximo antes de que el importador genere mipmaps.
+    mask = Image.new('1',(SIZE,SIZE))
+    draw = ImageDraw.Draw(mask)
+    for surfaces in jet.parts.values():
+        for _,coords,_,_ in surfaces.get('Camuflaje',()):
+            draw.polygon([(u*SIZE,v*SIZE) for u,v in coords],1)
+    occupied = np.asarray(mask)
+    _, count = label(occupied)
+    # Cuerpo, dos tomas, dos alas y su reverso común, deriva, las dos
+    # caras del estabilizador, depósito, lomo, cubierta y sonda.
+    assert count==13, f'Se cruzaron o separaron islas del A-4B ({count})'
+    distance, nearest = distance_transform_edt(~occupied,return_indices=True)
+    margin = (distance>0) & (distance<=20)
+    # Garantizar espacio incluso en los lados opuestos de la textura.
+    padded = distance>12
+    assert padded[[0,-1],:].all() and padded[:,[0,-1]].all()
+    assert label(distance<=12)[1]==count, 'Falta espacio para los mipmaps'
+    source = tuple(axis[margin] for axis in nearest)
+    def save(data, path):
+        data[margin] = data[source]
+        Image.fromarray(data).save(path)
+    return save
+
+
+def _line(d, relief, points, width=1, color=(23, 28, 27, 121)):
+    d.line([(u+1,v+1) for u,v in points], (205, 208, 184, 42), width)
     d.line(points, color, width)
     relief.line(points, 65 if width < 3 else 34, width)
 
@@ -83,7 +151,7 @@ def _line(d, relief, points, width=1, color=(24, 29, 27, 154)):
 def _hatch(d, relief, pos, size, radius=6):
     x, y = pos
     a, b = size
-    for offset, fill in [(1, (235, 238, 217, 94)), (0, (26, 30, 27, 175))]:
+    for offset, fill in [(1, (223, 218, 198, 53)), (0, (24, 29, 25, 149))]:
         d.rounded_rectangle((x+offset,y+offset,x+a+offset,y+b+offset), radius, outline=fill, width=2)
     relief.rounded_rectangle((x,y,x+a,y+b), radius, fill=146, outline=47, width=2)
     for j in [x+5, x+a-5]:
@@ -92,41 +160,81 @@ def _hatch(d, relief, pos, size, radius=6):
             relief.ellipse((j-1,k-1,j+1,k+1), 183)
 
 
-def _roundel(d, center, rx, ry):
+def _roundel(skin, center, rx, ry):
+    # El borde se suaviza por cobertura, sin escalones en los primeros planos.
     x,y = center
-    for ratio, color in [(1,'#4b97b7'),(.66,'#e2e4d9'),(.34,'#4b97b7')]:
-        a,b = rx*ratio, ry*ratio
-        d.ellipse((x-a,y-b,x+a,y+b), color)
+    left,top = int(x-rx)-2,int(y-ry)-2
+    dx = (left+.5+np.arange(int(rx*2)+6)-x)/rx
+    dy = (top+.5+np.arange(int(ry*2)+6)-y)/ry
+    radius = np.hypot(dx[None,:],dy[:,None])
+    h,w = radius.shape
+    for ratio, color in [(1,'#488fad'),(.66,'#d4dacf'),(.34,'#488fad')]:
+        alpha = np.clip(.5+(ratio-radius)*min(rx,ry),0,1)
+        mask = Image.fromarray((alpha*255).astype('uint8'))
+        skin.paste(color,(left,top,left+w,top+h),mask)
 
 
-def _wing_roundel(d, project):
+def _wing_roundel(skin, project):
     # Centro sobre la cuerda real. Cada cara tiene su propia escala de UV
     # en X y Z, de modo que el círculo de un metro ocupa una elipse en el PNG.
     z, radius = 2.78, .50
     x = chord_x(z, .5)
     u,v = project(x,z)
-    _roundel(d, (u,v), project(x+radius,z)[0]-u, project(x,z+radius)[1]-v)
+    _roundel(skin, (u,v), project(x+radius,z)[0]-u, project(x,z+radius)[1]-v)
 
 
-def _markings(out, codes, filename):
-    # UV superior en el original, inferior en la instancia del numeral.
-    decal = Image.new('RGBA', (512, 256))
-    d = ImageDraw.Draw(decal)
-    font = ImageFont.truetype(str(FONT), 122)
-    for i, code in enumerate(codes):
-        v = 64+i*128
-        d.text((256, v), code, font=font, anchor='mm', fill='#131a1c', stroke_width=2)
-        for x in (187, 291, 355):
-            d.line((x,v-50,x,v+53), (0,0,0,0), 4)
-    decal.save(out/filename)
+def _empennage(d, relief, roughness, line, hatch, belly):
+    # El pie de la deriva y las bandas del timón comparten la misma plantilla
+    # que la malla. Los pernos van pintados y las nervaduras se leen por luz.
+    line([fin(-5.37,1.315),fin(-2.94,1.315)],2)
+    line([fin(hinge(h),h) for h in (1.315,2.785)],3,(19,22,21,215))
+    for h,end in [(1.03,-2.44),(1.59,-3.17),(2.155,-3.72),(2.693,-4.27)]:
+        x = -5.36 if h<1.32 else hinge(h)+.034
+        line([fin(x,h),fin(end,h)])
+        _rivets(d,relief,fin(x,h+.025),fin(end,h+.025),8)
+    line([fin(-4.75,2.736),fin(-2.91,.913),fin(-1.58,.66)])
+    # Acceso a la antena de la deriva.
+    hatch(fin(-4.735,2.49),(42,12),3)
+    hatch(fin(-4.47,1.50),(45,16),4)
+    hatch(fin(-3.34,.968),(63,22),5)
+    for i,y in enumerate(RIBS):
+        u,v = fin(hinge(y),y)
+        d.line([(u-61,v+2),(u-6,v+2)],(28,27,24,46))
+        roughness.line([(u-50,v),(u-6,v)],144,2)
+        if i in (0,4,7,10):
+            d.rectangle((u-4,v-2,u+4,v+2),(47,49,39,155))
+            relief.rectangle((u-4,v-2,u+4,v+2),fill=187,outline=78)
+    # El reverso ocupa su propia isla, lejos de la panza y del depósito.
+    d.rectangle((1400,1834,2028,2046),belly)
+    roughness.rectangle((1400,1834,2028,2046),148)
+    for project in [tail,tail_lower]:
+        def at(span,u):
+            return project(tail_x(span,u),span)
+        for z in [.25,.68,1.02,1.55,1.91]:
+            line([at(z,0),at(z,1)])
+            _rivets(d,relief,at(z+.024,.295),at(z+.024,.978),8)
+        for chord in [.279,.69,.93]:
+            line([at(.04,chord),at(2.04,chord)],3 if chord==.279 else 1)
+        for z in [.34,.86,1.46,1.94]:
+            u,v = at(z,.279)
+            d.rectangle((u-4,v-2,u+4,v+2),(38,41,39,138))
+            relief.rectangle((u-4,v-2,u+4,v+2),fill=169,outline=81)
 
 
-def paint(out):
+def _rivets(d, relief, start, end, pitch):
+    n = max(2,round(np.linalg.norm(np.subtract(start,end))/pitch))
+    for x,y in np.linspace(start,end,n):
+        d.point((x,y),(16,17,16,151))
+        d.point((x+1,y+1),(206,202,184,78))
+        relief.point((x,y),189)
+
+
+def paint(out, jet):
     rng = np.random.default_rng(215)
     skin = Image.new('RGB', (SIZE, SIZE), '#555747')
-    green, brown = (72, 82, 55), (118, 91, 62)
-    belly = '#b6bdb8'
-    skin.paste(_paint(rng, SIZE, 870, green, brown), (0,0))
+    belly = '#a7b9bc'
+    _camouflage(skin)
+    save = _margins(jet)
     d = ImageDraw.Draw(skin, 'RGBA')
     # Registrar sólo el relieve físico. El camuflaje y las insignias son
     # pintura, sus contornos no deben proyectar una ranura en las normales.
@@ -134,24 +242,25 @@ def paint(out):
     relief = ImageDraw.Draw(heights)
     line = partial(_line, d, relief)
     hatch = partial(_hatch, d, relief)
-    finish = Image.new('L', skin.size, 123)
+    finish = Image.new('L', skin.size, 136)
     roughness = ImageDraw.Draw(finish)
+    # Demarcación difusa del celeste ventral, compartida por color y rugosidad.
+    x = np.arange(SIZE,dtype='f')+.5
+    edge = 281+12*np.sin(x/121)+5*np.cos(x/53)
+    arc = np.abs(np.arange(870,dtype='f')[:,None]+.5-435)
+    mask = Image.fromarray((255*np.clip(.5+(arc-edge)/3.,0.,1.)).astype('uint8'))
+    skin.paste(belly,(0,0,SIZE,870),mask)
+    finish.paste(148,(0,0,SIZE,870),mask)
     for s in (-1,1):
-        # Panza gris, bordes de pintura irregulares. El costado de babor se
-        # dibuja invertido porque se lee desde el lado opuesto del atlas.
-        edge = [(x, 435 + s*(257+9*sin(x/121)+5*cos(x/53))) for x in range(0,2051,5)]
-        belly_area = edge + [(2048,435+s*440),(0,435+s*440)]
-        d.polygon(belly_area, belly)
-        roughness.polygon(belly_area, 139)
-        for a in (.73, 1.2, 1.77, 2.08, 2.65, 2.99):
+        for a in (.73, .925, 1.77, 2.08, 2.65, 2.99):
             line([body(-5.28,s*a),body(5.6,s*a)])
         # Frenos de aire, tapas circulares, ranuras de ventilación.
-        for x, a, w, h in [(-3.28,1.67,138,64),(-2.31,1.47,84,59),(-1.68,1.5,70,58),
-                             (-4.88,1.6,70,38),(.15,.6,109,46),(3.6,1.6,93,48),
-                             (4.2,1.6,80,42),(-.2,2.83,112,67),(1.7,2.82,166,67)]:
+        for x, a, w, h in [(-3.17,1.56,121,75),(-2.31,1.47,84,59),(-1.68,1.5,70,58),
+                             (-4.88,1.76,74,30),(.15,.6,109,46),(3.68,1.6,84,48),
+                             (4.69,1.73,72,20),(-.2,2.83,112,67),(1.7,2.82,166,67)]:
             u,v = body(x,s*a)
             hatch((u,v-h/2),(w,h))
-        for x, a in [(-.65,1.16),(.55,1.72),(-3.66,1.5),(4.65,1.25),(3.05,1.67)]:
+        for x, a in [(-.65,1.16),(.55,1.72),(-3.33,1.01),(4.63,1.25),(3.05,1.67)]:
             u,v = body(x,s*a)
             d.ellipse((u-11,v-11,u+11,v+11), outline='#373b31', width=2)
             d.ellipse((u-8,v-8,u+8,v+8), outline=(215,211,183,87))
@@ -160,68 +269,49 @@ def paint(out):
         for j in range(7):
             u,v = body(-2.28+.058*j,1.48*s)
             line([(u,v-14),(u+4,v+14)],4,(29,29,21,214))
-        _roundel(d, body(-3.81, 1.42*s), 50, 50)
-        # Escudo del Grupo 5, triángulo de precaución y flecha de rescate.
-        u,v = body(4.17,1.45*s)
-        d.polygon([(u+x*s,v+y*s) for x,y in [(-34,30),(-29,-36),(29,-36),(34,30),(0,44)]], '#242523')
-        d.polygon([(u+x*s,v+y*s) for x,y in [(-30,20),(-26,-33),(26,-33),(30,20),(0,37)]], '#e4b22f')
-        d.polygon([(u+x*s,v+y*s) for x,y in [(-25,11),(-9,-7),(18,-30),(7,0),(22,12)]], '#e2ded2')
-        d.line((u-29,v+23*s,u+29,v+23*s),'#202322',6)
-        u,v = body(2.48,1.07*s)
-        d.polygon([(u-29,v-15*s),(u+29,v-15*s),(u,v+30*s)], '#be4138')
-        d.line((u-18,v-8*s,u+18,v-8*s),'#f5efcf',3)
-        d.polygon([(u+s*x,v+s*y) for x,y in [(-47,80),(1,47),(-5,41),(23,38),(6,61),(3,55),(-43,89)]], '#e9ba37')
         # Tomas, alas superiores y sus bisagras.
-        f = 285*(s>0)
-        skin.paste(_paint(rng,421,272,green,brown,1.8), (1623,876+f))
         for x in (.48,1.32,1.79):
             line([inlet(s,x,-pi),inlet(s,x,pi)])
         for a in (-1.2,-.5,.45,1.3):
             line([inlet(s,-.8,a),inlet(s,2.1,a)])
         u,v = inlet(s,1.13,0)
         hatch((u,v-15),(53,30))
-        base = 804*(s>0)
-        skin.paste(_paint(rng,800,609,green,brown,seed=1.4*s),(base+4,875))
+        u,v = inlet(s,1.59,1.01)
+        d.rounded_rectangle((u-25,v-2,u+23,v+2),2,fill='#d1d1bc')
+        for offset in range(-17,18,4):
+            d.line((u+offset,v-1,u+offset,v+1),(62,60,52,174))
         # Refuerzo y banda antideslizante en la raíz.
         walkway = [wing(s,x,z) for x,z in [(-2.25,.58),(.98,.58),(.73,1.17),(-1.76,1.17)]]
         d.polygon(walkway, '#373b34')
         roughness.polygon(walkway, 223)
         for z in [.58,1.16,1.68,2.21,2.68,3.26,3.66,4.02]:
             line([wing(s,-2.68,z),wing(s,2.32,z)], 2)
-        for u in (.19,.24,.49,.71,.87):
-            line([wing(s,chord_x(z,u),z) for z in [.55,1.7,2.65,3.5,3.95,4.09,4.19]], 2)
+            _rivets(d,relief,wing(s,chord_x(z,.21),z+.026),wing(s,chord_x(z,.84),z+.026),9)
+        for u in (.1905,.24,.49,.71,.8615):
+            width = 3 if u in (.1905,.8615) else 1
+            line([wing(s,chord_x(z,u),z) for z in [.4,1.7,2.65,3.5,3.91,4.03,4.105,4.16,4.19]],width)
         for z in [1.57,2.48,3.42]:
             u,v = wing(s,-1.39,z)
             hatch((u,v),(42,27),3)
-        for z in (1.31, 2.56, 3.9):
-            d.text(wing(s,-2.22,z),'NO PISAR',font=ImageFont.truetype(str(FONT),10),fill='#20241e')
-        _wing_roundel(d, lambda x,z: wing(s,x,z))
+        for z in (1.31, 2.27, 3.82):
+            d.text(wing(s,chord_x(z,.025),z),'NO PISAR',font=ImageFont.truetype(str(FONT),8),fill='#23271f')
+        _wing_roundel(skin, partial(wing,s))
     # Revestimiento del fuselaje, hiladas de remaches y panel antirreflejo.
-    for x in [-5.06,-4.65,-4.12,-3.35,-2.39,-1.77,-1.18,-.57,.10,.79,1.42,2.30,2.97,3.54,4.13,4.81,5.47]:
+    for x in [-5.06,-4.16,-3.96,-3.25,-2.39,-1.77,-1.18,-.57,.10,.79,1.42,2.22,2.80,3.76,4.18,4.81,5.47]:
         a,b = body(x,-pi),body(x,pi)
         line([a,b],2)
-        for y in range(24,850,8):
-            d.point((a[0]+4,y), (10,12,13,190))
-            d.point((a[0]+5,y), (229,210,186,120))
-            relief.point((a[0]+4,y), 202)
+        _rivets(d,relief,(a[0]+4,a[1]),(b[0]+4,b[1]),8)
+    for side in (-1,1):
+        markings.nose(skin,body,side)
+        _roundel(skin,body(-3.665,1.614*side),40,46)
     antiglare = [body(3.87,-.68),body(5.50,-.27),body(5.60,0),body(5.50,.27),body(3.87,.68)]
     d.polygon(antiglare,'#30332e')
     roughness.polygon(antiglare, 216)
-    # Deriva y estabilizadores.
-    skin.paste(_paint(rng, 1065, 355, brown,green,1.7), (0,1490))
-    line([fin(-4.77,.62),fin(-4.56,2.85)], 3)
-    for h in [1.1,1.3,1.66,2.13,2.42,2.74]:
-        line([fin(-5.44,h),fin(-1.26,h)])
-    u,v = fin(-4.02,1.95)
-    for i,col in enumerate(['#6da6c5','#e5e6d7','#6da6c5']):
-        d.rectangle((u-39,v-25+i*17,u+39,v-9+i*17),col)
-    d.ellipse((u-5,v-5,u+5,v+5),'#e5b542')
-    for z in [.31,.87,1.48,1.95]:
-        line([tail(-5.61,z),tail(-2.7,z)])
-    line([tail(-4.74,0),tail(-5.30,2.05)], 3)
+    _empennage(d,relief,roughness,line,hatch,belly)
+    markings.flag(skin,fin)
     # Depósitos externos y reverso del ala.
-    d.rectangle((1072,1450,2047,1841),'#aeb6b1')
-    roughness.rectangle((1072,1450,2047,1841), 109)
+    d.rectangle((1072,1450,2047,1820),'#acbab9')
+    roughness.rectangle((1072,1450,2047,1820), 117)
     for x in (-2.33,-1.62,-.91,-.32,.37,1.28,2.06):
         line([tank(x,-pi),tank(x,pi)],2)
     for a in (-.75, .75, 2.40,-2.40):
@@ -230,11 +320,7 @@ def paint(out):
     roughness.rectangle((0,1847,340,2047), 139)
     for z in (1.22,2.34,3.53):
         line([underside(-2.6,z),underside(2.15,z)])
-    _wing_roundel(d, underside)
-    # Piezas sobre el fuselaje en la franja libre al pie del atlas. Una
-    # semilla aparte conserva el patrón de desgaste ya pintado en las alas.
-    fairings = _paint(np.random.default_rng(207), 1040, 201, green, brown, seed=3.8)
-    skin.paste(fairings, (353,1847))
+    _wing_roundel(skin, underside)
     for mapping, limit, cuts in [(spine, pi, (-1.46, -.31, .67)),
                                  (hood, pi/2, (1.72, 2.14)),
                                  (probe, pi, (3.19, 3.75))]:
@@ -248,23 +334,27 @@ def paint(out):
                     relief.point(point, 202)
     hatch(spine(-1.27,-.47), (49,25), 5)
     surface = (np.asarray(heights,dtype='f') - 128.) / 128.
-    _normal_map(surface, out)
-    _weather(skin, surface, np.asarray(finish,dtype='f'), rng, out)
-    _markings(out, ['C-215','C-212'], 'a4b_matriculas.png')
-    _markings(out, ['C-225','C-240'], 'a4b_numerales.png')
+    _normal_map(surface, out, save)
+    _weather(skin, surface, np.asarray(finish,dtype='f'), rng, out, save)
+    markings.registrations(out)
 
 
-def _normal_map(surface, out):
+def _normal_map(surface, out, save):
     # Canal verde hacia arriba. Una junta fina y la leve curvatura de la
     # chapa alrededor de ella se leen a distintas distancias de la cámara.
-    profile = .86 * gaussian_filter(surface, .68) + 1.65 * gaussian_filter(surface, 3.)
+    # La lámina se hunde un poco entre hileras de fijaciones. El grano de
+    # la pintura no reemplaza la curvatura de las chapas ni rompe su reflejo.
+    h,w = surface.shape
+    rng = np.random.default_rng(1982)
+    sheet = _noise(rng,h,w,36,21)*.064 + _noise(rng,h,w,7,8)*.012
+    profile = .82 * gaussian_filter(surface, .64) + 1.28 * gaussian_filter(surface, 2.7) + sheet
     dy,dx = np.gradient(profile)
     normal = np.stack((-dx,dy,np.ones_like(dx)), axis=2)
     normal /= np.linalg.norm(normal, axis=2, keepdims=True)
-    Image.fromarray(np.rint(127.5 * (normal+1)).astype('uint8')).save(out/'a4b_normal.png')
+    save(np.rint(127.5 * (normal+1)).astype('uint8'),out/'a4b_normal.png')
 
 
-def _weather(skin, surface, finish, rng, out):
+def _weather(skin, surface, finish, rng, out, save):
     # Suciedad acumulada junto a las juntas y barrida hacia la cola (-X).
     a = np.asarray(skin).astype('f')
     h,w = a.shape[:2]
@@ -281,6 +371,11 @@ def _weather(skin, surface, finish, rng, out):
             start = rng.integers(y-13,y+14)
             oil[start:start+2,x-length:x] += np.linspace(0,.76,length)
     oil = np.minimum(1,gaussian_filter(oil,(1.75,2)))
+    # Estelas cortas de lubricante que nacen en las articulaciones de cola.
+    for project in [tail,tail_lower]:
+        for z in [.34,.86,1.46,1.94]:
+            u,v = (round(c) for c in project(tail_x(z,.279),z))
+            oil[v-3:v+3,u-48:u] += np.outer([.04,.11,.33,.41,.16,.04],np.linspace(0,1,48))
     # Hollín, sombra en las raíces, pintura levantada en bordes de ataque.
     y,x = np.mgrid[0:h,0:w].astype('f')
     soot = np.clip((319-x+drag*20)/220,0,1)*(y<860)
@@ -292,18 +387,25 @@ def _weather(skin, surface, finish, rng, out):
         soot += plume * (x<u) * np.clip(.73+.24*drag,.16,1.)
     occlusion = np.clip(1-.38*seams-.44*soot-.14*oil, .41, 1.)
     occlusion *= 1-.53*np.exp(-((y-954)/46)**2)*(y>876)*(x<1612)
+    # El desgaste es discontinuo. La chapa nunca forma una línea de
+    # metal desnudo de punta a punta cuando se ve el avión de canto.
     worn = np.zeros((h,w),'f')
     z = (y-857)/141
+    wear = .66*grain + .52*drag + _noise(rng,h,w,6,4)
     for side in [-1,1]:
-        leading = wing(side, 2.28-.83*z,z)[0]
-        exposed = (abs(x-leading)<10) & (z>.77) & (z<4.17)
-        worn[exposed & (grain+drag>.87)] = .74
-    a += (grime + 4*grain + 2.9*drag - 41*oil - 11*soot)[:,:,None]
-    a = a*(1-worn[:,:,None]) + worn[:,:,None]*184
+        leading = wing(side, 2.28-.83*z-.22*np.maximum(0,(z-3.95)/.24)**2,z)[0]
+        band = (np.abs(x-leading)<6) & (z>.77) & (z<4.17)
+        worn[band] = np.clip((wear[band]-1.16)*.63,0,.73)
+    # Óxido y restos de grasa en las uniones, pulido en los cierres.
+    baked = gaussian_filter(np.maximum(surface,0.),1.2)
+    patina = np.clip((wear-.3)*seams,0.,.46)
+    a += (grime + 3*grain + 2.3*drag - 38*oil - 11*soot - 26*patina)[:,:,None]
+    a = a*(1-worn[:,:,None]) + worn[:,:,None]*164
     # La pintura y el hollín son dieléctricos. Sólo el aluminio expuesto
     # por el desgaste responde como metal. El aceite pule y el hollín apaga.
-    rough = np.clip(finish + grime + 4*grain + 37*seams + 49*soot - 56*oil - 47*worn, 59, 243)
-    metal = np.where(worn > 0., 255., 0.).astype('f')
+    rough = np.clip(finish + 1.5*grime + 4*grain + 47*seams + 54*soot
+                    - 61*oil - 47*worn - 88*baked + 27*patina, 66, 243)
+    metal = np.minimum(255.,340.*worn)
     # La oclusión también queda en el albedo para la luz directa de la escena.
-    Image.fromarray(np.clip(a * (.34+.66*occlusion[:,:,None]),0,255).astype('uint8')).save(out/'a4b_pintura.png')
-    Image.fromarray(np.stack((255*occlusion,rough,metal),axis=2).astype('uint8')).save(out/'a4b_orm.png')
+    save(np.clip(a * (.58+.42*occlusion[:,:,None]),0,255).astype('uint8'),out/'a4b_pintura.png')
+    save(np.stack((255*occlusion,rough,metal),axis=2).astype('uint8'),out/'a4b_orm.png')
