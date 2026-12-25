@@ -50,11 +50,22 @@ func _mark(row: int) -> void:
 	# La segunda matrícula ocupa la mitad inferior de la hoja de calcas.
 	var markings := get_node_or_null("Matriculas") as MeshInstance3D
 	if markings:
-		var paint := markings.get_active_material(0).duplicate() as StandardMaterial3D
+		# Volver siempre a la hoja original al pasar de Tres o Cuatro a Uno.
+		var paint := markings.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
 		if row >= 2:
 			paint.albedo_texture = preload("res://assets/models/a4b_numerales.png")
 		paint.uv1_offset.y = (row%2)*.5
 		markings.material_override = paint
+
+## Recorte de la misma fila para las tapas del tren desplegado en el hangar.
+func door_numbers() -> Material:
+	var markings := get_node_or_null("Matriculas") as MeshInstance3D
+	if not markings:
+		return null
+	var paint := markings.get_active_material(0).duplicate() as StandardMaterial3D
+	paint.uv1_offset.x = 268./512.
+	paint.uv1_scale = Vector3(178./512.,.5,1.)
+	return paint
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():

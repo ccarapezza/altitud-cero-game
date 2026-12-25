@@ -40,6 +40,8 @@ func prepare(mission: MissionDef, camera: Camera3D) -> void:
 			plane.assign(mission.roster.aircraft(i),true)
 		elif i==1:
 			plane.set_numeral()
+		if mission.airframe.id == &"a4b":
+			_nose_gear(plane)
 	var apron := MeshInstance3D.new()
 	var floor_plane := PlaneMesh.new()
 	floor_plane.size = Vector2(940.,700.)
@@ -97,6 +99,23 @@ func prepare(mission: MissionDef, camera: Camera3D) -> void:
 		get_node("Estructura/"+obj).reparent(table,false)
 	_table(mission)
 	_gather(mission.roster if mission.roster else DEFAULT_CAST)
+
+func _nose_gear(plane: JetExterior) -> void:
+	# Las tapas pertenecen al decorado (gear en tools/hangar.py).
+	# La identificación cambia con el avión estacionado en ese puesto.
+	var digits := QuadMesh.new()
+	digits.size = Vector2(.217,.152)
+	digits.material = plane.door_numbers()
+	if not digits.material:
+		return
+	for side in [-1.,1.]:
+		var decal := MeshInstance3D.new()
+		decal.mesh = digits
+		decal.extra_cull_margin = .15
+		decal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		decal.position = Vector3(3.19,-.766,.158*side)
+		decal.rotation.y = PI if side<0 else 0.
+		plane.add_child(decal)
 
 func _walls() -> void:
 	var groups := [&"Galpon",&"Trenes",&"Utillaje",&"Banderolas",&"Plataforma",&"Playa"]

@@ -64,10 +64,39 @@ func _check_shell(p: Aircraft, w: Wingman) -> void:
 	var b := second.get_active_material(0) as BaseMaterial3D
 	_check(a != null and b != null and a.albedo_texture != null and a.albedo_texture == b.albedo_texture
 		and a.uv1_offset.y == 0 and b.uv1_offset.y == .5, "matrículas independientes en un solo atlas")
+	_check_paint(first,p.jet_exterior)
 	var glass := p.find_child("Cristal",true,false) as MeshInstance3D
 	_check(glass != null and glass.material_override is ShaderMaterial
 		and glass.material_override.shader == preload("res://shaders/cristal.gdshader")
 		and glass.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "cristal separado del marco")
+
+func _check_paint(markings: MeshInstance3D, shell: JetExterior) -> void:
+	var quadrants := {}
+	var vertices: PackedVector3Array = markings.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for vertex in vertices:
+		quadrants[Vector2(signf(vertex.x),signf(vertex.z))] = true
+	_check(quadrants.size()==4 and markings.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+		"la matrícula va a proa y popa en ambas bandas sin proyectar sombra")
+	var covered := true
+	for name_part in ["Deriva","EstabilizadorBabor","EstabilizadorEstribor"]:
+		var piece := shell.get_node(name_part) as MeshInstance3D
+		var finish := _finish(piece,"Camuflaje")
+		covered = covered and finish!=null and finish.normal_enabled and not _finish(piece,"Aluminio")
+	_check(covered,"deriva y estabilizadores con relieve y cantos pintados")
+
+	var copy := game.mission.airframe.exterior.instantiate() as JetExterior
+	var plates := copy.get_node("Matriculas") as MeshInstance3D
+	var atlas := [preload("res://assets/models/a4b_matriculas.png"), preload("res://assets/models/a4b_numerales.png")]
+	var correct := true
+	for i: int in [0,1,2,3,0]:
+		copy.assign(game.mission.roster.aircraft(i),true)
+		var code := plates.get_active_material(0) as StandardMaterial3D
+		var digits := copy.door_numbers() as StandardMaterial3D
+		correct = correct and code.albedo_texture==atlas[i>>1] and code.uv1_offset.y==(i%2)*.5 \
+			and digits.albedo_texture==code.albedo_texture and digits.uv1_offset.y==code.uv1_offset.y \
+			and digits.uv1_offset.x>.5 and digits.uv1_scale.y==.5
+	copy.free()
+	_check(correct,"las cuatro matrículas y las cifras del tren cambian juntas, incluso al volver a Uno")
 
 func _finish(piece: MeshInstance3D, finish: String) -> BaseMaterial3D:
 	var index := (piece.mesh as ArrayMesh).surface_find_by_name(finish)
