@@ -116,7 +116,7 @@ def _camouflage(skin):
     cover((1086,1847,307,201),probe,lambda a:1.16-.17*np.cos(a))
 
 
-def _margins(jet):
+def _margins(jet, islands=13):
     # Rasterizar exactamente las UV emitidas, incluidos los cantos. Extender
     # el texel válido más próximo antes de que el importador genere mipmaps.
     mask = Image.new('1',(SIZE,SIZE))
@@ -128,7 +128,7 @@ def _margins(jet):
     _, count = label(occupied)
     # Cuerpo, dos tomas, dos alas y su reverso común, deriva, las dos
     # caras del estabilizador, depósito, lomo, cubierta y sonda.
-    assert count==13, f'Se cruzaron o separaron islas del A-4B ({count})'
+    assert count==islands, f'Se esperaban {islands} islas UV, se detectaron {count}'
     distance, nearest = distance_transform_edt(~occupied,return_indices=True)
     margin = (distance>0) & (distance<=20)
     # Garantizar espacio incluso en los lados opuestos de la textura.
@@ -339,7 +339,7 @@ def paint(out, jet):
     markings.registrations(out)
 
 
-def _normal_map(surface, out, save):
+def _normal_map(surface, out, save, filename='a4b_normal.png'):
     # Canal verde hacia arriba. Una junta fina y la leve curvatura de la
     # chapa alrededor de ella se leen a distintas distancias de la cámara.
     # La lámina se hunde un poco entre hileras de fijaciones. El grano de
@@ -351,7 +351,7 @@ def _normal_map(surface, out, save):
     dy,dx = np.gradient(profile)
     normal = np.stack((-dx,dy,np.ones_like(dx)), axis=2)
     normal /= np.linalg.norm(normal, axis=2, keepdims=True)
-    save(np.rint(127.5 * (normal+1)).astype('uint8'),out/'a4b_normal.png')
+    save(np.rint(127.5 * (normal+1)).astype('uint8'),out/filename)
 
 
 def _weather(skin, surface, finish, rng, out, save):

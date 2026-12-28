@@ -12,6 +12,8 @@ extends FlightTuning
 @export var stick_time := 0.245         ## recorrido completo de cabeceo con teclado, s
 @export var zero_lift_deg := -0.1      ## incidencia de sustentación nula
 @export var spool_s := 0.45            ## tiempo de respuesta de la turbina
+@export var density_height_m := 0.     ## escala exponencial de densidad, cero mantiene el perfil constante
+@export var engine_pitch := 1.         ## tono del motor respecto del bucle de referencia
 ## Cargas de juego a velocidad de crucero, no son límites del avión histórico.
 @export var pull_g := 13.0
 @export var push_g := 9.5

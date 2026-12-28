@@ -2,14 +2,17 @@ class_name JetExterior
 extends Node3D
 ## El material es compartido. Cada avión tiene su propio régimen de motor.
 
-## Puntos de contacto del A-4B en metros locales. Vientre, morro, puntas
+## Posición del visor en metros locales. Cero conserva la cámara de campaña original.
+@export var pilot_eye_m := Vector3.ZERO
+
+## Puntos de contacto en metros locales. Vientre, morro, puntas
 ## de ala, cargas, cola y cabina, también en vuelo invertido.
-const CONTACTS_M := [
+@export var contacts_m := PackedVector3Array([
 	Vector3(0.,-.88,0.), Vector3(5.86,-.13,0.), Vector3(3.25,-.68,0.),
 	Vector3(-1.98,-.12,4.16), Vector3(-1.98,-.12,-4.16),
 	Vector3(-.91,-.96,1.76), Vector3(-.91,-.96,-1.76),
 	Vector3(-5.3,-.38,0.), Vector3(-5.1,2.82,0.), Vector3(3.1,1.33,0.),
-]
+])
 
 @onready var nozzle: MeshInstance3D = $Tobera
 @onready var exhaust: MeshInstance3D = $AireCaliente
@@ -18,12 +21,13 @@ var reduce_motion := false
 var _age := 0.0
 
 # Filas disponibles en la hoja de matrículas de este modelo.
-const REGISTRATIONS := ["C-215","C-212","C-225","C-240"]
+@export var registrations := PackedStringArray(["C-215","C-212","C-225","C-240"])
+@export var second_sheet: Texture2D
 
 func assign(post: CrewAssignment, parked := false) -> void:
 	if not post:
 		return
-	var row := REGISTRATIONS.find(post.registration)
+	var row := registrations.find(post.registration)
 	if row>=0:
 		_mark(row)
 	else:
@@ -35,7 +39,7 @@ func assign(post: CrewAssignment, parked := false) -> void:
 	if parked or not post.flight:
 		return
 	var kit := post.flight
-	# Sólo se ven cuatro materiales en el doble exterior del A-4B.
+	# En el doble exterior sólo cambian el tejido y la pintura del casco.
 	for i in occupant.mesh.get_surface_count():
 		match occupant.mesh.surface_get_name(i):
 			"Tejido":
@@ -52,8 +56,8 @@ func _mark(row: int) -> void:
 	if markings:
 		# Volver siempre a la hoja original al pasar de Tres o Cuatro a Uno.
 		var paint := markings.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
-		if row >= 2:
-			paint.albedo_texture = preload("res://assets/models/a4b_numerales.png")
+		if row >= 2 and second_sheet:
+			paint.albedo_texture = second_sheet
 		paint.uv1_offset.y = (row%2)*.5
 		markings.material_override = paint
 

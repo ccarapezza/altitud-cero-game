@@ -9,6 +9,7 @@ extends Resource
 @export var loadouts: Array[WeaponLoadout] = []
 ## Punta de la lanza en las coordenadas locales del modelo en metros.
 @export var probe_m := Vector3.ZERO
+@export var wheels_m := PackedVector3Array()
 @export_group("Ficha de vuelo")
 @export var service: String
 @export var facts: Dictionary[String,String] = {}

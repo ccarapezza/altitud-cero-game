@@ -219,7 +219,7 @@ func _header() -> void:
 		draw_circle(at,r,IVORY if r==24. else SKY,true,-1,true)
 	var service := mission.airframe.service
 	var unit := mission.unit if service.is_empty() else service+"    /    "+mission.unit
-	_word(Vector2(171,56),unit.to_upper(),MONO,21,SKY,810)
+	_word(Vector2(171,49),unit.to_upper(),MONO,21,SKY,810)
 	var title := mission.airframe.designation.to_upper()
 	_word(Vector2(168,131),title,HEAD,81,IVORY,676)
 	var end := minf(676.,HEAD.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,81).x)

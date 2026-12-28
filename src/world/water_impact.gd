@@ -78,14 +78,24 @@ func _break_up(model: JetExterior, pose: Transform3D) -> void:
 	var forward := (1.-.8*_dive)*_power
 	_pieces.append(Fragment.new(body,Vector3(58.*forward,-10.-26.*_dive,0.),
 			Vector3(1.2,.25,-2.3),4.1))
-	for source in model.get_children():
-		if not source is MeshInstance3D or not source.visible or source == model.exhaust:
+	for source: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+		if not source.visible or source == model.exhaust:
+			continue
+		# Los soportes y las cargas pueden estar en escenas anidadas. Se
+		# mantienen en metros locales y se omiten los que ya se soltaron.
+		var local := source.transform
+		var parent := source.get_parent_node_3d()
+		while parent and parent!=model and parent.visible:
+			local = parent.transform * local
+			parent = parent.get_parent_node_3d()
+		if parent!=model:
 			continue
 		var part := MeshInstance3D.new()
+		part.name = source.name
 		part.mesh = source.mesh
 		part.material_override = source.material_override
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		part.transform = source.transform
+		part.transform = local
 		var name_part := String(source.name)
 		var launch: Vector3
 		var spin: Vector3
@@ -101,6 +111,10 @@ func _break_up(model: JetExterior, pose: Transform3D) -> void:
 		elif name_part == "Deriva":
 			launch = Vector3(7.*forward,17.,-8.)
 			spin = Vector3(-4.,5.,7.5)
+		elif source.get_parent()!=model:
+			side = signf((pose.basis * (local * source.mesh.get_aabb().get_center())).z)
+			launch = Vector3(44.*forward,-3.-8.*_dive,side*6.)
+			spin = Vector3(-2.*side,1.2,-3.)
 		else:
 			body.add_child(part)
 			continue

@@ -6,6 +6,7 @@ signal launched(kind: StringName, origin: Vector3, velocity: Vector3, target: No
 signal fired(kind: StringName, count: int)
 
 var profile: WeaponLoadout
+var carrier: Node3D
 var bombs := 0
 var rounds := 0
 var missiles := 0
@@ -19,6 +20,7 @@ var _wait_missile := true
 func equip(kit: WeaponLoadout, model: Node3D, meters: float) -> void:
 	assert(not profile and kit.valid() and meters > 0.)
 	profile = kit
+	carrier = model
 	_meters = meters
 	mounts = kit.install(model)
 	rearm()
@@ -26,6 +28,7 @@ func equip(kit: WeaponLoadout, model: Node3D, meters: float) -> void:
 func rearm(missile_stock := -1) -> void:
 	rounds = profile.rounds_per_gun * profile.muzzles_m.size()
 	missiles = profile.missiles if missile_stock < 0 else missile_stock
+	profile.show_missile(carrier,missiles > 0)
 	bombs = mounts.size()
 	for item in mounts:
 		item.show()
@@ -33,6 +36,12 @@ func rearm(missile_stock := -1) -> void:
 	safe()
 
 ## Después de una pausa, un corte o una inhibición hay que soltar cada mando.
+func separate_missile() -> void:
+	if missiles > 0:
+		missiles -= 1
+		profile.show_missile(carrier,missiles>0)
+		fired.emit(&"exocet",1)
+
 func safe() -> void:
 	_wait_gun = true
 	_wait_release = true

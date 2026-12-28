@@ -6,6 +6,8 @@ extends RefCounted
 ## sin resbalamiento. El único estado compartido entre aviones es el perfil.
 
 var profile: JetTuning
+var external_drag := 0.
+var _lift_factor := 1.
 var roll_rate := 0.0
 var bank_hold := 0.0
 var alpha_rate := 0.0
@@ -34,7 +36,8 @@ func trim_for_flight(plane: Aircraft) -> void:
 	bank = 0.0
 	bank = _bank_angle(wind)
 	path = asin(clampf(wind.x.y, -1.0, 1.0))
-	var trim := _incidence(profile.gravity * cos(path), plane.speed, spool * profile.thrust_max)
+	var density := _density(plane)
+	var trim := _incidence(profile.gravity * cos(path), plane.speed, spool * profile.thrust_max * pow(density,.8),density)
 	var limit := deg_to_rad(profile.aoa_crit_deg - profile.aoa_limit_margin)
 	plane.aoa = clampf(trim, -limit, limit)
 	previous_alpha = plane.aoa
@@ -46,10 +49,15 @@ func _bank_angle(wind: Basis) -> float:
 		return bank
 	return atan2(-wind.z.y, wind.y.y)
 
-func _incidence(normal: float, speed: float, thrust: float) -> float:
+func _density(plane: Aircraft) -> float:
+	if profile.density_height_m <= 0.:
+		return 1.
+	return exp(-maxf(0.,plane.altitude_m()) / profile.density_height_m)
+
+func _incidence(normal: float, speed: float, thrust: float, density := 1.) -> float:
 	# Invertir la curva de sustentación en su tramo lineal. Para el trim
 	# basta la aproximación sin(alpha) ≈ alpha del empuje normal.
-	var slope := profile.lift_k * speed * speed * profile.cl_slope
+	var slope := profile.lift_k * speed * speed * profile.cl_slope * density * _lift_factor
 	var zero := deg_to_rad(profile.zero_lift_deg)
 	return (normal + zero * slope) / maxf(.001, slope + thrust)
 
@@ -68,6 +76,20 @@ func pullout_margin_m(plane: Aircraft, reaction: float) -> float:
 func _level_force(plane: Aircraft) -> float:
 	var t := profile
 	var vertical := -path * t.path_gain * plane.speed
+	var wheels := plane.landing
+	if wheels and wheels.assist_final:
+		# En final el centrado amortigua la velocidad vertical. El piloto
+		# conserva cabeceo, potencia y alineación, y puede irse al aire.
+		var rate := 0.
+		if wheels.down and wheels.flap > 0 and plane.throttle < .8:
+			var h := plane.altitude_m()-wheels.strip.elevation_m-wheels.height(plane.orient)
+			var to_aim := plane.position.x*t.meters_per_unit-wheels.strip.length_m+435.
+			var descent := 5.3
+			if plane.velocity.x < 0. and to_aim > 150.:
+				descent = clampf(h*absf(plane.velocity.x)*t.meters_per_unit/to_aim,4.6,6.25)
+			rate = -lerpf(1.7,descent,smoothstep(1.,12.,h))
+		vertical = (rate/t.meters_per_unit-plane.velocity.y)*1.3
+		return (t.gravity*cos(path)+vertical)/maxf(.6,cos(bank))
 	# Con poco margen, cerrar el radio de recuperación hasta agotar la
 	# autoridad disponible. No se toca la posición ni se impone un piso.
 	var room := maxf(.01, (plane.altitude_m() - t.recovery_alt_m) / t.meters_per_unit)
@@ -93,7 +115,7 @@ func _roll(wind: Basis, stick: float, assisted: bool, authority: float, dt: floa
 	roll_rate += clampf(accel, -t.roll_accel, t.roll_accel) * dt
 	return wind.rotated(wind.x, roll_rate * dt)
 
-func _command(plane: Aircraft, stick: float, assisted: bool, thrust: float) -> float:
+func _command(plane: Aircraft, stick: float, assisted: bool, thrust: float, density: float) -> float:
 	var t := profile
 	var g := t.gravity
 	# La carga pedida cae al perder velocidad. A baja velocidad aún se
@@ -108,7 +130,7 @@ func _command(plane: Aircraft, stick: float, assisted: bool, thrust: float) -> f
 		var level := 1.0 - smoothstep(0.0, .12, absf(elevator)) if is_zero_approx(plane.intent.pitch) else 0.0
 		var recovery := clampf(_level_force(plane), -t.push_g * g, (1.0 + t.recovery_g) * g)
 		normal = lerpf(normal, recovery, upright * level)
-	var alpha := _incidence(normal, plane.speed, thrust)
+	var alpha := _incidence(normal, plane.speed, thrust, density)
 	var limit := t.aoa_crit_deg - t.aoa_limit_margin
 	if not assisted:
 		limit += (t.stall_aoa_max_deg + t.aoa_limit_margin) * absf(stick)
@@ -119,6 +141,7 @@ func _command(plane: Aircraft, stick: float, assisted: bool, thrust: float) -> f
 
 func step(plane: Aircraft, dt: float) -> void:
 	var t := profile
+	_lift_factor = plane.landing.lift_scale() if plane.landing else 1.
 	var over := plane.overspeed_amount()
 	var stall := smoothstep(t.aoa_crit_deg, t.aoa_crit_deg + t.stall_break_deg, absf(plane.aoa_deg()))
 	var awake := not plane.is_gloc()
@@ -133,6 +156,8 @@ func step(plane: Aircraft, dt: float) -> void:
 	var authority := lerpf(1.0, t.compress_auth_min, over) * (1.0 - .68 * stall)
 	authority *= smoothstep(0.0, t.speed_min, plane.speed)
 	var wind := plane.orient.rotated(plane.orient.z, -plane.aoa)
+	if plane.landing:
+		roll *= smoothstep(0.,.45,plane.landing.air_time)
 	wind = _roll(wind, roll, assisted, authority, dt)
 	# La autorrotación nace sólo de una pérdida asimétrica.
 	var spin_target := roll * stall * t.spin_rate_max * maxf(0.0, pitch)
@@ -143,8 +168,9 @@ func step(plane: Aircraft, dt: float) -> void:
 	path = asin(clampf(wind.x.y, -1.0, 1.0))
 
 	spool = lerpf(spool, plane.throttle if plane.fuel > 0 else 0.0, 1.0 - exp(-dt / maxf(.01,t.spool_s)))
-	var thrust := spool * t.thrust_max * (t.skim_thrust_mult if plane.is_overdrive() else 1.0)
-	var target := _command(plane, elevator * authority, assisted, thrust)
+	var density := _density(plane)
+	var thrust := spool * t.thrust_max * pow(density,.8) * (t.skim_thrust_mult if plane.is_overdrive() else 1.0)
+	var target := _command(plane, elevator * authority, assisted, thrust, density)
 	var omega := t.pitch_frequency
 	var accel := omega * omega * (target - plane.aoa) - 2.0 * omega * t.pitch_damping * alpha_rate
 	alpha_rate += clampf(accel, -t.pitch_accel, t.pitch_accel) * dt
@@ -152,9 +178,10 @@ func step(plane: Aircraft, dt: float) -> void:
 	previous_alpha = plane.aoa
 	plane.aoa += alpha_rate * dt
 
-	var v2 := plane.speed * plane.speed
-	var cl := plane._lift_coef(plane.aoa, deg_to_rad(t.zero_lift_deg))
-	var drag := (t.drag_k + t.induced_k * cl * cl + t.stall_drag * stall) * v2
+	var v2 := plane.speed * plane.speed * density
+	var cl := plane._lift_coef(plane.aoa, deg_to_rad(t.zero_lift_deg))*_lift_factor
+	var gear_drag := plane.landing.drag() if plane.landing else 0.
+	var drag := (t.drag_k + external_drag + gear_drag + t.induced_k * cl * cl + t.stall_drag * stall) * v2
 	var normal := t.lift_k * cl * v2 + thrust * sin(plane.aoa)
 	normal = clampf(normal, -t.max_load * t.gravity, t.max_load * t.gravity)
 	var axial := thrust * cos(plane.aoa) - drag
@@ -166,7 +193,13 @@ func step(plane: Aircraft, dt: float) -> void:
 	plane.speed = plane.velocity.length()
 	if plane.speed > .001:
 		var direction := plane.velocity / plane.speed
-		wind = (Basis(Quaternion(wind.x, direction)) * wind).orthonormalized()
+		# En horizontal los giros por tick son menores que la precisión de
+		# acos(dot). Conservar el seno para que el eje siga a la velocidad
+		# incluso durante una aceleración larga a baja altura.
+		var axis := wind.x.cross(direction)
+		var w := 1. + wind.x.dot(direction)
+		var turn := Quaternion(axis.x,axis.y,axis.z,w).normalized() if w>.00001 else Quaternion(wind.x,direction)
+		wind = (Basis(turn) * wind).orthonormalized()
 	plane.orient = wind.rotated(wind.z, plane.aoa)
 	plane.position += (old_velocity + plane.velocity) * (.5 * dt)
 	plane._g_load = normal / t.gravity

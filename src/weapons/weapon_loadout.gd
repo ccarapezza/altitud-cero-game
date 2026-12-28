@@ -15,9 +15,33 @@ extends Resource
 @export var parachute := false
 @export var store_label := "BOMBAS"
 @export var missiles := 0
+## Conjunto de pilones y cargas que permanecen a bordo en esta salida.
+@export var fittings: PackedScene
+@export var contacts_m := PackedVector3Array()
+## Resistencia parásita adicional en las mismas unidades que FlightTuning.drag_k.
+@export var external_drag := 0.
+@export var missile_mesh: NodePath
+@export var missile_contact_count := 0
+@export var missile_drag := 0.
+
+func show_missile(model: Node3D, loaded: bool) -> void:
+	if missile_mesh.is_empty():
+		return
+	var part := model.get_node_or_null(missile_mesh) as Node3D
+	if part and part.visible != loaded:
+		part.visible = loaded
+		if model is JetExterior and missile_contact_count > 0:
+			if loaded:
+				model.contacts_m.append_array(contacts_m.slice(contacts_m.size()-missile_contact_count))
+			else:
+				model.contacts_m.resize(model.contacts_m.size()-missile_contact_count)
 
 func valid() -> bool:
-	if id.is_empty() or not tuning or tuning.proj_life <= 0. or missiles < 0:
+	if id.is_empty() or not tuning or tuning.proj_life <= 0. or missiles < 0 or external_drag < 0.:
+		return false
+	if missile_contact_count < 0 or missile_contact_count > contacts_m.size() or missile_drag < 0. or missile_drag > external_drag:
+		return false
+	if missile_contact_count > 0 and (missile_mesh.is_empty() or not fittings or missiles<=0):
 		return false
 	if muzzles_m.is_empty() != (rounds_per_gun == 0) or rounds_per_gun < -1:
 		return false
@@ -49,6 +73,14 @@ static func practice(data: CombatTuning, visual: PackedScene, meters: float) -> 
 ## quedan los primeros puestos, porque Armament suelta desde el último.
 func install(model: Node3D, remaining := -1) -> Array[Node3D]:
 	var mounts: Array[Node3D] = []
+	if fittings:
+		var fitted := fittings.instantiate()
+		fitted.name = &"Fittings"
+		model.add_child(fitted)
+		if model is JetExterior:
+			# Un PackedScene creado en memoria puede compartir la matriz de origen.
+			model.contacts_m = model.contacts_m.duplicate()
+			model.contacts_m.append_array(contacts_m)
 	if rack:
 		model.add_child(rack.instantiate())
 	var count := stations_m.size() if remaining < 0 else mini(remaining,stations_m.size())

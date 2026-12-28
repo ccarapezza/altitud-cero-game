@@ -123,6 +123,8 @@ func _line(side: float) -> void:
 		add_child(lens)
 
 func _exit_tree() -> void:
+	engine.stop()
+	valve.stop()
 	if is_instance_valid(_probe) and is_instance_valid(pilot):
 		_probe.queue_free()
 

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponLoadout" format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_loadout.gd" id="kit"]
+[ext_resource type="Script" path="res://src/combat/combat_tuning.gd" id="data"]
+[ext_resource type="PackedScene" path="res://assets/models/sue_carga.glb" id="stores"]
+
+[sub_resource type="Resource" id="safe"]
+script = ExtResource("data")
+bomb_stock = 0
+exocet_stock = 1
+
+[resource]
+script = ExtResource("kit")
+id = &"sue_am39"
+tuning = SubResource("safe")
+fittings = ExtResource("stores")
+external_drag = 0.000039
+store_label = "AM39"
+missiles = 1
+missile_mesh = NodePath("Fittings/AM39Estribor")
+missile_contact_count = 4
+missile_drag = 0.000016
+contacts_m = PackedVector3Array(1.12, -1.27, -1.925, -0.62, -1.255, -1.925, -0.78, -1.232, 2.314, -0.78, -1.232, 1.536, -2.39, -1.18, 2.26, 1.32, -1.018, 1.925)

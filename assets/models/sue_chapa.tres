@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/chapa.gdshader" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/models/sue_pintura.png" id="paint"]
+[ext_resource type="Texture2D" path="res://assets/models/sue_orm.png" id="orm"]
+[ext_resource type="Texture2D" path="res://assets/models/sue_normal.png" id="relief"]
+
+[resource]
+resource_name = "Camuflaje"
+shader = ExtResource("skin")
+shader_parameter/paint = ExtResource("paint")
+shader_parameter/orm = ExtResource("orm")
+shader_parameter/relief = ExtResource("relief")

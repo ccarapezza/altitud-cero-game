@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Airframe" format=3]
+
+[ext_resource type="Script" path="res://src/campaign/airframe.gd" id="airframe"]
+[ext_resource type="PackedScene" path="res://scenes/SuperEtendard.tscn" id="model"]
+[ext_resource type="Resource" path="res://data/campaign/sue_flight.tres" id="flight"]
+[ext_resource type="Script" path="res://src/weapons/weapon_loadout.gd" id="kit"]
+[ext_resource type="Resource" path="res://data/weapons/sue_am39.tres" id="am39"]
+[ext_resource type="Script" path="res://src/campaign/aircraft_diagram.gd" id="diagram"]
+[ext_resource type="Resource" path="res://data/campaign/sue_sistemas.tres" id="systems"]
+[ext_resource type="Resource" path="res://data/campaign/sue_carga.tres" id="stores"]
+
+[resource]
+script = ExtResource("airframe")
+id = &"sue"
+probe_m = Vector3(8.22, 0.36, 0)
+wheels_m = PackedVector3Array(3.92,-2.08,0,-0.86,-2.08,-1.63,-0.86,-2.08,1.63)
+designation = "Super Étendard"
+exterior = ExtResource("model")
+flight = ExtResource("flight")
+service = "Armada Argentina"
+facts = Dictionary[String, String]({
+"Longitud": "14,31 m",
+"Envergadura": "9,60 m",
+"Motor": "Atar 8K50"
+})
+loadouts = Array[ExtResource("kit")]([ExtResource("am39")])
+diagrams = Array[ExtResource("diagram")]([ExtResource("systems"), ExtResource("stores")])

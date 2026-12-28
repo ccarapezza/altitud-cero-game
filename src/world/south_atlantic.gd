@@ -17,6 +17,8 @@ var sky_environment := Environment.new()
 var daylight := DirectionalLight3D.new()
 var cover_camera := Camera3D.new()
 var showcase: Node3D
+var _preview: Airframe
+var _fittings: PackedScene
 var coast := Node3D.new()
 var age := 0.0
 var reduce_motion := false:
@@ -85,11 +87,19 @@ func _ready() -> void:
 	cover_camera.far = 5000
 	add_child(cover_camera)
 
-func set_airframe(profile: Airframe) -> void:
+func set_airframe(profile: Airframe, kit: WeaponLoadout = null) -> void:
+	var fittings := kit.fittings if kit else null
+	if _preview == profile and _fittings == fittings:
+		return
+	_preview = profile
+	_fittings = fittings
 	water.reset(profile.flight.meters_per_unit)
 	if showcase:
+		showcase.hide()
 		showcase.queue_free()
 	showcase = profile.exterior.instantiate() as Node3D
+	if fittings:
+		kit.install(showcase)
 	showcase.scale = Vector3.ONE / profile.flight.meters_per_unit
 	showcase.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(showcase)
@@ -169,6 +179,8 @@ func track(player: Aircraft, delta: float) -> void:
 	clearance_m = point.y - water.height_m(Vector2(point.x,point.z))
 	var speed_mps := Vector2(player.velocity.x,player.velocity.z).length() * water.meters
 	var pressure := smoothstep(60.,195.,speed_mps)
+	if player.landing and player.landing.strip.land(point):
+		pressure = 0.
 	surface_rush = pressure * (1. - smoothstep(5.,52.,clearance_m))
 	spindrift = pressure * SeaSpray.intensity(clearance_m)
 	if not reduce_motion:

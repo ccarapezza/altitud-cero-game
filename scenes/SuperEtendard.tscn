@@ -1,0 +1,50 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/sue.glb" id="1"]
+[ext_resource type="Script" path="res://src/world/jet_exterior.gd" id="2"]
+[ext_resource type="Shader" path="res://shaders/cristal.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://assets/textures/cielo.png" id="4"]
+[ext_resource type="Shader" path="res://shaders/tobera.gdshader" id="5"]
+[ext_resource type="Shader" path="res://shaders/aire_caliente.gdshader" id="6"]
+[ext_resource type="Texture2D" path="res://assets/textures/oleaje.png" id="7"]
+
+[sub_resource type="ShaderMaterial" id="Vidrio"]
+shader = ExtResource("3")
+shader_parameter/clouds = ExtResource("4")
+
+[sub_resource type="ShaderMaterial" id="Atar"]
+shader = ExtResource("5")
+shader_parameter/exit_center = Vector3(-6.27, 0, 0)
+shader_parameter/exit_radius = 0.442
+
+[sub_resource type="ShaderMaterial" id="Gases"]
+render_priority = -3
+shader = ExtResource("6")
+shader_parameter/turbulence = ExtResource("7")
+
+[sub_resource type="BoxMesh" id="Chorro"]
+size = Vector3(4.32, 1.34, 1.34)
+
+[node name="SuperEtendard" instance=ExtResource("1")]
+script = ExtResource("2")
+pilot_eye_m = Vector3(4.14, 0.66, 0)
+registrations = PackedStringArray("3-A-202", "3-A-203")
+contacts_m = PackedVector3Array(7.15, -0.47, 0, 4.81, -0.59, 0, 0, -0.76, 0, -3.17, -0.47, -4.8, -3.17, -0.47, 4.8, -4.67, -0.48, -4.8, -4.67, -0.48, 4.8, -6.25, -0.49, 0, -7.15, 2.5, 0, -6.91, 1.02, -1.78, -6.91, 1.02, 1.78, 4.07, 0.9, 0)
+
+[node name="Matriculas" parent="." index="4"]
+cast_shadow = 0
+
+[node name="Cristal" parent="." index="10"]
+cast_shadow = 0
+material_override = SubResource("Vidrio")
+
+[node name="Tobera" parent="." index="14"]
+material_override = SubResource("Atar")
+
+[node name="AireCaliente" type="MeshInstance3D" parent="."]
+position = Vector3(-8.43, 0, 0)
+cast_shadow = 0
+visibility_range_end = 21.0
+visibility_range_end_margin = 3.0
+material_override = SubResource("Gases")
+mesh = SubResource("Chorro")

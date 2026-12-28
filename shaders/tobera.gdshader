@@ -1,13 +1,15 @@
 shader_type spatial;
 render_mode cull_disabled;
 
-// En metros locales del A-4B, con el escape hacia -X. El anillo exterior
+// En metros locales del modelo, con el escape hacia -X. El anillo exterior
 // conserva la luz del entorno. Sólo se calienta el interior del conducto.
 instance uniform float power : hint_range(0., 1.) = .5;
+uniform vec3 exit_center = vec3(-5.38, .085, 0.);
+uniform float exit_radius = .386;
 varying vec3 duct;
 
 void vertex() {
-	duct = VERTEX - vec3(-5.38, .085, 0.);
+	duct = (VERTEX - exit_center) * (.386 / exit_radius);
 }
 
 void fragment() {

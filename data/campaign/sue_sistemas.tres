@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="AircraftDiagram" format=3]
+
+[ext_resource type="Script" path="res://src/campaign/aircraft_diagram.gd" id="diagram"]
+[ext_resource type="Script" path="res://src/campaign/aircraft_callout.gd" id="point"]
+
+[sub_resource type="Resource" id="timon"]
+script = ExtResource("point")
+title = "Timón de dirección"
+text = "La bandera cubre la parte móvil. En la deriva se lee el número naval 0752."
+offset_m = Vector3(-6.36, 1.81, 0.05)
+
+[sub_resource type="Resource" id="motor"]
+script = ExtResource("point")
+title = "Atar 8K50"
+text = "Un turborreactor de 49 kN sin poscombustión. Anticipá los cambios de potencia."
+offset_m = Vector3(-6.14, -0.14, 0.49)
+
+[sub_resource type="Resource" id="ala"]
+script = ExtResource("point")
+title = "Ala en flecha"
+text = "Las puntas se plegaban para ocupar menos espacio a bordo del portaaviones."
+offset_m = Vector3(-2.89, -0.36, 3.83)
+
+[sub_resource type="Resource" id="sonda"]
+script = ExtResource("point")
+title = "Sonda retráctil"
+text = "Se guarda sobre el morro. La sección cargó combustible en vuelo antes del descenso."
+offset_m = Vector3(6.03, 0.064, 0)
+
+[sub_resource type="Resource" id="radar"]
+script = ExtResource("point")
+title = "Radar Agave"
+text = "El radomo negro protege la antena del radar de búsqueda naval."
+offset_m = Vector3(6.83, -0.42, 0.196)
+
+[sub_resource type="Resource" id="toma"]
+script = ExtResource("point")
+title = "Tomas de aire"
+text = "Una a cada lado de la cabina. Los dos conductos alimentan el mismo motor."
+offset_m = Vector3(3.56, -0.13, 0.893)
+guides = PackedVector2Array(32, 62)
+
+[resource]
+script = ExtResource("diagram")
+title = "Sistemas"
+direction = Vector3(7.2, 6.6, 20)
+center_m = Vector3(0, 0.52, 0)
+height_m = 7.12
+left = Array[ExtResource("point")]([SubResource("timon"), SubResource("motor"), SubResource("ala")])
+right = Array[ExtResource("point")]([SubResource("sonda"), SubResource("radar"), SubResource("toma")])

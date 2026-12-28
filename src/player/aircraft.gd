@@ -13,6 +13,7 @@ extends Node3D
 @export var store_visual: PackedScene  ## Opcional, carga de práctica en metros.
 
 var jet: JetDynamics
+var landing: LandingGear
 ## Integrador opcional de vuelo en formación cerrada. Conserva mandos, motor y consumo.
 var precision_step: Callable
 var controller: Controller             ## quién maneja: jugador, IA o guion. null = manos libres
@@ -109,12 +110,16 @@ func step(delta: float) -> void:
 	if jet:
 		_update_pilot_g(delta)
 		var low := clampf(1.0 - altitude_m() / maxf(.01, tuning.agua_band_alt), 0.0, 1.0)
+		if landing and landing.strip.land(position*tuning.meters_per_unit):
+			low = 0.
 		_update_power(delta, 0.0 if is_gloc() else 1.0, low)
 		if precision_step.is_valid():
 			precision_step.call(self, delta)
+		elif landing:
+			landing.step(self,delta)
 		else:
 			jet.step(self, delta)
-		if water and _touches_water():
+		if water and (not landing or not landing.strip.land(position*tuning.meters_per_unit)) and _touches_water():
 			# Conservar actitud, posición y velocidad hasta cerrar el plano de impacto.
 			water_impact = true
 			_sync_node()
@@ -142,7 +147,8 @@ func _touches_water() -> bool:
 	if center.y > 14.:
 		return false
 	var min_gap := INF
-	for offset: Vector3 in JetExterior.CONTACTS_M:
+	var points := jet_exterior.contacts_m if jet_exterior else PackedVector3Array([Vector3.ZERO])
+	for offset: Vector3 in points:
 		var point := center + orient * offset
 		var surface := water.height_m(Vector2(point.x,point.z))
 		if point.y - surface < min_gap:
@@ -831,6 +837,8 @@ func equip(kit: WeaponLoadout) -> void:
 		shell.scale = Vector3.ONE/tuning.meters_per_unit
 		_model.add_child(shell)
 	armament.equip(kit,shell,tuning.meters_per_unit)
+	if jet:
+		jet.external_drag = kit.external_drag
 
 
 func bombs_remaining() -> int:

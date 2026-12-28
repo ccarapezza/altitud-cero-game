@@ -319,7 +319,10 @@ func _speed_effect() -> float:
 func _cockpit(view: Transform3D, delta: float) -> void:
 	var fwd := view.basis.x.normalized()
 	var up := view.basis.y.normalized()
-	var eye := view.origin + view.basis * Vector3(COCKPIT_FWD, COCKPIT_UP, 0.0)
+	var offset := Vector3(COCKPIT_FWD, COCKPIT_UP, 0.0)
+	if aircraft.jet_exterior and not aircraft.jet_exterior.pilot_eye_m.is_zero_approx():
+		offset = aircraft.jet_exterior.pilot_eye_m / tuning.meters_per_unit
+	var eye := view.origin + view.basis * offset
 	# Buffeting: temblor de cabina por sobrevelocidad / borde de pérdida (en ejes del avión).
 	var buf := aircraft.buffet_amount()
 	if buf > 0.01 and not reduce_motion:

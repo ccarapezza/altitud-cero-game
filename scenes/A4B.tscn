@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/models/a4b.glb" id="1"]
 [ext_resource type="Script" path="res://src/world/jet_exterior.gd" id="2"]
@@ -7,6 +7,7 @@
 [ext_resource type="Shader" path="res://shaders/tobera.gdshader" id="5"]
 [ext_resource type="Shader" path="res://shaders/aire_caliente.gdshader" id="6"]
 [ext_resource type="Texture2D" path="res://assets/textures/oleaje.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/models/a4b_numerales.png" id="8"]
 
 [sub_resource type="ShaderMaterial" id="Vidrio"]
 shader = ExtResource("3")
@@ -25,6 +26,7 @@ size = Vector3(3.9, 1.17, 1.17)
 
 [node name="A4B" instance=ExtResource("1")]
 script = ExtResource("2")
+second_sheet = ExtResource("8")
 
 [node name="Matriculas" parent="." index="1"]
 cast_shadow = 0

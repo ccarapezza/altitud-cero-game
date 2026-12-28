@@ -24,7 +24,7 @@ func mix_flight(plane: Aircraft, camera: FlightCamera, dt: float, surface_rush: 
 	var load := smoothstep(1.0, 12.0, absf(plane.g_load()))
 	var volume := -10.0 + power * 7.5 - muffle - (10.0 if plane.is_flameout() else 0.0)
 	engine.volume_db = move_toward(engine.volume_db, volume, dt * 40.0)
-	engine.pitch_scale = .68 + power * .59 + .1 * speed
+	engine.pitch_scale = (.68 + power * .59 + .1 * speed) * (plane.jet.profile.engine_pitch if plane.jet else 1.)
 	var rush := -22.0 + 15.0 * speed + low * 5.0 + load * 4.0 + weather * 2.0 - muffle
 	wind.volume_db = move_toward(wind.volume_db, rush, dt * 36.0)
 	wind.pitch_scale = lerpf(wind.pitch_scale, .67 + .60 * speed + .16 * load, 1.0 - exp(-dt * 6.0))
