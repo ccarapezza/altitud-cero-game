@@ -35,6 +35,7 @@ func _test() -> void:
 			clean = clean and not "Formosa" in cue.text
 	check(clean,"voces, retratos, labios en tierra y nombre reservado para el parte")
 	if not movie:
+		_dialogue(m)
 		game.choose(&"practice")
 		game.choose(&"observation")
 		check(game.mission.strike == null and game.mission.loadout == &"observacion","tutorial accesible desde el polígono")
@@ -72,18 +73,33 @@ func _test() -> void:
 		film._next()
 		var change := film._reverse_at
 		if is_finite(change):
-			film.radio._process(change+.15)
-			film._process(change+.15)
+			film.radio._process(change+.02)
+			film._process(change+.02)
+			check(film.camera_shot()==pair.reverse and film.radio.key!=&"conforme",
+					"Dos ya está en cuadro mientras escucha el final de la frase")
+			film.radio._process(-pair.reverse_offset)
+			film._process(-pair.reverse_offset)
 		check(film.radio.key==&"conforme" and film.camera_shot()==pair.reverse
 				and film.camera.attributes!=null,"la respuesta de Dos tiene contraplano y foco propio")
 		film.toggle_portraits()
 		check(film.camera_shot()==pair.cutaway and film.camera.attributes==null,
 				"el plano de los aviones recupera el fondo al pasar a retratos")
 		film.toggle_portraits()
+		var answer := film.radio.bank.schedule(pair.track)[2]
+		var step := answer.start+.8*answer.cue.duration()-film._shot_time
+		film.radio._process(step)
+		film._process(step)
+		var crew: Dictionary = film.stage.get("crew")
+		check(film.radio.key==&"avisame" and crew[&"dos"].motion.answering
+				and crew[&"dos"].motion.response.w>.3 and crew[&"dos"].expression._attention>.52
+				and crew[&"dos"].expression._cheeks<.1
+				and not crew[&"jefe"].motion.answering and not crew[&"uno"].motion.answering,
+				"solamente Dos asiente al guía, atento y sin sonreír")
 		film._next()
 		if is_finite(film._reverse_at):
-			film.radio._process(film._reverse_at+.1)
-			film._process(film._reverse_at+.1)
+			var response := film._reverse_at-film.sequence.shots[3].reverse_offset+.1
+			film.radio._process(response)
+			film._process(response)
 		check(film.radio.key==&"listos" and film.camera_shot()==film.sequence.shots[3].reverse,
 				"el cierre de la orden vuelve a Uno al responder")
 		game._finish_film()
@@ -122,6 +138,59 @@ func _labels() -> String:
 		if item is Label:
 			text += item.text
 	return text
+
+func _dialogue(m: MissionDef) -> void:
+	var bank := m.cast_dialogue()
+	var voices: Dictionary = {}
+	var takes: Dictionary = {}
+	for cue in bank.cues:
+		voices[cue.role.id] = true
+		takes[cue.id] = true
+	check(bank.cues.size()==39 and takes.size()==39 and voices.size()==6,
+			"Trueno conserva las 39 intervenciones de los seis personajes")
+	check(1.2 + bank.duration(&"llamada") < m.strike.abort_s
+			and 3.5 + bank.duration(&"silencio") < 10.,
+			"la falla y el alivio entran después de terminar la llamada anterior")
+	var pair := bank.schedule(&"pareja")
+	var news := bank.schedule(&"noticia")
+	check(pair.size()==3 and pair[2].cue.id==&"avisame" and news.size()==2 and news[1].cue.hold_listeners
+			and is_equal_approx(pair[1].start-pair[0].end,.03) and is_equal_approx(news[1].start-news[0].end,.74),
+			"la réplica en la mesa entra enseguida y el parte deja un silencio")
+	var reveal := news[0].cue
+	check(reveal.caption_at(.1)=="Muchachos, llegó el parte." and reveal.caption_at(.5)=="El buque que vieron ayer"
+			and reveal.caption_at(.7)=="era argentino." and reveal.caption_at(.85)=="Era el Formosa.",
+			"el subtítulo guarda la identificación hasta que la pronuncia Operaciones")
+	var portrait := RadioPortrait.new()
+	portrait.masked = true
+	portrait.sheet = preload("res://assets/textures/piloto.png")
+	var cue := bank.schedule(&"descenso")[0].cue
+	portrait.perform(cue,cue.duration()*.57,.9,false)
+	var glance := portrait.pose==2
+	portrait.perform(cue,cue.duration()*.57,.9,true)
+	check(glance and portrait.pose==0,"el piloto mira los instrumentos en su marca y queda quieto con movimiento reducido")
+	portrait.free()
+	var sortie := Sortie.new()
+	sortie.definition = m
+	sortie.player = Aircraft.new()
+	sortie.player.tuning = m.airframe.flight
+	sortie.player.velocity.x = 45.
+	sortie.transmission.connect(_heard)
+	sortie._change(Leg.DESCENT)
+	sortie.player.position.y = 20./m.airframe.flight.meters_per_unit
+	sortie._check_height(m.descent_at)
+	sortie._since = bank.duration(&"descenso")+1.
+	sortie._check_height(m.report_at-m.contact_lead_m-10.)
+	sortie.player.position.y = 70./m.airframe.flight.meters_per_unit
+	sortie._check_height(m.descent_at+2000.)
+	check(calls.is_empty(),"Dos respeta el descenso, la altura segura y el tiempo del contacto")
+	sortie.player.position.y = 25./m.airframe.flight.meters_per_unit
+	sortie._check_height(m.descent_at+2000.)
+	sortie._check_height(m.descent_at+2100.)
+	check(calls==[&"aviso_bajo"] and bank.schedule(&"aviso_bajo")[0].cue.role.id==&"dos",
+			"el numeral cumple lo que prometió sin repetir el aviso")
+	sortie.player.free()
+	sortie.free()
+	calls.clear()
 
 func _heard(track: StringName) -> void:
 	calls.append(track)
@@ -202,6 +271,8 @@ func _fly(engage: bool, short: bool) -> void:
 	var reversed := false
 	var morning := false
 	var debriefed := false
+	var holds_gaze := false
+	var looks_down := false
 	var safe := true
 	var mark := r.merchant
 	var first_z := 0.
@@ -230,6 +301,14 @@ func _fly(engage: bool, short: bool) -> void:
 			elif film.sequence == m.strike.debrief and film.shot_index==1 and not morning:
 				morning = true
 				check(film.camera.environment.ambient_light_energy>.3,"el parte del día siguiente tiene luz de mañana")
+			elif film.sequence == m.strike.debrief and film.radio.current:
+				var crew: Dictionary = film.stage.get("crew")
+				var lead: CrewMotion = crew[&"uno"].motion
+				if film.radio.key==&"reparo" and film.radio.progress()>.3:
+					holds_gaze = holds_gaze or (lead.subject==&"jefe" and not lead.reading
+							and film.camera_shot()==film.sequence.shots[1].reverse)
+				if film.radio.key==&"confirmacion" and film.radio.progress()>.75:
+					looks_down = looks_down or (lead.reading and film.camera_shot()==film.sequence.shots[3].reverse)
 			elif film.sequence == m.passage:
 				passed = true
 			await get_tree().process_frame
@@ -268,6 +347,7 @@ func _fly(engage: bool, short: bool) -> void:
 		Input.action_release(action)
 	print(game.result)
 	if not short:
+		check(holds_gaze and looks_down,"Uno espera la respuesta del oficial y al final vuelve a mirar la carta")
 		check(withdrew and passed and game.result.has("refuel") and game.result.refuel.complete,"regreso de Cuatro, carga y silencio radio")
 		check(calls == [&"llamada",&"falla",&"motor",&"descenso",&"contacto",&"primera",&"salida_este",&"segunda",&"silencio",&"alivio"],"orden de las comunicaciones en vuelo")
 	check(watched and safe and reversed and debriefed,"observación visual, inhibición y ambas escenas")

@@ -136,7 +136,7 @@ func _show_actor() -> void:
 		portrait = _cast[scene]
 	portrait.show()
 	var age := maxf(0.,_clock-_entries[_cursor].start)
-	portrait.speak(age,_level,reduced)
+	portrait.perform(current,age,_level,reduced)
 	if portrait.sheet:
 		_photo.texture = portrait.sheet
 		_photo.show()
@@ -199,7 +199,7 @@ func _process(delta: float) -> void:
 		spoken = voice.get_playback_position()+AudioServer.get_time_since_last_mix()
 	_level = current.level(spoken)
 	if portrait and not reduced:
-		portrait.speak(age,_level,false)
+		portrait.perform(current,age,_level,false)
 		if portrait.sheet:
 			_tune(age)
 	modulate.a = 1. if reduced else clampf(minf(age,entry.end-_clock)/.11,0.,1.)
@@ -235,7 +235,8 @@ func _draw() -> void:
 			x += 224.
 	if caption:
 		var shown := Vector2(x,y+(40. if cinematic else 0.))
-		var rows := ceili(FACE.get_multiline_string_size(current.text,HORIZONTAL_ALIGNMENT_LEFT,width-54.,30).y/FACE.get_height(30))
+		var words := current.caption_at(progress())
+		var rows := ceili(FACE.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,width-54.,30).y/FACE.get_height(30))
 		var height := 78.+maxi(2,rows)*FACE.get_height(30)
 		draw_rect(Rect2(shown,Vector2(width,height)),Color("#08141df0"))
 		draw_rect(Rect2(shown,Vector2(5,height)),GOLD)
@@ -246,14 +247,17 @@ func _draw() -> void:
 		for i in 9:
 			var color := GOLD if i < roundi(9.*_level) else Color("#485860")
 			draw_rect(Rect2(shown+Vector2(width-82+7*i,26),Vector2(4,16)),color)
-		draw_multiline_string(FACE,shown+Vector2(25,92),current.text,HORIZONTAL_ALIGNMENT_LEFT,width-54.,30)
+		draw_multiline_string(FACE,shown+Vector2(25,92),words,HORIZONTAL_ALIGNMENT_LEFT,width-54.,30)
 
 func _conversation(badge: String, right: bool, caption: bool) -> void:
 	var base := size.y-TITLES.FOOT
 	var extent := minf(size.x*.248,(base-74.)*.6)
 	_photo.size = Vector2.ONE*extent
 	_photo.position = Vector2(size.x-extent if right else 0.,base-extent)
-	TITLES.dialogue(self,badge,current.text if caption else "",1 if right else -1,extent)
+	TITLES.dialogue(self,badge,current.caption_at(progress()) if caption else "",1 if right else -1,extent)
 
 func _subtitle(badge: String) -> void:
-	TITLES.dialogue(self,badge,current.text)
+	var caption := current.caption_at(progress())
+	if not current.audio and not current.spoken.is_empty():
+		caption = current.spoken+"\n"+caption
+	TITLES.dialogue(self,badge,caption)

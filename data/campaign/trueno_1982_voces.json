@@ -14,24 +14,27 @@
     "dos": "dos"
   },
   "visemas": {
-    "previa": ".....MMUSS SAAASSOOSS S..AALIIIM EELLLLSSEE .......MAA LL.A.SSAAL IIL.LO.... .UA.SSLOO. ..ALL..SUU UL.LE.LAAS ..IIIISSLL AAASS..... .....",
-    "partes": ".....I..LO S..MUU.EES S.LUEE..SS LOOSS....S SEELOOOLL. ..........",
-    "duda_previa": "......AA.. AAAAA....E EL....SSEE .SS.....SS OOO....... LOS.AAASSE E.UULAAALL ...E.LO..A AAI.LLIIL. UUULLO.... ......",
-    "plan": "......SSEE ...UULSSAA LL..OL..EL .EE...UULL EESS...... .LE.SMMUEE S.....AMMA ...OO..... MIEEMM.MME ..AALOSS.. AL..AAA.UA ..........",
-    "coordinacion": ".....LOOOS S.....ELAA ASE.A..MI. .I....IIEE LLLLA..... ...SLLEESS ..I...UUAA .SSSLOO... ..LEL.OOOS SLO.LLAAAA LO........ ..",
-    "conforme": "......ELAA ASEE.SLAAL L..IIILLOO ......SE.. .UUMLO...O OO........ ..",
-    "orden": "......SSI. .ELL..UUEE LSSLAAL.UU M.MMUUU.E. .LAAMMEE.A AALLLO.EL. EL.......S SOOO...... ..LLA.OOOL LEEL.EES.A ASAA..AAA. ........E. SSAA...LLA ALLOOO.... ......",
-    "listos": "......SS.A AA..LLAAAL LOO....... MAAMMMOSS. ..MUSSSAAA SSSOOOSS.. .......",
-    "noticia": ".....MMUSS SAAASSSOOS SS.....EE. OOO.EL..AA AAL....E.. ......ELL. MUUU.EE... EE.MIEEELO OLL..A..EE EL.EELA.AA L..ELLLSII IILLOO.... ..EELA.EL. ..FOOLMMOO OOSSAA.... .........",
-    "gente": ".....II.LA ...EEELSSE E....SSSEE LOOOLL.... .....",
-    "confirmacion": "......E... AAAAL..SOO OLOSS..MMI EEEL...... .EELL.MAAL L.OO..SIII .E..A..FLL OO.SEE.... ......"
+    "previa": ".....SEELL OOLLLEESSS .......... ..SAALEEEL L.AAAAS.LL IIESSS.ISE IIIIISSS.. .......... .MMAL..LS. ...UALLLO. .AAALL..SS UUL.LE..LA S..IISSSLL AASSS..... ...",
+    "partes": ".....LA..M MLEEUULLLL A.....SSEL LOOOLL.... .......I.. LLOOS..MMU ..EES.LUEE SLLLLOOOSS SS........",
+    "duda_previa": "....LLO... ..OLULLAAA MMMOOOSSS. ......EL.. .SE..SSEE. .LLOOLL... .....LIL.. UULLOOO... ..........",
+    "plan": "....AAAAAA SE..LEUUUL EELL.OL.EE L.....ELUU LLEES..... .......LEM MUESS.E..A ALL..AALL. ......SIIE L..EEL..LA SAALLLLLEE ........",
+    "coordinacion": "...AALA... SAALLILLA. ..LL.....E LUUULLEEES S......... .ELAALEEEM MIIIS...II EELLLAA... .......... LLLLLEEESS S......... .IIIII.... ......UAAL LLLOO..... .....AA..L ALLELESSS. .AA....... ..",
+    "conforme": ".........S I..EEMMAAL ESSS.EEE.. .......... .LE..MMOII ....ALLALL LOOLA..... ALLULA.... ......",
+    "avisame": "........SS III....... .MMOL..FFA AMMOOLL... .......... ...AAA...E ESA....OOL LAA....... SSEEEEMMEL LEEEL..OLI ISSSOOLLLL LEE....... .",
+    "orden": "...LLAA... OOLLLLEEL. ..ES....AL A....AAALL L....OLO.. MMU...EE.. E..L.UELLL LEEL...LLM ME...ALLOO EL..SE..SS EE..LLOOLL .......... ..AAL.ULAA ..LLL.ULA. .........",
+    "listos": ".....LLLIL UULAA..... SELLLOL... .........M MM...AMMOO S........",
+    "noticia": ".....MMUUS ..AASS.OOO OSSS...... .........L LLEOOOEL.. ..MMALLLEE .......... .........E EL.MMUUUE. ...E..MMME OL.....AAS EEL....... EELLA..... ALELLIILLO OO........ .......... ......ELAE L..FFOOLMM OOOSSAA... .........",
+    "reparo": "........MM LO........ .....LOS.. MMIIAAL... LLISO...E. ..OOMMIIIA A..MMU.... ESS.LLUESL LLLLOOOSSS ........",
+    "gente": ".....ILA.. LLMMUULAAS SSIIOOLLL. .SSSEELLOL L......... .",
+    "confirmacion": "......LO.. MMOOOMMAAA ...AAASSS. ......EELL L.MMUU...E ...SII..EE AAFFLOOLLL EE........ .."
   },
   "miradas": {
     "duda_previa": "carta",
     "plan": "carta",
     "coordinacion": "pareja",
     "conforme": "pareja",
-    "confirmacion": "pareja"
+    "avisame": "pareja",
+    "reparo": "pareja"
   },
   "mirada_a_pareja": {
     "previa": [
@@ -39,8 +42,8 @@
       0.52
     ],
     "orden": [
-      0.37,
-      0.74
+      0.29,
+      0.64
     ],
     "listos": [
       0.42,
@@ -51,6 +54,14 @@
     "coordinacion": [
       0.405,
       0.603
+    ],
+    "noticia": [
+      0.06,
+      0.255
+    ],
+    "reparo": [
+      0.53,
+      1.0
     ]
   },
   "gestos": {
@@ -59,12 +70,14 @@
     "duda_previa": "indicar",
     "plan": "recorrer",
     "coordinacion": "orientar",
-    "conforme": "asentir",
+    "conforme": "ofrecer",
     "orden": "recalcar",
     "listos": "asentir",
-    "noticia": "recalcar",
-    "gente": "preguntar",
-    "confirmacion": "asentir"
+    "noticia": "informar",
+    "gente": "contener",
+    "confirmacion": "tranquilizar",
+    "avisame": "acordar",
+    "reparo": "objetar"
   },
   "voces": {
     "uno": "piloto_a",
@@ -118,14 +131,14 @@
       0.55,
       "previa",
       "jefe",
-      "Muchachos, arrímense. Van a salir los cuatro, al sur de las islas."
+      "Señores, salen a las dieciséis. Van los cuatro al sur de las islas."
     ],
     [
       "plataforma",
       -1,
       "partes",
       "uno",
-      "¿Y los buques nuestros, señor?",
+      "Una pregunta, señor. ¿Y los buques nuestros?",
       "derecha"
     ],
     [
@@ -133,43 +146,50 @@
       0.2,
       "duda_previa",
       "jefe",
-      "Acá, en este sector, nos aseguran que no hay ninguno."
+      "Lo consultamos. En ese sector, ninguno."
     ],
     [
       "carta",
       -1,
       "plan",
       "jefe",
-      "Se juntan con el Hércules. Después, abajo, bien pegados al agua."
+      "Acá se reúnen con el Hércules. Después de cargar, siguen en rasante."
     ],
     [
       "pareja",
       0.1,
       "coordinacion",
       "uno",
-      "Dos, quedate a mi izquierda. Tres y Cuatro, del otro lado."
+      "A la salida del Hércules, quedate a mi izquierda. Tres y Cuatro, a la derecha."
     ],
     [
       "pareja",
       -1,
       "conforme",
       "dos",
-      "Quedate tranquilo. Te cubro yo.",
+      "Si le parece, le voy cantando la altura.",
       "derecha"
+    ],
+    [
+      "pareja",
+      -1,
+      "avisame",
+      "uno",
+      "Sí, por favor. A esa hora se pierde el horizonte."
     ],
     [
       "salida",
       0.15,
       "orden",
       "jefe",
-      "Si encuentran un buque navegando en el sector, la orden es atacar. ¿Está claro?"
+      "La orden es atacar todo buque que encuentren navegando en ese sector. ¿Alguna duda?"
     ],
     [
       "salida",
       -1,
       "listos",
       "uno",
-      "Está claro. Vamos, muchachos.",
+      "Ninguna, señor. Vamos.",
       "derecha"
     ],
     [
@@ -177,28 +197,28 @@
       0,
       "llamada",
       "torre",
-      "Trueno, de Gallegos. ¿Cómo me copia?"
+      "Trueno, Gallegos. ¿Cómo me recibe?"
     ],
     [
       "llamada",
       -1,
       "respuesta",
       "uno",
-      "Fuerte y claro, Gallegos. Los cuatro en vuelo."
+      "Gallegos, Trueno. Fuerte y claro. Cuatro en vuelo."
     ],
     [
       "llamada",
-      8,
+      6.8,
       "formacion",
       "dos",
-      "Dos en posición. A tu izquierda."
+      "Dos, en posición."
     ],
     [
       "falla",
       0,
       "falla",
       "cuatro",
-      "Uno, de Cuatro. Tengo una falla. Me vuelvo a Gallegos.",
+      "Uno, de Cuatro. Tengo una falla. No puedo continuar.",
       "derecha"
     ],
     [
@@ -206,14 +226,22 @@
       -1,
       "regreso_cuatro",
       "uno",
-      "Recibido, Cuatro. Avisá en cuanto llegues."
+      "Recibido, Cuatro. Regrese a Gallegos."
+    ],
+    [
+      "falla",
+      -1,
+      "despedida",
+      "cuatro",
+      "Regreso a Gallegos. Cuatro.",
+      "derecha"
     ],
     [
       "falla",
       -1,
       "tres_sigue",
       "tres",
-      "Tres, sigo con ustedes.",
+      "Tres, a su derecha.",
       "derecha"
     ],
     [
@@ -221,49 +249,56 @@
       0,
       "motor",
       "dos",
-      "Tenemos margen. Dale un poquito más de motor."
+      "Uno, un poco más de motor."
     ],
     [
       "descenso",
       0,
       "descenso",
       "uno",
-      "Ahí abrió un claro. Bajamos, muchachos. Ojo con el agua."
+      "Ahí hay un claro. Iniciamos el descenso."
     ],
     [
       "descenso",
       -1,
       "cubro",
       "dos",
-      "Te sigo. Voy un poco más alto."
+      "Dos, lo sigo."
+    ],
+    [
+      "aviso_bajo",
+      0,
+      "agua",
+      "dos",
+      "¡Uno, el agua! ¡Arriba!"
     ],
     [
       "contacto",
       0,
       "contacto",
       "dos",
-      "Trueno, allá adelante. ¿Ves eso?"
+      "Uno, de Dos. Buque al frente."
     ],
     [
       "contacto",
       -1,
       "avisto",
       "uno",
-      "Lo tengo. Se me pierde en el chubasco."
+      "Lo veo. Se pierde con la lluvia."
     ],
     [
       "primera",
       0,
       "silueta",
       "uno",
-      "Mirá la estructura que tiene arriba. Parece uno de los petroleros de las fotos."
+      "Tiene el armazón de los petroleros que vimos en las fotos."
     ],
     [
       "primera",
       -1,
       "visto",
       "tres",
-      "Sí, lo veo.",
+      "Tres. Distingo la chimenea, nada más.",
       "derecha"
     ],
     [
@@ -271,28 +306,28 @@
       -1,
       "orden_aire",
       "uno",
-      "Voy primero. Después, ustedes."
+      "Entro primero. Dos y Tres, detrás de mí."
     ],
     [
       "salida_este",
       0,
       "este",
       "uno",
-      "Salimos hacia el este. ¿Están los dos?"
+      "Salgo al este. Dos, Tres, ¿me ven?"
     ],
     [
       "salida_este",
       -1,
       "dos_este",
       "dos",
-      "Acá Dos, te veo."
+      "Dos, lo tengo a la vista."
     ],
     [
       "salida_este",
       -1,
       "tres_este",
       "tres",
-      "Tres, sin novedad.",
+      "Tres. Los veo a los dos.",
       "derecha"
     ],
     [
@@ -300,35 +335,42 @@
       0,
       "puerto",
       "uno",
-      "Mirá el humo sobre Puerto Argentino. Vamos a volver por donde entramos."
+      "Puerto Argentino a la vista. Invierto el rumbo."
     ],
     [
       "segunda",
       0,
       "otra_vez",
       "dos",
-      "Uno, ahí está otra vez el barco."
+      "Uno, de Dos. El buque, al frente."
     ],
     [
       "segunda",
       -1,
       "navega",
       "uno",
-      "Sí. Sigue navegando, como si nada."
+      "Sí… sigue navegando."
     ],
     [
       "silencio",
       0,
       "silencio",
+      "uno",
+      "Dos, ¿nos tiraron?"
+    ],
+    [
+      "silencio",
+      -1,
+      "sin_respuesta",
       "dos",
-      "¿Te diste cuenta? Ni un tiro nos hicieron."
+      "Negativo, señor. Yo no vi fuego."
     ],
     [
       "alivio",
       0,
       "alivio",
       "tres",
-      "¡Qué lindo, che! ¡Nos volvemos los tres!",
+      "¡Ahí lo veo al Dos! ¡Estamos los tres, señor!",
       "derecha"
     ],
     [
@@ -336,7 +378,7 @@
       -1,
       "vuelta_dos",
       "dos",
-      "¡Vamos, carajo! Nos vamos a casa."
+      "¡Los tres! Qué alegría…"
     ],
     [
       "noticia",
@@ -346,19 +388,173 @@
       "Muchachos, llegó el parte. El buque que vieron ayer era argentino. Era el Formosa."
     ],
     [
+      "noticia",
+      -1,
+      "reparo",
+      "dos",
+      "Pero… nos habían dicho que no había buques nuestros.",
+      "derecha"
+    ],
+    [
       "gente",
-      0.65,
+      0.42,
       "gente",
       "uno",
-      "¿Y la gente, señor?",
+      "¿Y la tripulación, señor?",
       "derecha"
     ],
     [
       "confirmacion",
-      0.25,
+      0.46,
       "confirmacion",
       "jefe",
-      "Están todos bien. El barco sigue a flote."
+      "No hubo bajas. El buque sigue a flote."
     ]
-  ]
+  ],
+  "pausas": {
+    "previa": 0.14,
+    "duda_previa": 0.23,
+    "coordinacion": 0.03,
+    "conforme": 0.06,
+    "orden": 0.12,
+    "llamada": 0.09,
+    "falla": 0.07,
+    "regreso_cuatro": 0.1,
+    "despedida": 0.22,
+    "descenso": 0.05,
+    "contacto": 0.07,
+    "silueta": 0.12,
+    "visto": 0.14,
+    "este": 0.03,
+    "dos_este": 0.02,
+    "otra_vez": 0.18,
+    "silencio": 0.32,
+    "alivio": 0.19,
+    "noticia": 0.74
+  },
+  "mantener_oyentes": [
+    "reparo"
+  ],
+  "mirada_a_instrumentos": {
+    "respuesta": [
+      0.42,
+      0.51
+    ],
+    "falla": [
+      0.29,
+      0.49
+    ],
+    "motor": [
+      0.24,
+      0.41
+    ],
+    "descenso": [
+      0.53,
+      0.62
+    ],
+    "cubro": [
+      0.17,
+      0.35
+    ],
+    "este": [
+      0.17,
+      0.29
+    ],
+    "puerto": [
+      0.51,
+      0.67
+    ]
+  },
+  "cortes_subtitulo": {
+    "previa": [
+      [
+        0.56,
+        "Van los cuatro"
+      ]
+    ],
+    "partes": [
+      [
+        0.51,
+        "¿Y los buques"
+      ]
+    ],
+    "plan": [
+      [
+        0.48,
+        "Después de cargar"
+      ]
+    ],
+    "coordinacion": [
+      [
+        0.51,
+        "Tres y Cuatro"
+      ]
+    ],
+    "avisame": [
+      [
+        0.43,
+        "A esa hora"
+      ]
+    ],
+    "orden": [
+      [
+        0.53,
+        "navegando"
+      ],
+      [
+        0.805,
+        "¿Alguna duda?"
+      ]
+    ],
+    "noticia": [
+      [
+        0.39,
+        "El buque"
+      ],
+      [
+        0.6,
+        "era argentino"
+      ],
+      [
+        0.825,
+        "Era el Formosa"
+      ]
+    ],
+    "confirmacion": [
+      [
+        0.435,
+        "El buque"
+      ]
+    ],
+    "falla": [
+      [
+        0.39,
+        "Tengo una falla"
+      ]
+    ],
+    "respuesta": [
+      [
+        0.59,
+        "Cuatro en vuelo"
+      ]
+    ],
+    "silueta": [
+      [
+        0.5,
+        "que vimos"
+      ]
+    ],
+    "alivio": [
+      [
+        0.46,
+        "¡Estamos"
+      ]
+    ],
+    "vuelta_dos": [
+      [
+        0.613,
+        "Qué alegría"
+      ]
+    ]
+  }
 }

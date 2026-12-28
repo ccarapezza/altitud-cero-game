@@ -53,15 +53,36 @@ target = Vector3(-0.26, 0.76, 0)
 end_target = Vector3(-0.13, 0.78, 0)
 fov = 24.0
 
+[sub_resource type="Resource" id="pilotos"]
+script = ExtResource("shot")
+lens = SubResource("mesa")
+eye = Vector3(6.92, 1.66, 5.38)
+end_eye = Vector3(6.39, 1.59, 5.61)
+target = Vector3(6.55, 1.53, 7.46)
+end_target = Vector3(6.37, 1.53, 7.46)
+fov = 34.
+
+[sub_resource type="Resource" id="escucha"]
+script = ExtResource("shot")
+lens = SubResource("corto")
+eye = Vector3(6.44, 1.592, 6.49)
+end_eye = Vector3(6.42, 1.567, 6.44)
+target = Vector3(7.20, 1.61, 7.47)
+end_target = Vector3(7.18, 1.55, 7.46)
+fov = 30.0
+
 [sub_resource type="Resource" id="noticia"]
 script = ExtResource("shot")
 light_cue = &"manana"
 track = &"noticia"
+reverse_cue = &"noticia"
+reverse_offset = 3.78
+reverse = SubResource("pilotos")
 lens = SubResource("mesa")
 cutaway = SubResource("vista_orden")
 caption = "Al día siguiente    /    Río Gallegos"
 note = "2 de mayo de 1982    ·    Operaciones"
-seconds = 6.45
+seconds = 9.9
 eye = Vector3(6.44, 1.775, 7.32)
 end_eye = Vector3(6.95, 1.61, 7.11)
 target = Vector3(6.32, 1.33, 5.16)
@@ -75,7 +96,7 @@ lens = SubResource("corto")
 cutaway = SubResource("vista_hangar")
 caption = "Río Gallegos    /    2 de mayo"
 note = "El parte de la escuadrilla"
-seconds = 2.98
+seconds = 2.54
 eye = Vector3(6.64, 1.591, 6.66)
 end_eye = Vector3(6.72, 1.612, 6.73)
 target = Vector3(7.21, 1.615, 7.44)
@@ -85,15 +106,18 @@ fov = 32.5
 [sub_resource type="Resource" id="confirmacion"]
 script = ExtResource("shot")
 track = &"confirmacion"
+reverse_cue = &"confirmacion"
+reverse_offset = 1.25
+reverse = SubResource("escucha")
 lens = SubResource("mesa")
 cutaway = SubResource("vista_seccion")
 caption = "Río Gallegos    /    2 de mayo"
 note = "El parte de la escuadrilla"
-seconds = 5.2
+seconds = 5.65
 eye = Vector3(6.97, 1.595, 6.48)
-end_eye = Vector3(6.74, 1.66, 6.24)
+end_eye = Vector3(6.93, 1.617, 6.43)
 target = Vector3(6.19, 1.50, 5.08)
-end_target = Vector3(6.15, 1.548, 5.09)
+end_target = Vector3(6.18, 1.516, 5.09)
 fov = 27.
 
 [resource]

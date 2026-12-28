@@ -75,6 +75,25 @@ def synthesize(voice, text, pitch, interior, path, rng):
     return levels, len(y)/SR
 
 
+def subtitle_breaks(key, text, cuts):
+    """Anclar cada corte al comienzo de una palabra del guion."""
+    result = []
+    previous, index = 0, 0
+    for cut in cuts:
+        if not isinstance(cut, list) or len(cut) != 2:
+            raise ValueError(f"Revisá el corte de subtítulo de {key}")
+        at, first_words = cut
+        if (type(at) not in (int, float) or not previous < at < 1
+                or not isinstance(first_words, str) or not first_words.strip()):
+            raise ValueError(f"Revisá el corte de subtítulo de {key}")
+        index = text.find(" "+first_words, index+1)+1
+        if not index:
+            raise ValueError(f"No se encontró «{first_words}» al inicio de una palabra de {key}")
+        result.extend((str(at), str(index)))
+        previous = at
+    return ", ".join(result)
+
+
 def validate(script):
     for actor, sheet in script.get("retratos_tierra", {}).items():
         if actor not in script["actores"] or not sheet.isidentifier() or not (ROOT/f"assets/textures/hangar/{sheet}.png").is_file():
@@ -87,6 +106,7 @@ def validate(script):
         if not name or not isinstance(unit, str) or not math.isfinite(pitch) or pitch <= 0:
             raise ValueError(f"Revisá los datos de {actor}")
     seen = set()
+    breaks = {}
     for group, at, key, actor, text, *position in script["tomas"]:
         if not group.isidentifier() or not key.isidentifier() or key in seen:
             raise ValueError(f"Bloque o clave inválida o repetida en {group}/{key}")
@@ -94,6 +114,7 @@ def validate(script):
             raise ValueError(f"Revisá el personaje, texto y tiempo de {key}")
         if position not in ([], ["izquierda"], ["derecha"]):
             raise ValueError(f"Posición inválida en {key}")
+        breaks[key] = subtitle_breaks(key, text, script.get("cortes_subtitulo", {}).get(key, []))
         seen.add(key)
     for actor, voice in script.get("voces", {}).items():
         if actor not in script["actores"] or not isinstance(voice, str) or not voice.isidentifier():
@@ -114,19 +135,33 @@ def validate(script):
     for key, gesture in script.get("gestos", {}).items():
         if key not in seen or not isinstance(gesture, str) or not gesture.isidentifier():
             raise ValueError(f"Revisá la toma y el gesto de {key}")
+    for key, gap in script.get("pausas", {}).items():
+        if key not in seen or type(gap) not in (int, float) or not 0 <= gap <= 5:
+            raise ValueError(f"Revisá la pausa después de {key}")
+    for key in script.get("mantener_oyentes", []):
+        if key not in seen:
+            raise ValueError(f"Revisá la intervención de {key}")
+    for key in script.get("cortes_subtitulo", {}):
+        if key not in seen:
+            raise ValueError(f"Revisá los subtítulos de {key}")
+    for key, window in script.get("mirada_a_instrumentos", {}).items():
+        if (key not in seen or not isinstance(window, list) or len(window) != 2
+                or not all(type(t) in (int, float) for t in window) or not 0 <= window[0] < window[1] <= 1):
+            raise ValueError(f"Revisá la mirada al tablero de {key}")
     for key, track in script.get("visemas", {}).items():
         if key not in seen or not isinstance(track, str) or not track.strip() or set(track) - set("AEIOUMSFL. "):
             raise ValueError(f"Revisá la toma y los visemas de {key}")
+    return breaks
 
 
-def generate(mission, model=None, text_only=False):
+def generate(mission, model=None, text_only=False, ensayo=False):
     if not mission.isidentifier():
         raise ValueError("Usá un identificador de misión sin espacios")
-    data = ROOT/"data/campaign"
+    data = ROOT/("tests/voces" if ensayo else "data/campaign")
     script = json.loads((data/f"{mission}_voces.json").read_text(encoding="utf-8"))
-    validate(script)
-    folder = ROOT/"assets/audio/radio"
-    if mission != "trueno":
+    breaks = validate(script)
+    folder = data/mission if ensayo else ROOT/"assets/audio/radio"
+    if not ensayo and mission != "trueno":
         folder /= mission
     if model:
         import numpy as np
@@ -172,10 +207,17 @@ def generate(mission, model=None, text_only=False):
         side = 1 if position == ["derecha"] else 0
         gesture = script.get("gestos", {}).get(key)
         acting = f'gesture = &"{gesture}"\n' if gesture else ""
+        if breaks[key]:
+            acting += f'subtitle_breaks = PackedVector2Array({breaks[key]})\n'
+        if key in script.get("pausas", {}):
+            acting += f'gap_after = {script["pausas"][key]}\n'
+        if key in script.get("mantener_oyentes", []):
+            acting += 'hold_listeners = true\n'
         focus = script.get("miradas", {}).get(key)
         if focus in ("carta", "pareja"):
             acting += f'focus = {1 if focus == "carta" else 2}\n'
-        for target, prop in (("pareja", "partner_window"), ("carta", "chart_window")):
+        for target, prop in (("pareja", "partner_window"), ("carta", "chart_window"),
+                             ("instrumentos", "instrument_window")):
             window = script.get("mirada_a_"+target, {}).get(key)
             if window:
                 acting += f'{prop} = Vector2({window[0]}, {window[1]})\n'
@@ -194,12 +236,13 @@ def generate(mission, model=None, text_only=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mision", default="trueno", help="nombre del archivo sin _voces.json")
+    parser.add_argument("--ensayo", action="store_true", help="usar guion, tomas y banco de tests/voces")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("modelo", nargs="?", type=Path, help="modelo de Piper para sintetizar y reemplazar los Ogg")
     mode.add_argument("--solo-texto", action="store_true", help="generar un borrador sin audio ni dependencias")
     mode.add_argument("--grabaciones", action="store_true", help="medir los Ogg existentes sin modificarlos")
     args = parser.parse_args()
     try:
-        generate(args.mision, args.modelo, args.solo_texto)
+        generate(args.mision, args.modelo, args.solo_texto, args.ensayo)
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError) as error:
         parser.error(str(error))

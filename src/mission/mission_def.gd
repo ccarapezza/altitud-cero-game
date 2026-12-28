@@ -38,6 +38,9 @@ enum ContactRule { FORBIDDEN, EXERCISE, LIVE, HISTORICAL }
 @export_group("Recorrido")
 @export var start_height := 300.0
 @export var descent_at := 3660.0
+## Altura sobre el nivel del mar para el aviso del numeral en el rasante.
+## Cero desactiva el bloque opcional aviso_bajo.
+@export var low_warning_m := 0.
 @export var report_at := 8600.0
 @export var vessel_at := 12100.0
 @export var observation_height := 135.0

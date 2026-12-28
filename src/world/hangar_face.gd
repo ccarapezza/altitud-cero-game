@@ -16,6 +16,7 @@ var _attention := 0.
 var _squint := 0.
 var _press := 0.
 var _waiting := 0.
+var _held_reaction := 0.
 var _expressiveness := 1.
 var _tilt_scale := 1.
 var tilt_angle := 0.
@@ -103,7 +104,7 @@ func _pulse(x: float, onset: float, peak: float, end: float) -> float:
 
 # La mirada cambia de punto antes que la cabeza. El gesto sale del guion
 # y de la fase de la frase, incluso si se silencia la voz.
-func direct(line: RadioCue, speaking: bool, p: float, delta: float) -> void:
+func direct(line: RadioCue, speaking: bool, p: float, delta: float, answering := false) -> void:
 	var tilt := 0.
 	var doubt := 0.
 	var press := 0.
@@ -111,11 +112,42 @@ func direct(line: RadioCue, speaking: bool, p: float, delta: float) -> void:
 	var attention := .43 if reading else .16
 	var offset := Vector2.ZERO
 	if line:
-		_waiting = .36 if speaking and line.gesture==&"preguntar" else 0.
+		_held_reaction = 0.
+		_waiting = 0.
+		if speaking and line.gesture in [&"preguntar",&"contener"]:
+			_waiting = .82 if line.gesture==&"contener" else .36
+		if line.gesture in [&"informar",&"objetar",&"contener"]:
+			_held_reaction = .9
 	else:
 		_waiting = maxf(0.,_waiting-delta)
+		_held_reaction = maxf(0.,_held_reaction-delta)
 	if speaking:
 		match line.gesture:
+			&"ofrecer":
+				doubt = .48*_pulse(p,.22,.65,.98)
+				tilt = .041*_pulse(p,.19,.62,1.)
+				attention += .33*smoothstep(.28,.7,p)
+			&"acordar":
+				tilt = -.035*_pulse(p,.05,.25,.46)
+				squint += .36*_pulse(p,.31,.68,.95)
+			&"informar":
+				attention = .37+.3*smoothstep(.41,.66,p)
+				squint = .25+.26*_pulse(p,.42,.68,1.)
+				tilt = -.027*_pulse(p,.07,.23,.48)
+				press = .52*smoothstep(.89,.98,p)
+			&"objetar":
+				doubt = .54+.34*_pulse(p,.08,.37,.79)
+				squint += .38*_pulse(p,.31,.54,.92)
+				tilt = .047*_pulse(p,.08,.49,.99)
+			&"contener":
+				doubt = .49+.33*_pulse(p,.21,.51,.92)
+				squint += .31*smoothstep(.32,.72,p)
+				attention = .58
+				tilt = -.037*smoothstep(.03,.52,p)
+				press = .46*smoothstep(.79,.91,p)
+			&"tranquilizar":
+				attention = .5-.28*smoothstep(.25,.65,p)
+				tilt = .025*_pulse(p,.02,.31,.63)
 			&"preguntar":
 				var start := _pulse(p,.0,.175,.38)
 				var emphasis := _pulse(p,.32,.55,.81)
@@ -141,6 +173,26 @@ func direct(line: RadioCue, speaking: bool, p: float, delta: float) -> void:
 			&"asentir":
 				squint = .18+.39*_pulse(p,.09,.23,.52)
 				tilt = -.031*_pulse(p,.3,.47,.7)
+	elif answering:
+		# Al aceptar la tarea, consulta la carta y vuelve a mirar al guía.
+		attention = .36+.32*smoothstep(.4,.71,p)
+		squint += .25*_pulse(p,.49,.74,.98)
+		tilt = -.023*_pulse(p,.3,.59,.9)
+		offset.y = .108*_pulse(p,.37,.445,.64)
+		press = .31*_pulse(p,.57,.82,1.)
+	elif line and line.gesture in CrewMotion.RESTRAINED:
+		# Primero se fija la mirada, después se tensa el labio.
+		var tension := 1.
+		if line.gesture==&"informar":
+			tension = smoothstep(.54,.71,p)
+		elif line.gesture==&"tranquilizar":
+			tension = 1.-smoothstep(.27,.65,p)
+		attention = .24+.43*tension
+		doubt = .56*tension
+		press = .14+.62*tension
+		squint += .26*tension
+		tilt = -.023*tension
+		offset.y = .029*_pulse(p,.43,.5,.58)
 	elif line:
 		# Al escuchar, primero acusa recibo y después coteja la carta.
 		var reaction := _pulse(p,.13,.31,.56)
@@ -164,9 +216,12 @@ func direct(line: RadioCue, speaking: bool, p: float, delta: float) -> void:
 			var glance := _pulse(seconds,.34,.43,.96)-.7*_pulse(seconds,1.34,1.45,2.1)
 			offset += Vector2(.017*glance,.027*maxf(0.,glance))
 	else:
-		press = .2
+		# El silencio que separa las voces todavía forma parte de la reacción.
+		var residual := smoothstep(0.,.48,_held_reaction)
+		press = .2+.43*residual
 		var hold := smoothstep(0.,.24,_waiting)
-		doubt = .65*hold
+		doubt = maxf(.65*hold,.48*residual)
+		attention += .37*residual
 		tilt = -.044*hold
 		squint += .35*hold
 		offset.x = -.027*hold

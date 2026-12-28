@@ -18,6 +18,8 @@ extends Resource
 @export var cutaway: FilmShot
 ## Contraplano desde el inicio de esta intervención hasta el siguiente plano.
 @export var reverse_cue: StringName
+## Segundos desde el inicio de la voz. Un valor negativo anticipa la reacción.
+@export var reverse_offset := 0.
 @export var reverse: FilmShot
 ## Acción del decorado en el reloj local del plano, independiente de la cámara.
 @export var action: StringName

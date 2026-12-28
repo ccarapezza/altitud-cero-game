@@ -97,6 +97,7 @@ briefing = ExtResource("8")
 lessons = Array[ExtResource("6")]([SubResource("alas"), SubResource("gas"), SubResource("pasada")])
 refuel = ExtResource("rev")
 descent_at = 8050.0
+low_warning_m = 32.0
 passage_at = 19000.0
 report_at = 29300.0
 contact_lead_m = 4400.0

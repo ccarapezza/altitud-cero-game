@@ -92,7 +92,7 @@ func _next() -> void:
 		if shot.reverse and not shot.reverse_cue.is_empty():
 			for entry in radio.bank.schedule(shot.track):
 				if entry.cue.id == shot.reverse_cue:
-					_reverse_at = entry.start
+					_reverse_at = clampf(entry.start + shot.reverse_offset,0.,_duration)
 					break
 		radio.play(shot.track)
 	else:

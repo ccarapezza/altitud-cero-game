@@ -213,12 +213,19 @@ func perform(line: RadioCue, strength: float, progress: float, delta: float) -> 
 	if not people.visible and action!=&"partir":
 		return
 	var who := line.role.id if line and line.role else &""
+	# Resolver el destinatario antes de recorrer el reparto. Si hay varios
+	# oyentes, sólo responde el compañero al que se dirige el orador.
+	var addressed: StringName
+	if line and line.gesture==&"acordar" and crew.has(who):
+		var mark := crew[who].place
+		addressed = mark.confidant if line.focus==RadioCue.Focus.PARTNER else mark.listener
 	var t := _age
 	var chart: Vector3 = $Mesa/Carta.position
 	for id in crew:
 		var body := crew[id]
 		var motion := body.motion
 		var speaking := who==id
+		motion.answering = id==addressed
 		motion.attend(body.member,body.place,line,who,progress)
 		var target := chart
 		if (not motion.reading or motion.glancing) and crew.has(motion.subject):
@@ -231,7 +238,7 @@ func perform(line: RadioCue, strength: float, progress: float, delta: float) -> 
 				target.y = chart.y
 		if body.expression:
 			body.expression.reading = motion.reading
-			body.expression.direct(line,speaking,motion.progress,delta)
+			body.expression.direct(line,speaking,motion.progress,delta,motion.answering)
 		var local_target := body.transform.affine_inverse()*target
 		var here := body.expression.eye_position() if body.expression else body._joint("head")
 		if body.departure>0. and body.helmet:

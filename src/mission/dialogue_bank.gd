@@ -20,7 +20,7 @@ func schedule(track: StringName) -> Array[Entry]:
 		entry.cue = cue
 		entry.start = maxf(available,cue.at)
 		entry.end = entry.start + cue.duration()
-		available = entry.end + gap
+		available = entry.end + (cue.gap_after if cue.gap_after >= 0. else gap)
 		entries.append(entry)
 	return entries
 

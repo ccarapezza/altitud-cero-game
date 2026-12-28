@@ -46,11 +46,23 @@ var _drift_m := 0.
 var _turning := false
 var _steady := 0.
 var _contact := false
+var _warned_low := false
 var _reunited := false
 var _answer_after := 0.
 
 func _duration(track: StringName) -> float:
 	return lines.duration(track) if lines else 0.
+
+## Una sola llamada en el rasante, sin pisar la orden de descenso ni el avistaje.
+func _check_height(x: float) -> void:
+	if _warned_low or _contact or definition.low_warning_m <= 0. or player.altitude_m() >= definition.low_warning_m:
+		return
+	var remaining := definition.report_at - definition.contact_lead_m - x
+	var time := _duration(&"aviso_bajo")
+	var speed := maxf(1.,player.velocity.x*player.tuning.meters_per_unit)
+	if time > 0. and _since > _duration(&"descenso")+.3 and remaining > speed*(time+.6):
+		_warned_low = true
+		transmission.emit(&"aviso_bajo")
 
 func _practice(x: float, delta: float) -> void:
 	if lesson and x >= lesson.end_m:
@@ -188,6 +200,7 @@ func _physics_process(delta: float) -> void:
 				_change(Leg.DESCENT)
 				transmission.emit(&"descenso")
 		Leg.DESCENT:
+			_check_height(pos.x)
 			# La elipsis sólo se ofrece lejos del contacto y en vuelo estable.
 			if _passage_ready(pos.x,delta):
 				_passed = true

@@ -8,6 +8,7 @@ const Clip := preload("res://src/world/crew_clips.gd")
 const HANDS := preload("res://data/personal/animaciones/manos.tres")
 const GESTURES := [&"convocar",&"preguntar",&"indicar",&"recorrer",&"orientar",
 		&"asentir",&"recalcar",&"despejar",&"apoyo"]
+const RESTRAINED := [&"informar",&"objetar",&"contener",&"tranquilizar"]
 var _clips: Dictionary[StringName,Clip] = {}
 var digits: Animation
 var finger_phase := 0.
@@ -31,6 +32,7 @@ var _entries := PackedFloat32Array()
 var subject: StringName
 var reading := true
 var glancing := false
+var answering := false
 var progress := 0.
 var torso := Vector2.ZERO
 var bank := 0.
@@ -76,6 +78,12 @@ func accent(gesture: StringName, p: float) -> Vector4:
 		&"asentir":
 			right = .65*_beat(p,.12,.49,.95)
 			left = .42*_beat(p,.31,.62,.96)
+		&"ofrecer":
+			right = .42*_beat(p,.08,.34,.82)
+			nod = -.32*_beat(p,.35,.76,1.)
+		&"acordar":
+			nod = .72*_beat(p,.01,.15,.32)-.14*_beat(p,.2,.32,.43)
+			reach = .26*_beat(p,.29,.62,.97)
 	return Vector4(right,left,reach,nod)
 
 func _during(interval: Vector2, p: float) -> bool:
@@ -128,24 +136,32 @@ func _hands(line: RadioCue, speaking: bool, bias: float, dt: float) -> void:
 	if line:
 		var clip_name := line.gesture
 		var p := progress
+		var scale := 1.
+		# En una conversación entre dos, acompañar la pregunta con una
+		# sola mano libre. El otro brazo sigue cargado sobre el casco.
+		if speaking and clip_name==&"ofrecer":
+			clip_name = &"asentir"
+			scale = .58
 		if not speaking:
 			clip_name = &"despejar" if line.gesture==&"recorrer" else &"apoyo"
+			if line.gesture in RESTRAINED:
+				scale = .23
 			p = clampf(p+.13*bias,0.,1.) if clip_name==&"despejar" else p
 		if clip_name in GESTURES and Clip.LIBRARY.has_animation(clip_name):
 			if not _clips.has(clip_name):
 				_clips[clip_name] = Clip.new(clip_name)
 			var clip := _clips[clip_name]
-			chest = clip.at(&"pecho",p)
+			chest = clip.at(&"pecho",p)*scale
 			if clip_name==&"apoyo":
 				chest *= Vector3(1.,bias,bias)
 			else:
 				if HANDS.has_animation(clip_name):
 					digits = HANDS.get_animation(clip_name)
 					finger_phase = maxf(0.,p-.04/maxf(.1,line.duration()))
-				r = clip.at(&"mano_r",p)
-				l = clip.at(&"mano_l",p)
-				palm_r = clip.at(&"palma_r",p)
-				palm_l = clip.at(&"palma_l",p)
+				r = clip.at(&"mano_r",p)*scale
+				l = clip.at(&"mano_l",p)*scale
+				palm_r = clip.at(&"palma_r",p)*scale
+				palm_l = clip.at(&"palma_l",p)*scale
 				# Separar el arco de salida del de vuelta. La muñeca se
 				# adelanta al acento y gira al recoger la mano. En la mesa
 				# quedan intactos los puntos de apoyo del clip.
@@ -181,7 +197,7 @@ func attend(member: CrewMember, place: CrewPlace, line: RadioCue, speaker: Strin
 	var speaking := place.slot==speaker
 	var delay := 0. if speaking else minf(.8,member.reaction/maxf(.1,line.duration()))
 	progress = clampf((p-delay)/(1.-delay),0.,1.)
-	if p<delay:
+	if p<delay or (not speaking and line.hold_listeners):
 		return
 	var next := speaker
 	var chart := line.focus==RadioCue.Focus.CHART
@@ -192,6 +208,10 @@ func attend(member: CrewMember, place: CrewPlace, line: RadioCue, speaker: Strin
 		chart = chart or glancing
 	elif line.gesture==&"convocar":
 		chart = progress>.49+member.reaction*.53
+	elif line.gesture==&"tranquilizar":
+		# El alivio llega después de oír la respuesta, no al abrir la boca
+		# el oficial. Queda la vista baja durante el silencio del último plano.
+		chart = progress>.56+member.reaction
 	if chart!=reading or (not chart and next!=subject):
 		_retarget = true
 	subject = next
@@ -262,6 +282,28 @@ func sample(member: CrewMember, line: RadioCue, speaking: bool, voice: float, de
 				touch += side*.49*_beat(p,.1,.28,.57)
 				target.z += .29*_beat(p,.21,.51,.98)
 				lift.y = .6*_beat(p,.24,.48,.64)
+			&"ofrecer":
+				touch.y = .65*_beat(p,.11,.44,.85)
+				target.z += .19*_beat(p,.23,.62,1.)
+			&"acordar":
+				target.w += .28*_beat(p,.52,.73,.92)
+				touch = side*.44*_beat(p,.36,.62,.84)
+			&"informar":
+				# Peso en las palmas. No rematar la noticia con un ademán de orden.
+				target.w = .16*_beat(p,.08,.22,.38)-.19*_beat(p,.54,.68,.92)
+				target.z = -.29*_beat(p,.38,.74,1.)
+				touch = side*.69*_beat(p,.24,.6,.96)
+			&"objetar":
+				shift = -.31*bias*_beat(p,.07,.33,.87)
+				target.w = -.37*_beat(p,.1,.39,.85)
+				touch.y = .77*_beat(p,.31,.63,.95)
+			&"contener":
+				target.w = -.38*_beat(p,.08,.58,.98)
+				target.z = .47*_beat(p,.02,.51,1.)
+				touch = side*.62*_beat(p,.01,.26,.95)
+			&"tranquilizar":
+				target.w = .46*_beat(seconds,.12,.46,.93)
+				target.z = .18*_beat(p,.02,.27,.69)
 			&"orientar":
 				target.w += .4*_beat(p,.48,.58,.7)
 				point = .58*_beat(p,.04,.26,.57)
@@ -300,14 +342,33 @@ func sample(member: CrewMember, line: RadioCue, speaking: bool, voice: float, de
 			&"asentir":
 				target.w = .31*_beat(p,.19,.33,.53)
 				hand *= .4
+			&"acordar":
+				if answering:
+					# Un solo asentimiento al terminar de escuchar la indicación.
+					target.w = .54*_beat(p,.69,.79,.91)-.09*_beat(p,.91,.95,1.)
+					target.z = .13*_beat(p,.36,.51,.67)
+					touch = side*.3*_beat(p,.59,.79,.98)
+			&"informar", &"objetar", &"contener", &"tranquilizar":
+				# Ante la noticia, interrumpir el cambio de apoyo habitual.
+				# Los dedos se cierran primero y el pecho retrocede después.
+				var relief := line.gesture==&"tranquilizar"
+				var start := .29 if relief else (.52 if line.gesture==&"informar" else .09)
+				var react := _beat(p,start,start+.22,1.)
+				target = Vector4(0.,0.,-.42*react,(.38 if relief else -.26)*react)
+				touch = side*(.19 if relief else .83)*react
+				hand = .14*react
 		target.x = hand*side.x
 		target.y = hand*side.y
-		touch += side*.38*_beat(p,.24,.43,.66)
+		if line.gesture not in RESTRAINED:
+			touch += side*.38*_beat(p,.24,.43,.66)
 		if reading:
 			lift = side*.27*_beat(p,.52,.66,.75)
 		# Al escuchar, corregir el apoyo una vez según la lateralidad del
 		# actor. Los dos oyentes no vuelven juntos a la pose de reposo.
 		var transfer := _beat(p,.08,.36+.13*bias,.96)
+		if line.gesture in RESTRAINED:
+			transfer *= .18
+			attend_map *= .18
 		shift = -bias*(attend_map*.38+.47*transfer)
 		target.z += (.14-.15*bias)*transfer
 	else:
