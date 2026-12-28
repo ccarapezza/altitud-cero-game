@@ -66,9 +66,36 @@ La [historia de la Fuerza Aérea, capítulo 8, OF 1110](https://www.asociacionat
 
 Los [retratos de Tres y Cuatro y las instrucciones de generación](retratos-trueno.md) usan la hoja de Dos como referencia. Se crearon con ImageGen y se animan mediante las mismas cuatro expresiones. Las caras representan personajes ficticios.
 
-Las [34 tomas de la misión](../guiones.html#m1) y las [24 del tutorial](../guiones.html#observacion) parten de una sola voz de prueba de Piper, [es_AR-daniela-high](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_AR/daniela/high/MODEL_CARD), con los créditos indicados para la maqueta. [Locución](../../tools/locucion.py) cambia el tono por personaje y calcula la amplitud para animar el diálogo. Las once líneas de tierra de Trueno usan ganancia lineal y marcas de labios aproximadas a partir de los fonemas de Piper. Las 23 de vuelo conservan el filtro de banda, el ruido y el clic de transmisión. Los diálogos son originales. Los testimonios escritos del archivo se mantienen separados. Quedan pendientes el reparto definitivo y la revisión de créditos y licencias antes de distribuir.
+Para las [24 tomas del tutorial de observación](../guiones.html#observacion) se usó una voz de prueba de Piper, [es_AR-daniela-high](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_AR/daniela/high/MODEL_CARD), con los créditos indicados para la maqueta. [Locución](../../tools/locucion.py) cambia el tono por personaje en esta versión.
 
-El [resumen de la misión](trueno-historia.mp4) reúne capturas con sonido de Godot 4.6.3. Se recortaron tiempos de vuelo y se combinaron varios intentos con el piloto automático de pruebas de [TruenoSmoke](../../tests/campaign/trueno_smoke.gd). La duración y la reserva del parte que cierra el video son las del ensayo abreviado. Los perfiles de color, los diálogos y los rótulos pertenecen al juego.
+El [resumen de la misión](trueno-historia.mp4) reúne capturas de una versión anterior de Godot con las voces de prueba. Se recortaron tiempos de vuelo y se combinaron varios intentos con el piloto automático de [TruenoSmoke](../../tests/campaign/trueno_smoke.gd).
+
+## Trueno · Voces de campaña con ElevenLabs
+
+Las [39 intervenciones](../guiones.html#m1) se escribieron para el juego. Se produjeron con [Text to Dialogue](https://elevenlabs.io/docs/api-reference/text-to-dialogue/convert-with-timestamps), modelo `eleven_v4` en español. Se eligieron seis voces de catálogo para el [reparto de ficción](../../data/campaign/trueno_1982_voces.json).
+
+| Papel | Voz de catálogo |
+| --- | --- |
+| Operaciones | zuben-carlos |
+| Gallegos | zuben-chelo |
+| Uno | Nicolas · Hombre Argentino Porteño |
+| Dos | Agustin · Conversational & Expressive |
+| Tres | zuben-lisandro |
+| Cuatro | zuben-facundo |
+
+Los [registros de mayo de 1982](../guiones.html#escucha) se consultaron para dirigir el ritmo, las pausas y los cambios de registro. Ninguna voz histórica fue clonada ni incorporada a las pistas. La oferta de vigilar la altura, el aviso sobre el agua y las réplicas del regreso son dramatizaciones. La [historia de la FAA](https://www.asociacionatta.com.ar/Libros/La-Fuerza-Aerea-en-Malvinas-Tomo-I.pdf#page=275) documenta el alivio de los numerales en la salida del 1 de mayo.
+
+La edición parte de diálogos grabados de corrido, separados en las pausas de cada turno. En tierra, las trece tomas conservan las respiraciones y llevan un ajuste de nivel con una reflexión breve del hangar. Las marcas de tiempo por letra sirven para aproximar las formas de la boca a 30 muestras por segundo. Las 26 tomas de vuelo llevan un filtro de banda, compresión, ruido y clics de radio. Se guardan en el [banco de la misión](../../assets/audio/radio/trueno_1982/) y se reproducen sin conexión. Queda pendiente revisar las condiciones de uso y los créditos del reparto antes de la distribución.
+
+El [video de 35 s](trueno-eleven.mp4), el [WAV](trueno-eleven.wav) y el [MP3](trueno-eleven.mp3) se obtuvieron de [VocesTrueno](../../tests/VocesTrueno.tscn) a 24 cuadros por segundo. Las [voces solas](trueno-eleven-voces.mp3) mantienen los tiempos del video sin el filtro de transmisión ni el [motor](../../assets/audio/aire.ogg). El extracto lee las tomas de la misión y cambia el momento de entrada de tres líneas para presentar cada plano. En el juego el aviso de altura depende de la maniobra del jugador.
+
+La [previa y el regreso](trueno-dialogos.mp4) se capturaron juntos en [GuionTrueno](../../tests/GuionTrueno.tscn) con Godot 4.6.3, Forward+ y 24 cuadros por segundo. El ensayo presenta el regreso sin bombas. Ambas escenas se abren con F6. Para recompilar el banco desde los Ogg incluidos, ver [Secuencias y radio](../campana.md#secuencias-y-radio).
+
+## Trueno Uno · Prueba de reparto
+
+La [audición de 21 segundos](../guiones.html#casting-uno) usa una voz de ficción creada con Sound para el español argentino. Las siete intervenciones corresponden a un borrador anterior de Trueno. Se editaron pausas, niveles y el ritmo de la pregunta final. Las tres transmisiones de vuelo llevan filtro de radio, ruido y clics sintetizados, con el [motor](../../assets/audio/aire.ogg) y el [viento](../../assets/audio/viento.ogg) del juego. Las cuatro frases de tierra conservan la voz limpia.
+
+El [WAV a 48 kHz](trueno-uno-audicion.wav) y su [copia en MP3](trueno-uno-audicion.mp3) son material de evaluación. La comparación reproduce también las tomas actuales de la misión, que usan el texto revisado.
 
 ## Río Gallegos · Plan en el hangar
 
@@ -250,6 +277,23 @@ El juego lee de `assets/` la pintura del cielo, los ambientes, los dos bancos de
 
 La ficha del Formosa recoge el testimonio de [Juan Cristóbal Gregorio](https://fundacionmalvinas.org/1-de-mayo/). El intercambio de Parca figura en [Alfredo A. Cano, Recuerdos transporteros, pág. 136](https://www.asociacionatta.com.ar/Libros/Malvinas-1982-Cano.pdf#page=136). El texto del 8 de junio cita las palabras atribuidas a Carballo en un relato recogido por [Rosana Guber, p. 241](https://www.argentina.gob.ar/sites/default/files/ar_faa_mlv_c79_020.pdf#page=45). Se muestran en el archivo escrito, separado del diálogo dramatizado.
 
+## Super Étendard
+
+El [3-A-202](sue-babor.webp) y la segunda matrícula 3-A-203 se generaron con [etendard.py](../../tools/etendard.py) y [etendard_paint.py](../../tools/etendard_paint.py). La célula tiene 27.294 triángulos y el conjunto de pilones, depósito y AM39 suma 3.304. Comparten pintura, normales y canales de oclusión, rugosidad y metal de 2048 × 2048. Las calcas variables tienen su propia hoja de 1024 × 1024. El exportador, el doble de vuelo del piloto y la preparación de bordes y normales se comparten con el A-4B. Las fotos y planos se usaron para observación. Las mallas, insignias y texturas se construyeron en el proyecto.
+
+- **Salida y matrículas.** La [Historia de la Aviación Naval Argentina, tomo III, capítulo 36](https://www.radarmalvinas.com.ar/informes/av%20naval%20ct.pdf#page=343) identifica los 3-A-202 y 3-A-203 asignados a Bedacarratz y Mayora. La [fotografía de los mecánicos del 4 de mayo](https://tn.com.ar/sociedad/2022/05/04/guerra-de-malvinas-hace-40-anos-los-cazas-argentinos-hundieron-al-destructor-ingles-hms-sheffield/) permite comparar la posición de ARMADA, la matrícula y el misil. La vista representa la salida previa al ataque, sin marcas de buques alcanzados.
+- **Silueta.** La [ficha de la Armada Argentina](https://www.argentina.gob.ar/node/169368) da 14,31 m de largo y 9,60 m de envergadura. Las [tres vistas de perfil, planta y frente](https://aviationsmilitaires.net/media/views/etendard_1_3v.jpg) y el [plano de FAS](https://man.fas.org/dod-101/sys/ac/row/etendard-line.gif) orientan el ala, la deriva, las entradas laterales y el fuselaje. La versión corresponde al Super Étendard original con [Atar 8K50](https://www.dassault-aviation.com/en/passion/aircraft/military-dassault-aircraft/super-etendard/).
+- **Pintura.** En [esta foto de entrenamiento de 1982](https://commons.wikimedia.org/wiki/File:Etendard_en_1982.jpg) aparecen el 202 y el 204. Se usó para leer anclas y numerales superiores. El [boletín Entre Tracas y Cuadernas](https://www.geocities.ws/modelistasbrownianos_archivo02/narmada57/index.html) y la [reseña del esquema naval](https://patrullerasargentinas.blogspot.com/2023/07/dassault-breguet-super-etendard-suesem.html) describen el gris azulado, los bajos blancos, las anclas negras inferiores y el timón. Las fotos del [0752 preservado](https://arqueologiaaeronautica.blogspot.com/2013/05/dassault-breguet-super-etendard-mat-3.html) ayudan a ubicar el serial y las tapas. La leyenda del portaaviones, las advertencias pequeñas, el desgaste y los tonos son interpretaciones. No hay confirmación fotográfica de cada rótulo para ese día.
+- **Configuración.** El [análisis de Revista de Marina](https://revistamarina.cl/revistas/1988/5/jordan.pdf#page=4) sitúa el AM39 a la derecha y el tanque de 1.100 litros a la izquierda. La [Revista General de Marina](https://armada.defensa.gob.es/archivo/rgm/2013/11/cap07.pdf#page=4) cita 400 nudos después del reabastecimiento. Elegimos 300 m de altura para dar margen al jugador en los primeros virajes.
+- **Vuelo.** El [informe técnico de Forecast International](https://www.forecastinternational.com/archive/disp_old_pdf.cfm?ARC_ID=998#page=2) y la [tabla de características recopilada por Machtres](https://machtres.com/lang1/superetendard.html) sirven de referencia para el empuje, la superficie y la velocidad máxima a baja altura. Los [ensayos de juego](../campana.md#super-étendard) distinguen las referencias de los valores estimados, incluida la penalización de las cargas. El motor usa el bucle de audio del proyecto con otro tono y respuesta al gas.
+- **Cabina y presentación.** La [vista del puesto de pilotaje](https://x.com/MarianoSciaroni/status/1427637933234925569) orienta el arco del parabrisas y el vidrio central. La vista interior conserva los cinco relojes del juego. La ropa del piloto es genérica. El [video](sue-vuelo.mp4) y las vistas `sue-*.webp` se grabaron en [Godot 4.6.3](../../tests/campaign/screens.gd). La cámara de inspección acompaña al avión durante los primeros 143 cuadros. Siguen las cámaras jugables sobre el mismo vuelo asistido. El video dura 13 s, sin audio, a 1600 × 900 y 30 cuadros por segundo.
+
 ## Uso
 
 Material interno de preproducción. Antes de distribuir, registrar revisión, permisos y créditos. Revisar también el [cuestionario de contenido de Steamworks](https://partner.steamgames.com/doc/gettingstarted/contentsurvey) si el público recibe material creado con asistencia de IA.
+
+## Agave y guía de Sheffield
+
+Las seis láminas `sheffield-agave-01.webp` a `sheffield-agave-06.webp` son capturas de los dibujos originales de [BriefingDeck](../../src/campaign/briefing_deck.gd) y [AgavePlot](../../src/campaign/agave_plot.gd) sobre el papel del juego. El texto, los hechos históricos y los créditos están en [agave.tres](../../data/campaign/agave.tres). El [PDF para consulta](agave-laminas.pdf) reúne las seis capturas con el teclado predeterminado y omite el pie de navegación. Las siluetas, el perfil, la persistencia del tubo, el contorno celeste y la señal de dos pulsos son ilustraciones de juego. La [guía del equipo](../agave.html#equipo) reúne las referencias técnicas. Las discrepancias entre la historia naval, la reconstrucción del Observatorio y el testimonio de Mayora se detallan en el [archivo de la misión](../agave.html#archivo).
+
+[SheffieldScreens](../../tests/campaign/sheffield_screens.gd) prepara los estados de las capturas del ensayo, el vuelo y el ejemplo de carga. [SheffieldTape](../../tests/campaign/sheffield_tape.gd) genera la [práctica de mesa](agave-practica.mp4) a 30 cuadros por segundo, sin audio, y dos vuelos de control acelerados. [Instrucciones de reproducción](../campana.md#repetir-las-pruebas).

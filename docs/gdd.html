@@ -24,7 +24,7 @@
 </div></nav>
 
 <header class="hero cover"><div class="wrap">
-  <div class="tag">GDD · Preproducción · v0.4 · 17 dic 2026</div>
+  <div class="tag">GDD · Preproducción · v0.5 · 25 dic 2026</div>
   <h1>ALTITUD <span>CERO</span></h1>
   <div class="sub">Malvinas · 1982</div>
   <p class="hook">El agua corre debajo de las alas. Una voz te pide que confirmes lo que viste. ¿Te quedás unos segundos más o guardás combustible para volver?</p>
@@ -33,6 +33,7 @@
     <a class="chip" href="#controles">Teclado y joystick</a>
     <a class="chip" href="#motor">Motor y POC</a>
     <a class="chip" href="#m1">Trueno · 2 min 53 s</a>
+    <a class="chip" href="#m2">Sheffield · 47 s</a>
     <a class="chip" href="#reabastecimiento">Reabastecimiento · 77 s</a>
     <a class="chip" href="armamento.html#practica">Armamento del A-4B · 17 s</a>
     <a class="chip" href="#pintura">Pintura del A-4B</a>
@@ -65,7 +66,7 @@
 <section id="godot">
   <div class="kicker">Juego en Godot · Capturas de la primera salida</div>
   <h2>Al mando del A-4B</h2>
-  <p class="lead">Abrí <code>project.godot</code>, pulsá F5 y elegí <strong>Iniciar misión → Ver el plan y volar</strong>. En el <a href="#m1">hangar de Río Gallegos</a> conocés la orden de vuelo. Salís en formación, cargás en el aire y llevás la escuadrilla hasta las islas. Para ir directo al último tramo, abrí <a href="../tests/Trueno.tscn">Trueno.tscn</a> con F6.</p>
+  <p class="lead">Abrí <code>project.godot</code>, pulsá F5 y elegí <strong>Misión 1 · Trueno → Ver el plan y volar</strong>. En el <a href="#m1">hangar de Río Gallegos</a> conocés la orden de vuelo. Salís en formación, cargás en el aire y llevás la escuadrilla hasta las islas. Para ir directo al último tramo, abrí <a href="../tests/Trueno.tscn">Trueno.tscn</a> con F6.</p>
   <figure class="study">
     <a href="estudio/mandos-portada.webp"><img src="estudio/mandos-portada.webp" width="1280" height="720" loading="lazy" alt="Portada de Altitud Cero con el A-4B en vuelo, camuflaje oliva y ocre, escarapelas y bandera en la deriva"></a>
     <figcaption>La portada comparte el modelo del avión, el cielo y el mar con la salida. La cámara acompaña al avión mientras elegís.</figcaption>
@@ -208,7 +209,7 @@
       <tr id="perspectiva"><td class="hl">Vuelo y cámara</td><td><code>Aircraft</code>, <code>PilotIntent</code>, teclado y mando. Cámara de seguimiento, cabina y ¾. Física e interpolación separadas.</td><td>La campaña conserva la cámara elegida al reintentar. Queda comparar la sensación de vuelo con mando físico.</td></tr>
       <tr id="triangulo"><td class="hl">Agua, combustible y radar</td><td>El triángulo del GDD existe como abstracción arcade. Hay consumo variable, planeo, indicadores y recompensa de rasante. El KC-130 transfiere combustible a la reserva del avión. <i>Wave Skimmer Overdrive</i> ya tiene una traza de prueba.</td><td>El equilibrio del modo pasivo sigue abierto. El Acto I no reproduce toda la presión de campaña. Falta probar la dificultad del acople con mando físico.</td></tr>
       <tr><td class="hl">Misión y combate</td><td><code>Campaign.tscn</code> incluye parte, plan en el hangar, prácticas en vuelo, reabastecimiento, descenso, cruce, dos pasadas, regreso y parte en tierra. <code>Training.tscn</code> abre el combate arcade de tres actos.</td><td>Validar el ritmo y la lectura con personas. Los sistemas del polígono siguen siendo de prueba.</td></tr>
-      <tr id="hud"><td class="hl">Imagen y sonido</td><td>A-4B, mercante y costa en 3D. <a href="direccion.html#instrumentos">Tablero analógico</a> alimentado por <code>HudState</code>, <a href="guiones.html#m1">34 tomas y dos escenas de diálogo en tierra</a>, música y ambiente.</td><td>Revisar cabina, pintura y equipo por variante. Evaluar voces definitivas, mezcla y rendimiento.</td></tr>
+      <tr id="hud"><td class="hl">Imagen y sonido</td><td>A-4B, mercante y costa en 3D. <a href="direccion.html#instrumentos">Tablero analógico</a> alimentado por <code>HudState</code>, <a href="guiones.html#m1">39 tomas y dos escenas de diálogo en tierra</a>, música y ambiente.</td><td>Revisar cabina, pintura y equipo por variante. Evaluar voces definitivas, mezcla y rendimiento.</td></tr>
       <tr><td class="hl">Progreso y entrega</td><td>Preferencias locales de control, movimiento, HUD, voces, subtítulos y volumen. El resultado se consulta al volver.</td><td>Faltan persistencia de progreso, localización y exportación de distribución.</td></tr>
     </tbody>
   </table>
@@ -218,13 +219,13 @@
 <section id="m1">
   <div class="kicker">Primera salida · Reconstrucción jugable en Godot</div>
   <h2>Trueno · 1 de mayo</h2>
-  <p class="lead">«¿Y los buques nuestros, señor?» En la mesa de Río Gallegos les aseguran que el sector está despejado. Más tarde, entre la lluvia y la última luz, los pilotos ven una silueta que les resulta familiar. Vas al frente de cuatro Skyhawk. Lo que hagas al encontrarte con el buque queda en tu parte de vuelo.</p>
+  <p class="lead">«Una pregunta, señor. ¿Y los buques nuestros?» En la mesa de Río Gallegos les aseguran que el sector está despejado. Más tarde, entre la lluvia y la última luz, los pilotos ven una silueta que les resulta familiar. Vas al frente de cuatro Skyhawk. Lo que hagas al encontrarte con el buque queda en tu parte de vuelo.</p>
   <figure class="study">
     <video controls playsinline preload="none" poster="estudio/trueno-historia.jpg" src="estudio/trueno-historia.mp4" aria-label="Selección de escenas jugadas de Trueno con audio y subtítulos. Incluye el desenlace"></video>
-    <figcaption><a href="estudio/trueno-historia.mp4">Resumen con desenlace · 2 min 53 s</a> · <a href="guiones.html#m1">Guion y 34 tomas de voz</a> · <a href="estudio/personal/trueno-hangar.mp4">Hangar del tutorial de observación</a>.</figcaption>
+    <figcaption><a href="estudio/trueno-historia.mp4">Resumen con las voces anteriores · 2 min 53 s</a> · <a href="guiones.html#m1">Guion y 39 tomas de voz</a> · <a href="estudio/personal/trueno-hangar.mp4">Hangar del tutorial de observación</a>.</figcaption>
   </figure>
   <h3 id="ficha-avion">Ficha de vuelo del C-215</h3>
-  <p>Al elegir <strong>Iniciar misión</strong>, podés examinar el avión mientras se prepara el hangar. Usá <strong>Tab</strong>, <strong>X del mando</strong> o las pestañas para pasar de la sonda, el ala y la cabina a la vista frontal. Ahí se distinguen las tres bombas del soporte central y los dos tanques de combustible. En el tutorial de observación quedan libres los anclajes centrales.</p>
+  <p>Al elegir <strong>Misión 1 · Trueno</strong>, podés examinar el avión mientras se prepara el hangar. Usá <strong>Tab</strong>, <strong>X del mando</strong> o las pestañas para pasar de la sonda, el ala y la cabina a la vista frontal. Ahí se distinguen las tres bombas del soporte central y los dos tanques de combustible. En el tutorial de observación quedan libres los anclajes centrales.</p>
   <figure class="study">
     <video controls playsinline preload="none" poster="estudio/ficha-a4b-sistemas.webp" src="estudio/ficha-a4b.mp4" aria-label="Ficha del A-4B en Godot. Las líneas señalan cada sistema y el avión gira para mostrar las cargas de Trueno."></video>
     <figcaption><a href="estudio/ficha-a4b.mp4">Ficha en movimiento · 14 s</a> · <a href="estudio/ficha-a4b-sistemas.webp">Sistemas</a> · <a href="estudio/ficha-a4b-armamento.webp">Armamento y tanques</a> · <a href="campana.md#fichas-de-avión">Configurar otra ficha y consultar las fuentes</a></figcaption>
@@ -240,7 +241,7 @@
   <p>El <a href="figura-humana.html#marcha">visor de la caminata</a> muestra de perfil, frente y tres cuartos cómo cambia de apoyo Trueno Uno. En la <a href="figura-humana.html#reparto">conversación de la sección</a> podés detenerte en la intervención de cada personaje. Los pilotos visten mamelucos de dos tonos de verde y llevan el pañuelo amarillo del Grupo 5. Sobre la mesa se ven los <a href="figura-humana.html#utileria">cascos y los legajos</a>. Al cambiar con Tab, el retrato de Operaciones usa cuatro expresiones de su modelo 3D. Para el oficial ficticio de Operaciones elegimos un <a href="figura-humana.html#uniforme">uniforme de servicio con hombreras de brigadier</a>. El conjunto se inspira en referencias posteriores a 1982. Las <a href="figura-humana.html#vestuario">láminas de vestuario</a> muestran al guía de cuerpo entero, el equipo de vuelo y dos variantes de protección antiexposición reservadas para el visor.</p>
   <p>Para ensayar otro <a href="personajes.md">reparto</a>, abrí <code>tests/Personal.tscn</code> con F6 y pulsá <strong>0</strong>. Con <strong>7, 8 y 9</strong> inspeccionás cada cuerpo. <strong>U</strong> acerca la cámara al uniforme y <strong>C</strong> cambia el equipo de los pilotos. También se conservan las comparaciones de <a href="personal.html#uniformes">uniformes</a>, <a href="personal.html#ajuste">hombros y cuello</a> y la <a href="estudio/personal/gestos.mp4">primera prueba de las manos sobre la carta</a>.</p>
   <p>Antes de despegar, la cámara se acerca al C-215 y muestra <a href="estudio/personal/hangar-salida.webp">las tres BRP de 250 kg bajo el fuselaje</a>. Al volver, el mismo encuadre muestra <a href="estudio/personal/hangar-suelta.webp">el soporte vacío si las soltaste</a> o <a href="estudio/personal/hangar-regreso.webp">las tres bombas si las conservaste</a>. Los dos tanques de combustible bajo las alas permanecen en ambos casos. Dos vuelve con su propia carga restante.</p>
-  <p>El plan dura 40,5 s. Sus seis tramos incluyen cuatro cambios de cámara ligados a las intervenciones del reparto. Las voces en tierra se oyen en limpio. El ruido de transmisión y el filtro VHS aparecen al tomar los mandos. Espacio o Y pausa la previa, Enter o A permite omitirla y Esc o B vuelve al parte.</p>
+  <p>El plan con las <a href="guiones.html#casting-duo">nuevas voces de campaña</a> dura unos 46 segundos. Sus seis tramos incluyen cuatro cambios de cámara ligados a las intervenciones del reparto. Las voces en tierra se oyen en limpio. El ruido de transmisión y el filtro VHS aparecen al tomar los mandos. Espacio o Y pausa la previa, Enter o A permite omitirla y Esc o B vuelve al parte.</p>
   <div class="grid g2">
     <figure class="study"><a href="estudio/personal/hangar-seccion.webp"><img src="estudio/personal/hangar-seccion.webp" width="1280" height="720" loading="lazy" alt="Los dos pilotos de pie junto a la mesa, con sus mamelucos y correajes"></a><figcaption>Uno le pide a Dos que se quede a su izquierda. Tres y Cuatro van del otro lado.</figcaption></figure>
     <figure class="study"><a href="estudio/personal/hangar-orden.webp"><img src="estudio/personal/hangar-orden.webp" width="1280" height="720" loading="lazy" alt="El jefe de Operaciones da la última orden frente al C-215"></a><figcaption>Operaciones da la orden y espera que el guía la confirme.</figcaption></figure>
@@ -340,6 +341,36 @@
   <p class="muted">La guía incluye <a href="direccion.html#instrumentos">instrumentos que podés recorrer en detalle</a>, <a href="direccion.html#archivo-visual">fotos de referencia</a>, <a href="direccion.html#radio">animación de los retratos</a> y <a href="direccion.html#sonido">mezcla</a>. Los rostros son ficticios, generados con IA. Las voces sintéticas son de prueba.</p>
 </section>
 
+<section id="m2">
+  <div class="kicker">Misión 2 · Aviación Naval · Río Grande</div>
+  <h2>Sheffield · De pista a pista</h2>
+  <p class="lead">Elegí <strong>Misión 2 · Sheffield</strong> en la <a href="estudio/sheffield-menu.webp">portada</a>. La previa lleva del Neptune a la mesa de operaciones. La carta te deja practicar con el Agave hasta marcar un eco, con opción de seguir sin completar el ensayo. También podés ir directo a la cabecera con el 3-A-202 y el Dos.</p>
+  <figure class="study">
+    <video controls playsinline muted preload="none" poster="estudio/sheffield-cita.webp" src="estudio/sheffield-asistido.mp4" aria-label="Sheffield en Godot, desde el Neptune hasta el parte de regreso"></video>
+    <figcaption><a href="estudio/sheffield-asistido.mp4">Asistido · 720p</a> · <a href="estudio/sheffield-manual.mp4">Manual · 1080p</a> · Vuelos de control acelerados, sin audio. Contienen el desenlace de esos intentos.</figcaption>
+  </figure>
+  <div class="callout green">
+    <h3>La primera búsqueda termina en blanco</h3>
+    <p>Despegás de Río Grande, te reabastecés en el Hércules y descendés con el informe del Neptune. Tenés que distinguir un barrido vacío de una mala lectura mientras cuidás el vuelo. El Dos puede perderte en el chubasco. Si seguís, avisale con la seña convenida. Cada avión resuelve su propia carga.</p>
+    <p>Al frenar en pista llega el parte de tu salida. Si la sección alcanzó al Sheffield, un salto atrás muestra el puente británico. El archivo histórico se consulta aparte. Un accidente en final permite volver a la misma aproximación con las dos cargas, el combustible y el resultado del intento conservados.</p>
+    <p>En vuelo subís a la franja de lectura, bajás para hacer la señal y recorrés el tramo bajo antes de asomarte de nuevo. El perfil muestra la etapa actual. La pantalla de la derecha en cabina y la de la izquierda en vista exterior comparten la misma lectura. El <a href="agave.html">cuaderno del Agave</a> se consulta en la ficha, en la pausa y en Controles. Hay seis láminas con hechos históricos y un <a href="estudio/sheffield-carga.webp">modo para futuras cargas</a>.</p>
+    <p><a href="sheffield.html#jugar">Mandos y ensayos F6</a> · <a href="sheffield.html#sistemas">Sistemas compartidos</a> · <a href="sheffield.html#objetivo">Resultados de pruebas</a> · <a href="misiones.html#m2">4 de mayo de 1982</a></p>
+  </div>
+  <h3>Vuelo libre · Super Étendard</h3>
+  <p>El <a href="estudio/sue-vuelo.mp4">ensayo individual de 13 s</a> sigue disponible desde su propia entrada. Empieza a 300 m y 400 nudos, con la carga asegurada. Probá inclinarlo, tirar sostenido y recuperar velocidad a la salida del viraje.</p>
+  <div class="grid g2">
+    <figure class="study"><a href="estudio/sue-sistemas.webp"><img src="estudio/sue-sistemas.webp" width="1600" height="900" loading="lazy" alt="La ficha señala el motor, el ala, el timón, la sonda, el radar y las tomas de aire"></a><figcaption>La sonda se ve recogida sobre el morro. <a href="estudio/sue-cabina.webp">Ver la proa de cerca</a>.</figcaption></figure>
+    <figure class="study"><a href="estudio/sue-carga.webp"><img src="estudio/sue-carga.webp" width="1600" height="900" loading="lazy" alt="Vista de frente con el AM39 a la derecha del piloto y el depósito a su izquierda"></a><figcaption>Tab o X del mando cambia de lámina. <a href="estudio/sue-vientre.webp">Ver la carga y las marcas inferiores</a>.</figcaption></figure>
+  </div>
+  <h3>Un tonel y una aceleración</h3>
+  <p>Con los mismos 400 nudos de entrada, el A-4B de Trueno completa el tonel en <strong>2,07 s</strong> y el Super Étendard en <strong>2,94 s</strong>. Al tirar de la palanca, el avión naval describe un arco más abierto. En la prueba de aceleración la marca ámbar indica el gas pedido y el relleno celeste muestra la respuesta de la turbina.</p>
+  <div class="grid g2">
+    <figure class="study"><a href="estudio/sue-vuelo.webp"><img src="estudio/sue-vuelo.webp" width="1600" height="900" loading="lazy" alt="La vista de seguimiento muestra velocidad, carga, ascenso y régimen en un panel lateral"></a><figcaption>Seguimiento · la tobera cambia con el régimen del motor. <a href="estudio/sue-deriva.webp">Detalle del timón y del número naval</a>.</figcaption></figure>
+    <figure class="study"><a href="estudio/sue-interior.webp"><img src="estudio/sue-interior.webp" width="1600" height="900" loading="lazy" alt="Vista desde el casco del piloto con montantes, cristal del colimador y cinco relojes"></a><figcaption>Cabina · el colimador queda apagado. Los cinco instrumentos son comunes a la campaña.</figcaption></figure>
+  </div>
+  <p>Las mediciones comparan los dos perfiles del juego. <a href="campana.md#super-étendard">Condiciones y resultados</a> · <a href="estudio/procedencia.md#super-étendard">Fuentes históricas y decisiones de diseño</a> · <a href="../tests/Etendard.tscn">Escena directa con F6</a>.</p>
+</section>
+
 <section id="campana">
   <div class="kicker">Campaña propuesta · alcance por validar</div>
   <h2>Seis salidas, cuatro aviones</h2>
@@ -348,7 +379,7 @@
     <thead><tr><th>Salida</th><th>Avión previsto</th><th>Qué cambia para quien juega</th><th>Costo nuevo</th></tr></thead>
     <tbody>
       <tr><td><a href="misiones.html#m1">M1 · Trueno</a></td><td>A-4B</td><td>Cargar en vuelo, interpretar la silueta y decidir en dos pasadas.</td><td>Lenguaje visual, flujo y regreso.</td></tr>
-      <tr><td><a href="misiones.html#m2">M2 · Sheffield</a></td><td>Super Étendard</td><td>Esperar en pareja. La tensión crece en los silencios de radio.</td><td>Segundo perfil y coordinación narrativa.</td></tr>
+      <tr><td><a href="misiones.html#m2">M2 · Sheffield</a></td><td><a href="#m2">Super Étendard · Jugable</a></td><td>Despegar, interpretar ecos en silencio y aterrizar sin saber el resultado.</td><td><a href="sheffield.html#sistemas">Pista, radar y coordinación de la sección.</a></td></tr>
       <tr><td><a href="misiones.html#m3">M3 · San Carlos</a></td><td>MB-339</td><td>Estar solo cuando cambia la misión.</td><td>Bahía y entorno más denso.</td></tr>
       <tr><td><a href="misiones.html#m4">M4 · Pradera del Ganso</a></td><td>IA-58 Pucará</td><td>Leer lomas y terreno en lugar de agua.</td><td>Probar relieve, colisión y rendimiento por separado.</td></tr>
       <tr><td><a href="misiones.html#m5">M5 · Invincible</a></td><td>Super Étendard</td><td>Vivir una salida coral cuyo desenlace es discutido.</td><td>Varias voces y fuentes en desacuerdo.</td></tr>

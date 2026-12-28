@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sheffield · Misión 2 en Godot · Altitud Cero</title>
+<link rel="stylesheet" href="assets/altitud.css">
+<style>
+  .hero {background:linear-gradient(90deg,#060d16fc 0%,#060d16ec 32%,#060d162e 90%),url(estudio/sue-babor.webp) 50% 48%/cover}
+  .hero .hook {max-width:510px}
+  .hero .tag, .hero .sub, .hero .hook {color:#f1edda}
+  .hero h1 {text-shadow:none; font-size:clamp(34px,8vw,84px)}
+  .hero .metabar {max-width:760px}
+  section {padding:34px 0}
+  .phase p {margin:4px 0 12px}
+  .phase .pt {color:var(--cyan)}
+  .card h3,.callout h3 {margin-top:0}
+  .callout code {font:14px/1.7 var(--mono); user-select:all}
+  .card p:last-child {margin-bottom:0}
+  .tbl th {white-space:normal}
+  #sistemas .tbl td:first-child {width:13%}
+  @media (max-width:700px) {
+    .hero {background:linear-gradient(#060d168a,#060d16f5 70%),url(estudio/sue-babor.webp) center top/auto 75% no-repeat}
+    .hero .hook {background:#060d16c9; padding-right:10px}
+  }
+  @media screen and (max-width:600px) {
+    .tbl thead {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+    .tbl tbody,.tbl tr,.tbl td {display:block}
+    .tbl tr {border:1px solid var(--line); border-radius:8px; margin-bottom:12px; overflow:hidden}
+    .tbl td {padding:8px 12px; overflow-wrap:anywhere}
+    .tbl td:first-child,#sistemas .tbl td:first-child {width:auto; color:var(--ice); font-weight:600; background:var(--steel)}
+    .tbl td:last-child {border:0}
+    #sistemas td:nth-child(2)::before {content:"Módulos · "; color:var(--cyan)}
+    #sistemas td:nth-child(3)::before {content:"Función · "; color:var(--cyan)}
+    #regreso td:nth-child(3)::before {content:"Puente británico · "; color:var(--cyan)}
+    #mandos td:nth-child(2)::before {content:"Teclado · "; color:var(--cyan)}
+    #mandos td:nth-child(3)::before {content:"Mando · "; color:var(--cyan)}
+    #tiempos td:nth-child(2)::before {content:"Libre · "; color:var(--cyan)}
+    #tiempos td:nth-child(3)::before {content:"Cabecera · "; color:var(--cyan)}
+    #tiempos td:nth-child(4)::before {content:"Búsqueda · "; color:var(--cyan)}
+    #radar td:nth-child(3)::before {content:"Prueba · "; color:var(--cyan)}
+  }
+</style>
+</head>
+<body>
+<nav class="top" aria-label="Documentación"><div class="wrap">
+  <span class="brand">ALTITUD <b>CERO</b></span>
+  <span class="sep"></span>
+  <a href="index.html">Inicio</a>
+  <a href="gdd.html#m2">GDD</a>
+  <a href="misiones.html#m2">Misiones</a>
+  <a href="#jugar" class="on">Sheffield</a>
+  <a href="agave.html">Agave</a>
+  <a href="armamento.html#exocet">Armamento</a>
+  <a href="guiones.html#estado">Guiones</a>
+  <a href="#objetivo">Videos y resultados</a>
+</div></nav>
+<header class="hero"><div class="wrap">
+  <div class="tag">Misión 02 · Prototipo jugable · 26 dic 2026</div>
+  <h1>Sheffield</h1>
+  <div class="sub">Río Grande · 4 de mayo de 1982</div>
+  <p class="hook">El primer barrido termina en blanco. Mirás por encima del tablero. El Dos sigue ahí. ¿Volvés a buscar o pegás la vuelta con el misil bajo el ala?</p>
+  <nav class="metabar" aria-label="Secciones del plan">
+    <a class="chip" href="#jugar">Jugar</a>
+    <a class="chip" href="#recorrido">Vuelo</a>
+    <a class="chip" href="#pista">Pista</a>
+    <a class="chip" href="agave.html#laminas">Agave · 6 láminas</a>
+    <a class="chip" href="#radar">Radar</a>
+    <a class="chip" href="#regreso">Desenlaces</a>
+    <a class="chip" href="#guion">Escenas</a>
+    <a class="chip" href="#sistemas">Sistemas</a>
+    <a class="chip" href="#plan">Orden de trabajo</a>
+    <a class="chip" href="#pruebas">Pruebas</a>
+    <a class="chip" href="#fuentes">Fuentes</a>
+    <a class="chip" href="#objetivo">Videos y resultados</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<section id="jugar">
+  <div class="kicker">En Godot 4.6.3 · Prototipo jugable</div>
+  <h2>Tu primera salida</h2>
+  <p class="lead">Con F5 elegí <strong>Misión 2 · Sheffield</strong> y después <strong>Ver el plan y volar</strong>. El Neptune abre el relato. En la mesa podés probar el panel sin gastar tiempo de vuelo ni comprometer el armamento. <strong>Ir directo al vuelo</strong> te deja alineado para despegar.</p>
+  <div class="grid g2">
+    <figure class="study"><a href="estudio/sheffield-pista.webp"><img src="estudio/sheffield-pista.webp" width="1920" height="1080" alt="El guía alineado en la cabecera de Río Grande"></a><figcaption>Cabecera · <a href="estudio/sheffield-menu.webp">Portada</a> · <a href="estudio/sheffield-ficha.webp">Ficha</a> · <a href="estudio/sheffield-ayuda.webp">Ayuda</a></figcaption></figure>
+    <figure class="study"><a href="estudio/sheffield-ensayo.webp"><img src="estudio/sheffield-ensayo.webp" width="1920" height="1080" alt="Carta en la mesa de operaciones y panel Agave de ensayo"></a><figcaption>Previa · <a href="estudio/sheffield-explorador.webp">Neptune</a> · <a href="estudio/sheffield-neptune.webp">Puesto</a> · <a href="estudio/sheffield-mesa.webp">Mesa</a></figcaption></figure>
+  </div>
+  <div class="callout green"><strong>¿Primera vez con el radar?</strong> Abrí <a href="agave.html#laminas">Láminas del Agave</a> desde la ficha, Controles o la pausa. En la mesa, emití una vez, dejá que termine en blanco, avisale al Dos, volvé a emitir y marcá el eco dentro del sector celeste. La práctica espera a que aciertes. Con T o L3 podés saltearla y seguir con el plan. <a href="agave.html#mesa">Ver la práctica en 22 segundos</a>.</div>
+  <p>Para practicar con <strong>F6</strong>, abrí <a href="../tests/Sheffield.tscn">Sheffield</a> para salir desde la pista, <a href="../tests/Pista.tscn">Pista</a> para hacer un circuito o <a href="../tests/Radar.tscn">Radar</a> para empezar en el sector con el Dos. <a href="../tests/Etendard.tscn">Etendard</a> conserva el vuelo libre individual.</p>
+  <h3>Mandos predeterminados</h3>
+  <p>Si ya configuraste otros, seguí las indicaciones del dispositivo activo. En la pausa podés cambiarlos desde <strong>Controles → Configurar controles</strong>. Los grupos nuevos son Pista, Radar y Cursor.</p>
+  <table class="tbl" id="mandos">
+    <thead><tr><th>Acción</th><th>Teclado</th><th>Mando</th></tr></thead>
+    <tbody>
+      <tr><td>Eje en pista y alabeo</td><td>A / D</td><td>Palanca izquierda horizontal</td></tr>
+      <tr><td>Subir / bajar el morro</td><td>S / W</td><td>Palanca izquierda atrás / adelante</td></tr>
+      <tr><td>Aumentar / reducir gas</td><td>E / Q</td><td>RT / LT</td></tr>
+      <tr><td>Tren · extender / recoger flaps · freno</td><td>G · F / V · Espacio</td><td>X · cruceta abajo / arriba · A</td></tr>
+      <tr><td>Iniciar o interrumpir barrido · ampliar</td><td>R · Tab</td><td>X · R3</td></tr>
+      <tr><td>Elegir perilla · aumentar / reducir</td><td>U / O · P / N</td><td>Cruceta izquierda / derecha · arriba / abajo</td></tr>
+      <tr><td>Cursor · marcar · borrar</td><td>J I K L · Espacio · Z</td><td>Palanca derecha · A · B</td></tr>
+      <tr><td>Señal al Dos · ordenar lanzamiento · regresar</td><td>M · B · T</td><td>LB · RB · L3</td></tr>
+      <tr><td>Cámara · ayuda · pausa de vuelo o de ensayo</td><td>C · H · Esc</td><td>Y · Back · Start</td></tr>
+    </tbody>
+  </table>
+  <div class="road">
+    <div class="phase"><div class="pt">Despegue y cita</div><p>Flaps 1, gas a fondo y correcciones cortas. Levantá el morro cerca de 170 kt. Con altura a favor subí el tren, recogé los flaps y nivelá por encima de 540 m al 000°. En la <a href="estudio/sheffield-ascenso.webp">transición al encuentro</a> se abrevia el ascenso. Con medio gas y toques cortos, centrá la sonda en la canasta derecha. Si te soltás, podés volver a entrar. Al completar la transferencia, reducí gas.</p></div>
+    <div class="phase"><div class="pt">Rasante y búsqueda</div><p>Tras la <a href="estudio/sheffield-actualizacion.webp">novedad del Neptune</a> bajá de 140 m y nivelá al 000°. Cuando aparezca el visor, <a href="estudio/sheffield-subida.webp">subí</a> a 180–360 m. Con escala 2 y ganancia 5, emití una vez y esperá la barra completa. Si termina <a href="estudio/sheffield-vacio.webp">sin ecos</a>, volvé por debajo de 140 m. Hacé la señal al Dos con una pulsación. Recorré <a href="estudio/sheffield-rasante.webp">2.700 m al rasante</a>, subí otra vez y emití. <a href="agave.html#vuelo">Ver el perfil paso a paso</a>.</p></div>
+    <div class="phase"><div class="pt">Decisión</div><p>Compará la persistencia de los ecos con el sector informado. El mouse permite tocar los botones, girar las perillas con rueda o arrastre y marcar directamente con un clic sobre el eco. Marcar y lanzar son acciones distintas. Podés borrar, esperar, volver a buscar o regresar con el misil. El avión sigue volando con el radar ampliado.</p></div>
+    <div class="phase"><div class="pt">Vuelta y final</div><p>Virá al 180°, nivelá y sostené el rumbo. En la <a href="estudio/sheffield-final.webp">aproximación</a>, bajá el tren y poné flaps 2. Con ayudas, conservá el 22 % de gas inicial y corregí el eje. En manual controlá el descenso y suavizá el toque. Si llegás mal, podés ganar altura y hacer otro circuito. Tras tocar, gas a cero y freno hasta detenerte. Después de un accidente en final, <a href="estudio/sheffield-reintento.webp">Repetir aproximación</a> recupera la copia de entrada.</p></div>
+  </div>
+  <div class="grid g2">
+    <figure class="study"><a href="estudio/sheffield-radar.webp"><img src="estudio/sheffield-radar.webp" loading="lazy" alt="Lectura del Agave desde la cámara exterior"></a><figcaption>Vista exterior · El tubo y las órdenes de sección siguen disponibles.</figcaption></figure>
+    <figure class="study"><a href="estudio/sheffield-mando.webp"><img src="estudio/sheffield-mando.webp" loading="lazy" alt="Agave ampliado y mandos de joystick en cabina"></a><figcaption>Cabina · Mando simulado · <a href="estudio/sheffield-cabina.webp">Comparar teclado</a></figcaption></figure>
+  </div>
+  <p><a href="#objetivo">Ver los dos vuelos acelerados y los desenlaces</a> · <a href="campana.md#sheffield">Repetir las pruebas y configurar otra salida</a></p>
+</section>
+<section id="recorrido">
+  <div class="kicker">01 · Decisiones de diseño</div>
+  <h2>De pista a pista</h2>
+  <p class="lead">Pilotás el Super Étendard 3-A-202. El 3-A-203 vuela con vos y toma sus propias decisiones. Hasta dejar el avión detenido en Río Grande, lo único que podés asegurar es lo que viste hacer a tu sección.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Ya definido</h3>
+      <ul>
+        <li>Despegue y aterrizaje jugables, con tren y flaps manuales.</li>
+        <li>Radar operable con el mouse, el teclado y el mando desde el primer prototipo.</li>
+        <li>Podés regresar sin lanzar o tras fallar. El puente británico requiere regreso e impacto en el Sheffield.</li>
+        <li>Si te accidentás al aterrizar elegís entre repetir la aproximación en las mismas condiciones o volver a empezar.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Alcance del prototipo</h3>
+      <p>Se pueden jugar la salida completa y los ensayos de pista, radar y <a href="gdd.html#m2">vuelo libre</a>. El prototipo reutiliza el Super Étendard y la cisterna del proyecto. Los demás modelos y gestos son provisionales.</p>
+      <p>Las líneas usan texto temporizado, retrato de radio en vuelo y subtítulos bilingües en el puente. Las magnitudes del radar y la resolución de la sección son convenciones de juego.</p>
+    </div>
+  </div>
+  <h3>Una vuelta de referencia de 15 minutos</h3>
+  <p>Estimación de diseño con un acople y un aterrizaje al primer intento. Los tiempos sirven para medir el ritmo. Cada tramo avanza por lo que hace el jugador. Los horarios históricos se consultan <a href="#fuentes">aparte</a>.</p>
+  <div class="road">
+    <div class="phase"><div class="pt">00:00 · El contacto</div>
+      <p>Un operador del Neptune marca un contacto. El equipo falla. Corte a la carta de Río Grande con la hora del último informe. El guía y su numeral acuerdan una señal. Una previa breve enseña a reconocer un barrido completo y deja probar el panel en seco.</p></div>
+    <div class="phase"><div class="pt">01:15 · Cabecera</div>
+      <p>Arrancás alineado, con motor en marcha. Configurás el avión, acelerás, corregís el eje y despegás. El Dos despega con separación y se reúne en ascenso. El corte al encuentro espera a que estabilices el vuelo.</p></div>
+    <div class="phase"><div class="pt">03:00 · Dos canastas</div>
+      <p>Encontrás al Hércules. Acoplás y sostenés la carga. El numeral trabaja en la otra manguera. Una desconexión admite otra aproximación con el combustible que queda. Si perdés la cita, podés regresar con la reserva disponible.</p></div>
+    <div class="phase"><div class="pt">05:30 · La última novedad</div>
+      <p>El Neptune recupera el contacto y actualiza la carta. Descendés entre chubascos, sostenés el rasante y vigilás al Dos. Un tramo tranquilo admite una elipsis rotulada. Desde acá se oyen motor, agua y lluvia. El silencio entre los dos aviones es parte de la escena.</p></div>
+    <div class="phase"><div class="pt">07:40 · La búsqueda</div>
+      <p>Operás el instrumento mientras volás. La primera búsqueda válida termina vacía. Si seguís, bajás, señalás al Dos, recorrés el tramo bajo y volvés a subir. Comparás ecos y decidís si lanzar. El avión responde a la separación de la carga. La cámara sigue con el guía.</p></div>
+    <div class="phase"><div class="pt">10:10 · La vuelta</div>
+      <p>Tras observar contactos, recuperás el rasante. Virás, comprobás la carga y buscás al numeral. La reunión y la reserva importan. Si se separaron, el Dos vuelve por su cuenta y la misión sigue. Se abrevia la travesía una vez estabilizado el regreso.</p></div>
+    <div class="phase"><div class="pt">11:50 · Final en Río Grande</div>
+      <p>Recibís el avión antes de configurar el aterrizaje. Tenés que encontrar la pista, corregir, ponerlo en tierra y frenar. Podés dar otra vuelta si la aproximación quedó mal y tenés combustible.</p></div>
+    <div class="phase"><div class="pt">14:10 · Recién en tierra</div>
+      <p>Al frenar, el plano de plataforma muestra los soportes bajo las alas. El guía informa lo que sabe. Según lo ocurrido, la cámara vuelve atrás en el tiempo al puente del Sheffield o se pasa al parte. El registro del 4 de mayo queda en el archivo.</p></div>
+  </div>
+</section>
+
+<section id="pista">
+  <div class="kicker">02 · Primer ensayo aislado</div>
+  <h2>Una pista que permita equivocarse</h2>
+  <p class="lead">La primera prueba empieza con el avión quieto. Tiene que ser posible despegar, hacer un circuito corto, volver a intentar la aproximación y detenerse en la misma pista.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Qué controlás</h3>
+      <p>Gas, dirección en tierra, freno, cabeceo, alabeo, tren y flaps por posiciones. Al rodar, el eje lateral corrige la dirección. En vuelo recupera gradualmente el alabeo. Con teclado, las correcciones cortas tienen que ser posibles.</p>
+      <p>El tren cambia el contacto con el piso y la resistencia. Los flaps cambian sustentación y resistencia. Indicadores de posición real, sonido de mecanismo y transición breve. Las ayudas opcionales anticipan errores. El jugador conserva el mando.</p>
+    </div>
+    <div class="card">
+      <h3>Qué tiene que sentir el jugador</h3>
+      <p>El motor toma vueltas, se aligera el tren, cesa el traqueteo y cambia la perspectiva de la pista. Al volver, las marcas dan profundidad. El contacto suave, el rebote recuperable y el golpe que termina el intento tienen respuestas distintas.</p>
+      <p>Probar frenada interrumpida en cabecera, toque con un ala baja, aterrizaje sin tren, salida de pista y aproximación frustrada. Explicar la causa concreta en el parte. Reservar agua y spray para el mar.</p>
+    </div>
+  </div>
+  <p>Usar una cabecera, eje, bordes, umbral, pasto y costa de referencia con geometría mínima. El numeral espera su turno o se va al aire si la pista sigue ocupada. Rodar desde el hangar, arrancar el motor en frío y reproducir la base completa quedan para más adelante.</p>
+  <div class="callout">
+    <h3>Volver a intentar</h3>
+    <p>Crear una única copia en memoria al entrar en aproximación, antes de configurar tren y flaps y después de resolver internamente las acciones de la sección. Guardar posición, velocidad, actitud, motor, combustible, configuración, cargas por avión, estado del Dos, hora, clima, consumos, eventos y desenlace oculto. Mantenerla intacta durante vueltas adicionales.</p>
+    <p><strong>Repetir aproximación</strong> restaura esa copia incluso tras varios accidentes. <strong>Reiniciar misión</strong> abre un intento limpio desde la salida. Volver al menú descarta la copia. Un accidente anterior a la aproximación ofrece reiniciar. Una aproximación frustrada en vuelo sigue gastando combustible.</p>
+  </div>
+</section>
+
+<section id="radar">
+  <div class="kicker">03 · Segundo ensayo aislado</div>
+  <h2>Leer el radar mientras volás</h2>
+  <p class="lead">El <a href="agave.html#equipo">Agave del Super Étendard</a> tiene su propio panel. La vista de cabina coloca el tubo a la derecha, como en el tablero del SUE original. El abanico, el perfil de altura y la señalización del sector son convenciones del juego. Consultá <a href="agave.html#archivo">las fuentes y las diferencias entre los relatos</a>.</p>
+  <table class="tbl">
+    <thead><tr><th>Control</th><th>Qué cambia en pantalla</th><th>Qué permite comprobar</th></tr></thead>
+    <tbody>
+      <tr><td>Espera y emisión</td><td>El testigo pasa de ESP a EMI. El haz barre el sector frontal. Una lectura válida vuelve a espera automáticamente.</td><td>Cortar a mitad de lectura deja el barrido incompleto. Volver a emitir consume tiempo de búsqueda.</td></tr>
+      <tr><td>Escala</td><td>El selector modifica la graduación y el espacio entre ecos. La escala elegida queda a la vista.</td><td>Un eco puede quedar fuera de cuadro. La última referencia del Neptune sigue disponible en la carta.</td></tr>
+      <tr><td>Ganancia</td><td>La perilla cambia el contraste de las trazas y del ruido de fondo.</td><td>Se puede perder una traza débil o ensuciar la imagen. Un índice sobre la perilla ayuda a recuperar el ajuste inicial.</td></tr>
+      <tr><td>Cursor, designar y borrar</td><td>Movés una marca sobre el tubo. La confirmación rodea el eco elegido. La marca pierde definición al envejecer.</td><td>Corregir una elección, reconocer una referencia vencida y volver a buscar. El nombre del buque permanece oculto.</td></tr>
+      <tr><td>Señal al Dos y lanzamiento</td><td>Dos acciones distintas de la sección. Una pulsación da el doble clic de radio. El lanzamiento tiene su propio mando e indicador de carga.</td><td>El gesto de seleccionar nunca dispara. La inhibición explica qué falta. Una orden aceptada queda pendiente hasta la separación y no se puede duplicar.</td></tr>
+    </tbody>
+  </table>
+  <h3>Tres maneras de usar el mismo panel</h3>
+  <ul>
+    <li><strong>Mouse.</strong> Tocá los botones, girá selectores con arrastre o rueda y marcá con un clic en la traza. Un clic en espacio vacío mueve la cruz. Un clic consumido por el panel nunca llega al arma ni a la cámara.</li>
+    <li><strong>Teclado y mando.</strong> Atajos reasignables, foco anterior y siguiente, ajuste en ambos sentidos, cursor independiente y confirmar o borrar. Probar el stick derecho para el cursor y la cruceta para los selectores. Mantener disponibles los ejes de vuelo. Mostrar los símbolos del dispositivo activo en cabina, vista exterior, previa, pausa y ayuda.</li>
+    <li><strong>Lectura.</strong> En cabina el instrumento queda junto a los relojes. Ampliarlo en ambas vistas conserva horizonte, altura y velocidad. Volar sigue consumiendo tiempo. Se puede practicar en la previa con ecos ficticios y armamento inhibido. La ayuda opcional resalta el control pertinente y deja la decisión al piloto.</li>
+  </ul>
+  <h3>Por qué queda vacío</h3>
+  <p>El ensayo distingue tres lecturas. Un barrido interrumpido carece de la marca de fin de ciclo. Un mal ajuste deja fuera el sector informado o tapa las referencias con ruido. Un barrido válido sin ecos conserva la trama y la barra llena. El panel indica la próxima acción. La primera búsqueda vacía de M2 se consume una sola vez y únicamente con una lectura válida.</p>
+  <p>Al continuar, el guía envía la señal. El Dos responde con la maniobra si está en posición. En la nueva zona aparecen varios ecos con distinta persistencia. La carta da una referencia aproximada para compararlos. Con ayudas, una ventana celeste representa la zona del parte. El aro ámbar rodea tu selección.</p>
+  <p>Como regla de juego, cada emisión prolongada aumenta la exposición de la sección. Una advertencia permite terminar la búsqueda o volver. Agotado el margen del escenario se cierra la oportunidad y queda la vuelta. El combustible limita la espera. La cuenta de distancia aparece durante el tramo bajo. El tiempo de validez de un eco aparece al marcarlo.</p>
+</section>
+
+<section id="regreso">
+  <div class="kicker">04 · Regla narrativa</div>
+  <h2>El resultado espera en tierra</h2>
+  <p class="lead">En la cabina se perciben la orden, la espera, la separación y lo que hace el compañero. Guardar el resultado de la sección fuera del HUD, de los subtítulos, de la música y de la cámara hasta terminar el aterrizaje.</p>
+  <table class="tbl">
+    <thead><tr><th>Qué pasó en este intento</th><th>Qué ve el jugador</th><th>Puente</th></tr></thead>
+    <tbody>
+      <tr><td>No hubo lanzamiento</td><td>Al detenerse, parte de regreso con las cargas conservadas y el motivo, por ejemplo «Sin contacto» o «Regreso anticipado».</td><td>Se omite</td></tr>
+      <tr><td>Hubo lanzamiento y el Sheffield quedó sin impacto</td><td>El piloto informa su lanzamiento. El parte distingue lo observado en vuelo del resultado simulado. Cada soporte refleja su inventario.</td><td>Se omite</td></tr>
+      <tr><td>La sección alcanzó al Sheffield y el guía aterrizó</td><td>Informe en Río Grande, salto atrás al puente, parte de la sección. Una sola escena aunque haya dos lanzamientos.</td><td>Se muestra una vez</td></tr>
+      <tr><td>Accidente o salida interrumpida antes de completar el aterrizaje</td><td>Causa y opciones de reintento. Se preserva el secreto del intento incluso si ya se resolvió un impacto.</td><td>Se omite</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Regla propuesta para el Dos.</strong> Si decidís volver antes de comprometer a la sección, el Dos conserva su misil. Si iniciás la acción, evalúa su propia lectura, si recibió la señal y si te ve salir del chubasco. Puede demorarse, lanzar o volver con la carga. Un impacto suyo habilita la escena de la sección sin adjudicárselo al guía.</p>
+  <p>Un intento puede terminar con regreso y objetivo pendiente. El archivo se consulta por separado tras cualquier intento. La ficha histórica es estable y nunca cambia el parte ni atribuye el impacto histórico a un piloto concreto. El juego no puntúa víctimas. El buque permanece a flote el día del ataque.</p>
+</section>
+
+<section id="guion">
+  <div class="kicker">05 · Guion de prueba</div>
+  <h2>Diálogos y sonido</h2>
+  <p>Diálogo original para fijar intención, pausas y duración. Los personajes se identifican por función. Las frases no se atribuyen a participantes reales.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Río Grande · Mesa de operaciones</h3>
+      <p><strong>Operaciones</strong> — Esto es lo último que pasó el Neptune. Ocho cuarenta y tres.</p>
+      <p><strong>Dos</strong> — ¿Y después?</p>
+      <p><strong>Operaciones</strong> — Se les plantó el radar. Lo están viendo.</p>
+      <p><strong>Guía</strong> — Si hay que buscar de nuevo, te hago la seña. Dos toques.</p>
+      <p class="muted">Dedo en la carta, dos golpecitos, una mirada. Sonido directo del hangar.</p>
+    </div>
+    <div class="card">
+      <h3>Regreso · Una frase por variante</h3>
+      <p><strong>Sin contacto</strong> — Hicimos la búsqueda. No apareció nada.</p>
+      <p><strong>Con la carga</strong> — Lo tuve un rato en pantalla. Después lo perdí. Me lo traje.</p>
+      <p><strong>Tras lanzar</strong> — Salir, salió. De ahí en más, no te sé decir.</p>
+      <p class="muted">Elegir la frase por lo que hizo el guía. Si volvió antes de buscar, usar «No llegamos a la zona». Dejar una pausa antes del cambio de punto de vista.</p>
+    </div>
+  </div>
+  <h3>Puente británico · Aproximadamente 20 segundos</h3>
+  <p>Rótulo de entrada «HMS Sheffield · 4 de mayo · Horas antes · Dramatización». Un vidrio mojado. El vigía ve una estela. El oficial alcanza a girar. Golpe seco fuera de campo, se corta el sonido ambiente. Cuando vuelve, alguien ayuda a un compañero a levantarse. Corte antes de mostrar el exterior.</p>
+  <table class="tbl">
+    <thead><tr><th>Momento</th><th>Inglés británico de prueba</th><th>Subtítulo en español argentino</th></tr></thead>
+    <tbody>
+      <tr><td>Antes · Vigía</td><td lang="en-GB">White trail, starboard side!</td><td>¡Estela blanca a estribor!</td></tr>
+      <tr><td>Después · Marinero</td><td lang="en-GB">You all right, mate?</td><td>¿Estás bien?</td></tr>
+      <tr><td>Respuesta</td><td lang="en-GB">Give us a hand.</td><td>Dame una mano.</td></tr>
+    </tbody>
+  </table>
+  <p>Usar sonido de sala en tierra y en el puente. Reservar el filtro de radio y el retrato con interferencia para transmisiones de vuelo. Probar primero con voces temporales o texto temporizado, con traducción e indicaciones sonoras legibles aun sin audio. Un salto de escena conserva el parte. Con movimiento reducido, sugerir el golpe con sonido, corte y cambio de luz.</p>
+</section>
+
+<section id="sistemas">
+  <div class="kicker">06 · Arquitectura</div>
+  <h2>Qué se puede reutilizar</h2>
+  <p class="lead">La campaña usa Godot 4.6.3 y vuelo a 120 Hz. Los recursos describen una configuración. El estado mutable pertenece al intento o al avión. La interfaz y los planos leen ese estado.</p>
+  <table class="tbl">
+    <thead><tr><th>Área</th><th>Datos y módulos</th><th>Responsabilidad</th></tr></thead>
+    <tbody>
+      <tr><td>Salidas</td><td><a href="../scenes/Campaign.tscn">Catálogo</a> · <a href="../src/mission/mission_def.gd">MissionDef</a> · <a href="../src/mission/naval_route.gd">NavalRoute</a></td><td><a href="../data/campaign/sheffield.tres">Sheffield</a> define la sección, pista, ecos, tramos y películas. <a href="../data/campaign/sue_prueba.tres">sue_prueba</a> abre el ensayo individual. El mercante y las dos pasadas permanecen en Trueno.</td></tr>
+      <tr><td>Pista y vuelo</td><td><a href="../src/mission/runway_profile.gd">RunwayProfile</a> · <a href="../src/sim/flight/landing_gear.gd">LandingGear</a> · <a href="../src/sim/flight/jet_dynamics.gd">JetDynamics</a></td><td>La franja visible y la consulta de terreno usan el mismo perfil. Las ruedas definen altura y apoyo. El toque puede acabar en rebote, rodaje o daño. El cierre espera a que frenes.</td></tr>
+      <tr><td>Cisterna</td><td><a href="../data/campaign/rev_tc69.tres">TC-69</a> · <a href="../src/sim/flight/refuel_flight.gd">RefuelFlight</a> · <a href="../src/world/refuel_stage.gd">RefuelStage</a></td><td>Dos mangueras. El morro del <a href="../data/campaign/sue.tres">SUE</a>, la vista interior y el acople comparten la punta de sonda. Al salir se restituye el vuelo libre con la velocidad y la reserva de la cita.</td></tr>
+      <tr><td>Láminas</td><td><a href="../data/campaign/agave.tres">Colección del Agave</a> · <a href="../src/campaign/briefing_deck.gd">BriefingDeck</a> · <a href="../src/campaign/agave_plot.gd">AgavePlot</a></td><td>La ficha, la pausa y Controles comparten el cuaderno. <a href="estudio/sheffield-carga.webp">Modo de carga</a> con rotación automática y progreso externo. <a href="campana.md#láminas-y-pantallas-de-carga">Guía para reutilizarlo</a>.</td></tr>
+      <tr><td>Radar y mandos</td><td><a href="../src/mission/search_radar.gd">SearchRadar</a> · <a href="../src/campaign/naval_panel.gd">NavalPanel</a> · <a href="../src/autoload/bindings.gd">Bindings</a></td><td>Las observaciones se fechan por barrido. El sensor recibe el sector, la señal y el ajuste. Las dos cámaras comparten instrumento. La mesa usa otro sensor y mantiene el armamento inhibido.</td></tr>
+      <tr><td>Sección y clima</td><td><a href="../src/sim/control/naval_wing.gd">NavalWing</a> · <a href="../src/mission/naval_sortie.gd">NavalSortie</a> · <a href="../src/world/south_atlantic.gd">SouthAtlantic</a></td><td>Turnos de pista, manguera propia, pérdida visual, búsqueda, reunión o regreso separado. La visibilidad afecta el vuelo del Dos y la presentación. Cada elipsis carga su consumo al entrar.</td></tr>
+      <tr><td>Carga y parte</td><td><a href="../data/weapons/sue_am39.tres">Soportes</a> · <a href="../src/mission/section_strike.gd">SectionStrike</a> · <a href="../src/weapons/armament.gd">Armament</a></td><td>Orden, separación y resultado por puesto. Soltar el AM39 modifica contactos y resistencia. El tanque y el pilón quedan montados. El resultado se guarda en la copia de la final y se comunica una sola vez en tierra.</td></tr>
+      <tr><td>Escenas</td><td><a href="../src/campaign/mission_film.gd">MissionFilm</a> · <a href="../src/world/naval_film.gd">NavalFilm</a> · <a href="../data/campaign/sheffield_radio.tres">Diálogos</a></td><td>Los planos se eligen por evento y condición de regreso. Admiten pausa, omisión, movimiento reducido, texto temporizado y traducción. El registro histórico y el parte del intento tienen fuentes separadas.</td></tr>
+    </tbody>
+  </table>
+  <h3>Cambiar un modelo sin reescribir la misión</h3>
+  <p>Las escenas sustituyen aviones, cisterna, personal, base, Neptune y puente. El contacto naval usa una ficha genérica en la carta. El exterior y los anclajes se definen en metros. La simulación decide cuándo abrir, girar, separar, tocar y frenar. El modelo representa el evento. <a href="campana.md#cambiar-una-salida-naval">Ejes, anclajes y recursos para otra misión</a>.</p>
+  <p>Quedan fuera del prototipo el modelado definitivo, las texturas nuevas de detalle, la captura de movimiento, las voces finales y las recreaciones completas de la cabina y de la flota. Se puede jugar sin servicios de voz, credenciales ni compras de recursos.</p>
+</section>
+<section id="plan">
+  <div class="kicker">07 · Plan original</div>
+  <h2>Orden de trabajo del prototipo</h2>
+  <p>La lista conserva el alcance acordado antes de implementar. <a href="#objetivo">Ver la verificación de esta versión</a>.</p>
+  <ol>
+    <li><strong>Conservar la base.</strong> Partir del árbol de trabajo actual, que incluye recursos del Super Étendard aún sin versionar. Registrar el estado de las pruebas. Separar el ensayo libre de la salida histórica y comprobar que la portada, la ficha, las dos matrículas y F6 siguen funcionando.</li>
+    <li><strong>Probar pista y radar por separado.</strong> Preparar dos entradas F6 breves que usen los sistemas de campaña. Una permite hacer el circuito de pista y reintentar la final. La otra empieza en vuelo con el Dos y permite completar la búsqueda manual. El primer prototipo jugable incluye ambos ensayos. Si se pierde el control del avión al usar el radar o el toque resulta arbitrario, corregir eso antes de montar escenas largas.</li>
+    <li><strong>Unir el recorrido.</strong> Integrar Hércules, Neptune, clima, elipsis, numeral, inventario, resolución diferida y regreso. Recorrer de cabecera a detención con y sin lanzamiento. La aproximación debe admitir reintento sin repetir la misión ni cambiar el desenlace.</li>
+    <li><strong>Montar relato y presentación.</strong> Previa con panel de práctica, transiciones, sonido, subtítulos, parte, puente condicional y archivo. Permitir saltear la previa sin perder información necesaria para pilotear. Probar las variantes antes de encargar arte o voces.</li>
+    <li><strong>Entregar una versión reproducible.</strong> Incorporar las pruebas a <a href="../tools/check.sh">tools/check.sh</a>, actualizar la guía de ejecución y el GDD. Entregar accesos desde el menú y F6, resultados de pruebas y capturas de las maniobras, del radar en ambas cámaras y de los desenlaces.</li>
+  </ol>
+  <div class="callout">
+    <h3>Decisiones que quedan para la prueba</h3>
+    <p><strong>Para medir en las primeras partidas.</strong> Probar con la cabecera ya alineada, un solo tramo de búsqueda repetible y una copia de la aproximación por intento. Tratar la duración de 15 minutos y el margen de exposición como hipótesis. Ajustar según tiempo de mirada al panel, errores de lectura, aproximaciones frustradas y consumo al llegar.</p>
+    <p>Antes del arte definitivo, cotejar la cabina y leyendas del radar con referencias de época, la pista de Río Grande en 1982 y la disposición del puente. Antes de grabar, revisar el idioma naval británico, el indicativo de la cisterna y la atribución de las señales. Mantener visibles las discrepancias entre las fuentes.</p>
+  </div>
+</section>
+
+<section id="pruebas">
+  <div class="kicker">08 · Criterios de aceptación</div>
+  <h2>Qué verificar en cada versión</h2>
+  <p>Base del 26 de diciembre de 2026 en Godot 4.6.3 sin interfaz gráfica. Pasaron <code>EtendardSmoke</code>, <code>RefuelSmoke</code>, <code>WingmanSmoke</code>, <code>ControlsSmoke</code>, <code>ArmamentSmoke</code>, <code>FilmSmoke</code> y <code>TruenoSmoke</code>. Esa fue la referencia previa. Se agregó <a href="../tests/SheffieldSmoke.tscn">SheffieldSmoke</a> al chequeo completo. <a href="#objetivo">Consultar los resultados</a>.</p>
+  <ul>
+    <li><strong>Vuelo.</strong> Despegar y aterrizar con mando y teclado. Poder frustrar y volver a intentar. Verificar velocidad y actitud continuas en los dos cambios de superficie, tren y flaps con efecto, riesgo de salida de pista y colisión con el agua fuera de la costa. Detener el avión produce un solo cierre.</li>
+    <li><strong>Instrumentos.</strong> Repetir la misma búsqueda con mouse, teclado y mando. Reconocer barrido interrumpido, ajuste incorrecto, vacío válido y contacto vencido. Cambiar de dispositivo y reasignar en pausa. Mantener legibles las indicaciones a 1280 × 720 y 1920 × 1080, sin tapar horizonte ni subtítulos.</li>
+    <li><strong>Sección.</strong> Probar desacople y reacople, pérdida y recuperación del Dos, cargas distintas y retorno anticipado. Verificar que un botón sostenido entre tramos, al cambiar de vista o al reanudar no genere otro lanzamiento. Comparar la carga de cada avión en tierra con su registro.</li>
+    <li><strong>Desenlaces.</strong> Forzar cada fila de la <a href="#regreso">tabla de regreso</a>. Probar que un salto, pausa o repetición no duplique el parte ni filtre el resultado. Reintentar dos veces la misma final y comparar combustible, cargas, eventos y desenlace con la copia original. Reiniciar restablece la salida.</li>
+    <li><strong>Presentación.</strong> Grabar una salida con ayudas y otra sin ellas. Repetir con volumen cero, subtítulos y movimiento reducido. Comparar fluidez con el ensayo libre en el mismo equipo. Registrar qué se pudo comprobar en hardware y qué quedó simulado.</li>
+    <li><strong>Regresión.</strong> Ejecutar las nuevas pruebas y la batería completa. Comprobar Trueno, vuelo libre y polígono. Cambiar la configuración de la pista o de los ecos en un escenario de prueba debe alterar solo ese intento.</li>
+  </ul>
+  <p><strong>Preguntas después de jugar.</strong> ¿Por qué no viste nada la primera vez? ¿Qué hizo el Dos cuando dejaste de verlo? ¿En qué momento supiste el resultado? Si la escena da la respuesta antes de aterrizar, o si el vacío se interpreta como una falla del juego, revisar la señal que recibió el jugador.</p>
+</section>
+
+<section id="fuentes">
+  <div class="kicker">09 · Fuentes consultadas el 26 de diciembre de 2026</div>
+  <h2>Qué sabemos del 4 de mayo</h2>
+  <p>La <a href="https://www.radarmalvinas.com.ar/informes/av%20naval%20ct.pdf#page=343">Historia de la Aviación Naval Argentina, tomo III, cap. 36, páginas 343 y 344 del PDF</a> sitúa a Bedacarratz en el 3-A-202 y a Mayora en el 3-A-203, con un AM39 por avión. El capítulo organiza la cronología del archivo.</p>
+  <table class="tbl">
+    <thead><tr><th>Hora del relato</th><th>Hecho</th></tr></thead>
+    <tbody>
+      <tr><td>05:07 a 09:25</td><td>Sale el Neptune 2-P-112. Detecta un contacto a las 07:10, actualiza información a las 08:43 y queda sin radar a las 09:25.</td></tr>
+      <tr><td>09:44 y 10:04</td><td>Despegan los dos Super Étendard y se reúnen con el Hércules. La <a href="https://fundacionmalvinas.org/4-de-mayo/">cronología de Fundación Malvinas</a> identifica al TC-69 «Rata». Usar esa identificación como referencia secundaria.</td></tr>
+      <tr><td>10:30 y 10:35</td><td>El Neptune recupera detecciones y comunica la actualización. La sección atraviesa una zona de chubascos.</td></tr>
+      <tr><td>11:04 y 12:10</td><td>Lanzamiento de la sección, regreso y aterrizaje en Río Grande. El capítulo describe la estela vista desde el puente.</td></tr>
+    </tbody>
+  </table>
+  <p>El capítulo presenta los lanzamientos como simultáneos. El <a href="https://fundacionmalvinas.org/guerra-de-malvinas-testimonios-en-primera-persona-el-relato-de-armando-mayora-en-ese-entonces-teniente-de-fragata-sobre-el-ataque-al-destructor-sheffield/">testimonio de Mayora publicado por Fundación Malvinas, tramo final del relato</a> recuerda el chubasco, la pérdida de contacto visual, una reacción posterior a la del guía y la demora que sintió al lanzar. Para el juego proponemos dos decisiones cercanas en el tiempo. El orden exacto queda abierto en el archivo.</p>
+  <p>El <a href="https://observatoriomalvinas.legisrn.gov.ar/malvinas-la-audaz-mision-que-le-dio-un-duro-golpe-a-la-royal-navy-y-dejo-al-buque-sheffield-envuelto-en-llamas/">relato del Observatorio Malvinas de Río Negro, sección sobre la primera búsqueda</a> describe un primer intento sin ecos y atribuye al guía la señal de dos clics para volver a buscar. Es la referencia para esa escena. Los controles, las ayudas, la exposición y los tiempos de juego son adaptaciones.</p>
+  <p>La <a href="https://www.royalnavy.mod.uk/news/2024/july/22/20240722-small-scale-model-is-big-tribute-to-hms-sheffields-rescuers">Royal Navy, 22 de julio de 2024</a>, documenta el impacto del 4 de mayo y el rescate. La <a href="https://hansard.parliament.uk/commons/1982-07-20/debates/bdc435da-08d0-4b73-bd3c-bebac92bda01/WrittenAnswers">respuesta parlamentaria británica del 20 de julio de 1982 sobre el HMS Sheffield</a> fecha el hundimiento durante el remolque el 10 de mayo. Reservar esa fecha para el archivo. El diálogo del puente es ficción.</p>
+</section>
+
+<section id="objetivo">
+  <div class="kicker">10 · Verificación del prototipo</div>
+  <h2>Dos vuelos en Godot</h2>
+  <p>Recorridos de control acelerados desde la previa hasta el parte. Ambos contienen el desenlace de ese intento. El piloto de prueba integra el vuelo a 120 Hz y recorta la duración de las películas. Los videos se guardaron sin audio.</p>
+  <div class="grid g2">
+    <figure class="study"><video controls playsinline muted preload="none" poster="estudio/sheffield-cita.webp" src="estudio/sheffield-asistido.mp4" aria-label="Salida asistida del 3-A-202"></video><figcaption><a href="estudio/sheffield-asistido.mp4">Asistido · 720p · 47 s</a> · 7 min 19 s de vuelo activo. Reserva del 72,4 %.</figcaption></figure>
+    <figure class="study"><video controls playsinline muted preload="none" poster="estudio/sheffield-final.webp" src="estudio/sheffield-manual.mp4" aria-label="Salida manual con movimiento reducido"></video><figcaption><a href="estudio/sheffield-manual.mp4">Manual · 1080p · 47 s</a> · 7 min 17 s de vuelo activo. Reserva del 72,5 %. Volumen cero, subtítulos y movimiento reducido.</figcaption></figure>
+  </div>
+  <h3>Qué quedó comprobado</h3>
+  <p><a href="../tools/check.sh">Batería completa</a> en Godot 4.6.3. Pasaron los once grupos, incluidos Trueno, vuelo libre y polígono. <a href="../tests/campaign/sheffield_smoke.gd">SheffieldSmoke</a> pasó 126 comprobaciones, incluidos los cuatro accesos F6. Hizo cuatro vuelos de cabecera a detención, entre ellos un regreso sin lanzar y una repetición con malla de caja. El cambio de exterior mantuvo tiempos, combustible, decisiones y parte. Se probaron desacople y reacople, pérdida y reunión del Dos, errores de pista, frustrada, colisión con agua y dos restauraciones consecutivas.</p>
+  <p>Se inyectaron eventos de teclado y joystick para el despegue, las dos subidas y el aterrizaje y de mouse, teclado y joystick para repetir la búsqueda. Se revisaron los encuadres a 1280 × 720 y 1920 × 1080. Quedan por evaluar el tacto de un mando físico, el sonido en parlantes y el tiempo que lleva aprender la secuencia. Los 15 minutos del diseño siguen como hipótesis para una primera partida.</p>
+  <table class="tbl" id="tiempos">
+    <thead><tr><th>Promedio de 90 cuadros</th><th>Ensayo libre</th><th>Cabecera</th><th>Búsqueda en cabina</th></tr></thead>
+    <tbody>
+      <tr><td>1280 × 720 · ventana</td><td>6,07 ms</td><td>6,06 ms</td><td>6,30 ms</td></tr>
+      <tr><td>1920 × 1080 · pantalla completa</td><td>6,06 ms</td><td>6,06 ms</td><td>7,54 ms</td></tr>
+    </tbody>
+  </table>
+  <p>Vulkan Forward+ sobre una GeForce RTX 4060 Laptop. Medición local entre cuadros del motor, sin escribir imágenes durante la muestra. El piloto automático se detiene mientras se mide el encuadre de M2. La comparación incluye el clima y el cambio de vista. El valor corresponde a esa escena y ese equipo.</p>
+  <h3>Cómo se ve cada desenlace</h3>
+  <p>Estas <a href="../tests/campaign/sheffield_screens.gd">capturas de interfaz</a> fuerzan los estados para comparar cargas y opciones. Los relojes y reservas de esas imágenes pertenecen al ensayo de pantalla.</p>
+  <div class="grid g2">
+    <figure class="study"><a href="estudio/sheffield-sin-lanzar.webp"><img loading="lazy" src="estudio/sheffield-sin-lanzar.webp" alt="Dos AM39 al volver sin lanzamiento"></a><figcaption>Regreso anticipado · Dos cargas.</figcaption></figure>
+    <figure class="study"><a href="estudio/sheffield-sin-impacto.webp"><img loading="lazy" src="estudio/sheffield-sin-impacto.webp" alt="El guía vuelve sin misil y el Dos conserva el suyo"></a><figcaption>Sin impacto · Cargas distintas.</figcaption></figure>
+    <figure class="study"><a href="estudio/sheffield-regreso.webp"><img loading="lazy" src="estudio/sheffield-regreso.webp" alt="Revisión del soporte vacío en tierra"></a><figcaption>En plataforma · <a href="estudio/sheffield-parte.webp">Parte con impacto de la sección</a> · <a href="estudio/sheffield-reintento.webp">Accidente sin revelar el resultado</a></figcaption></figure>
+    <figure class="study"><a href="estudio/sheffield-puente.webp"><img loading="lazy" src="estudio/sheffield-puente.webp" alt="Puente británico dramatizado con subtítulos"></a><figcaption>Horas antes · <a href="estudio/sheffield-ayuda-puente.webp">Segundo momento en el puente</a></figcaption></figure>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">
+  <span>ALTITUD <b>CERO</b> · Misión 2 · Prototipo jugable</span>
+  <span><a href="gdd.html#m2">GDD</a> · <a href="misiones.html#m2">Ficha histórica</a> · <a href="#recorrido">Volver al recorrido</a></span>
+</div></footer>
+</body>
+</html>

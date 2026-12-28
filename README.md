@@ -1,20 +1,38 @@
 # Altitud Cero
 
-Juego de vuelo y combate aéreo en el Atlántico Sur en 1982. Primera salida de campaña para PC en **Godot 4.6.3, Forward+ y GDScript**.
+Juego de vuelo y combate aéreo en el Atlántico Sur en 1982. Trueno, Sheffield y el ensayo libre del Super Étendard para PC en **Godot 4.6.3, Forward+ y GDScript**.
+
+[**Voces de Trueno · 35 s en Godot**](docs/estudio/trueno-eleven.mp4) · [Sólo voces](docs/estudio/trueno-eleven-voces.mp3) · [Guion y referencias de 1982](docs/guiones.html#escucha) · F6 en [VocesTrueno.tscn](tests/VocesTrueno.tscn)
 
 [**Río Gallegos · El plan de Trueno en el hangar**](docs/estudio/personal/puesta-trueno.mp4) · [Comparar ocho planos](docs/figura-humana.html#hangar) · 40,5 s en Godot, 1080p sin audio
 
-[**Trueno en Godot · Resumen con desenlace · 2 min 53 s**](docs/estudio/trueno-historia.mp4) · [Plan de vuelo](docs/gdd.html#m1) · [Guion y 34 tomas](docs/guiones.html#m1) · [Reabastecimiento y descenso](docs/estudio/trueno-rev.mp4) · [Hangar del tutorial](docs/estudio/personal/trueno-hangar.mp4)
+[**Trueno en Godot · Resumen con desenlace y voces anteriores · 2 min 53 s**](docs/estudio/trueno-historia.mp4) · [Plan de vuelo](docs/gdd.html#m1) · [Guion y 39 tomas](docs/guiones.html#m1) · [Reabastecimiento y descenso](docs/estudio/trueno-rev.mp4) · [Hangar del tutorial](docs/estudio/personal/trueno-hangar.mp4)
 
 [A-4B en detalle · 16 s](docs/estudio/detalle-godot.mp4) · [Comparar los acabados](docs/gdd.html#acabados) · [Vuelo en formación · 13 s](docs/estudio/escolta-godot.mp4) · [Maniobras en Godot · 23 s](docs/estudio/vuelo-godot.mp4) · [Portada en 3D](docs/estudio/godot-portada.png) · [Vuelo y radio](docs/estudio/godot-trueno.png) · [Polígono](docs/estudio/godot-poligono.png)
 
 [Pintura del C-215 · 9 s](docs/estudio/a4b-giro.mp4) · [Comparar la cola y la proa en Godot](docs/gdd.html#pintura) · [Matrículas de Trueno](docs/campana.md#pintura-de-trueno)
 
+[**Super Étendard · 13 s en Godot**](docs/estudio/sue-vuelo.mp4) · [Ficha de sistemas](docs/estudio/sue-sistemas.webp) · [Comparar el vuelo con el A-4B](docs/campana.md#super-étendard)
+
+[**Misión 2 · Sheffield**](docs/sheffield.html) · [Vuelo asistido a 720p](docs/estudio/sheffield-asistido.mp4) · [Vuelo manual a 1080p](docs/estudio/sheffield-manual.mp4) · Dos recorridos acelerados de 47 s sin audio.
+
 ## Jugar
 
-**Iniciar misión** abre la [ficha animada del A-4B](docs/estudio/ficha-a4b.mp4). Usá **Tab**, **X del mando** o las pestañas para ver los sistemas, el armamento y los tanques mientras se prepara el hangar. [Cómo armar la ficha de otro avión](docs/campana.md#fichas-de-avión).
-
 Abrí `project.godot` en Godot, esperá la importación y ejecutá con **F5**. La entrada es [Campaign.tscn](scenes/Campaign.tscn). Los modelos y sonidos ya están incluidos.
+
+**Misión 1 · Trueno** abre la [ficha animada del A-4B](docs/estudio/ficha-a4b.mp4). Usá **Tab**, **X del mando** o las pestañas para ver los sistemas, el armamento y los tanques mientras se prepara el hangar. [Cómo armar la ficha de otro avión](docs/campana.md#fichas-de-avión).
+
+**Misión 2 · Sheffield → Ver el plan y volar** arranca en el Neptune. En la mesa podés ensayar el radar sin límite de tiempo. T o L3 salta la práctica. [Guía del Agave](docs/agave.html) · [Seis láminas en PDF](docs/estudio/agave-laminas.pdf) · [Práctica en 22 s](docs/estudio/agave-practica.mp4). **Ir directo al vuelo** te deja en cabecera con el Dos. [Guía con capturas, teclado y joystick](docs/sheffield.html#jugar) · [Sistemas y pruebas](docs/campana.md#sheffield)
+
+- Para **salir**, poné un punto de flaps con F, acelerá con E y levantá el morro con S cerca de 170 kt. Subí el tren con G, recogé flaps con V y nivelá por encima de 540 m al 000°. En la cita con el Hércules usá medio gas y toques cortos.
+- Para **buscar**, entrá al rasante al 000°. Al aparecer el radar, subí a 180–360 m. Tocá R una vez y esperá la barra llena. El primer barrido queda vacío. Bajá de 140 m, tocá M una vez para avisarle al Dos y recorré 2.700 m al rasante. Subí y emití otra vez.
+- **Marcá** el eco de la zona celeste con un clic o mové la cruz con J/I/K/L y confirmá con Espacio. Z borra la marca. B ordena el lanzamiento y T inicia el regreso. Tras observar contactos, volvé al rasante y virá al 180°. [Guía para mando y teclado](docs/agave.html#vuelo).
+- Para **aterrizar**, en final bajá el tren con G y poné flaps 2 con F dos veces. Con ayudas, mantené el 22 % de gas inicial y cuidá el eje. Tras el toque reducí con Q y frená con Espacio hasta detenerte. Si te accidentás podés repetir esa aproximación con la misma reserva y cargas.
+- Con **F6**, [Sheffield](tests/Sheffield.tscn) abre la misión en cabecera, [Pista](tests/Pista.tscn) deja practicar el circuito y [Radar](tests/Radar.tscn) arranca en la búsqueda con el Dos. H abre la ayuda. Los nuevos grupos de controles son Pista, Radar y Cursor.
+
+**Vuelo libre · Super Étendard → Ir directo al vuelo** te deja solo sobre el mar a 300 m y 400 nudos. El 3-A-202 lleva un AM39 asegurado y un tanque de 1.100 litros. Podés probar los mandos sin objetivos ni cuenta regresiva. Para entrar sin pasar por la portada, abrí [Etendard.tscn](tests/Etendard.tscn) y pulsá **F6**.
+
+**Para sentir la diferencia**, sostené D o llevá la palanca a la derecha. Con el Super Étendard un tonel lleva casi tres segundos. Probá dar gas a la salida de un viraje y mirá cómo la barra celeste de la turbina alcanza la marca de la palanca. **C o Y** cambia la cámara con los controles predeterminados.
 
 **Ajustes → Configurar controles** muestra el [mapa de teclado y joystick](docs/estudio/mandos-vuelo.webp). También podés abrirlo desde **Ver controles** en la ficha o **Pausa → Controles** en campaña. Cambiá de grupo con izquierda y derecha, elegí una acción y pulsá la nueva tecla o botón. Para las maniobras y las armas también podés mover una palanca o un gatillo. El cambio se guarda y se ve en las ayudas del juego. [Comparar el HUD de ambos dispositivos](docs/gdd.html#controles).
 
@@ -24,7 +42,7 @@ Abrí `project.godot` en Godot, esperá la importación y ejecutá con **F5**. L
 
 **Para probar el impacto**, en la pasada rasante mantené **W** con los controles predeterminados. El avión se rompe al tocar una ola. La cámara se aleja durante 2,8 s y después volvés a volar. Enter o Start adelanta el reinicio. [Ver el descenso, el spray y el choque · 10 s con sonido](docs/estudio/impacto-godot.mp4)
 
-**Iniciar misión → Ver el plan y volar** abre *Trueno* en el hangar de Río Gallegos. Salís al frente de cuatro A-4B. Después de la falla de Cuatro, cargás con el Hércules y conducís a Dos y Tres hacia las islas. **Ir directo al vuelo** y los reintentos arrancan a 3.000 m en formación. Calculá unos siete minutos con la previa, el reabastecimiento, las dos pasadas y el regreso.
+**Misión 1 · Trueno → Ver el plan y volar** abre *Trueno* en el hangar de Río Gallegos. Salís al frente de cuatro A-4B. Después de la falla de Cuatro, cargás con el Hércules y conducís a Dos y Tres hacia las islas. **Ir directo al vuelo** y los reintentos arrancan a 3.000 m en formación. Calculá unos siete minutos con la previa, el reabastecimiento, las dos pasadas y el regreso.
 
 **Para probar las dos pasadas**, abrí [Trueno.tscn](tests/Trueno.tscn) y pulsá **F6**. Empezás en rasante poco antes del primer aviso. Podés soltar en la ida y hacer una ráfaga a la vuelta. También podés pasar de largo en cualquiera de las dos. Seguí la guía al este, mirá el viraje y, después de la segunda pasada, recuperá altura y seguí al oeste. El parte distingue tu vuelo del episodio histórico. **Enter** omite la escena en curso.
 
@@ -72,7 +90,7 @@ En la portada se ven los dos esquemas. Durante el vuelo, la ficha y las escenas,
 
 **Para probar las maniobras**, entrá al polígono. Con los mandos predeterminados, mantené **S** para hacer un rulo o **A / D** para dar una vuelta de alabeo. Para virar, tocá **A / D** y enseguida tirá con **S**. Probá con pulsaciones cortas antes de bajar al ras.
 
-**Ajustes → Mandos asistidos** se aplica tanto a Trueno como al polígono. Con ayuda, al soltar se nivelan las alas y la trayectoria de forma gradual. En manual, enderezá las alas con una corrección opuesta y vigilá la velocidad vertical en m/s. Ver [modelo de vuelo](docs/campana.md#modelo-de-vuelo).
+**Ajustes → Mandos asistidos** se aplica a las dos salidas y al polígono. Con ayuda, al soltar se nivelan las alas y la trayectoria de forma gradual. En manual, enderezá las alas con una corrección opuesta y vigilá la velocidad vertical en m/s. Ver [modelo de vuelo](docs/campana.md#modelo-de-vuelo).
 
 **Polígono de vuelo → Entrar al polígono** abre el entrenamiento de combate arcade con carga ficticia. H o Back muestra los controles. Enter o Start reinicia. En ambas prácticas, Esc o mantener Back vuelve a la portada. El laboratorio original [Main.tscn](scenes/Main.tscn) queda disponible para las pruebas de regresión.
 
@@ -85,6 +103,6 @@ En la portada se ven los dos esquemas. Durante el vuelo, la ficha y las escenas,
 
 ## Verificación
 
-Ejecutá `bash tools/check.sh` desde la raíz. Usá Godot 4.6.3 en el PATH o definí `GODOT` con la ruta al ejecutable. La batería incluye compilación, capas, trazas de vuelo, interpolación, herramientas, [cambio de dispositivo y reasignación](tests/ControlsSmoke.tscn), combate, armamento por salida, misión de entrenamiento, campaña, respuesta del A-4B, escolta, nubes y pasada rasante.
+Ejecutá `bash tools/check.sh` desde la raíz. Usá Godot 4.6.3 en el PATH o definí `GODOT` con la ruta al ejecutable. La batería incluye compilación, capas, trazas de vuelo, interpolación, herramientas, [cambio de dispositivo y reasignación](tests/ControlsSmoke.tscn), combate, armamento por salida, misión de entrenamiento, campaña, [comparación entre los dos jets](tests/EtendardSmoke.tscn), [Sheffield de pista a pista](tests/SheffieldSmoke.tscn), escolta, nubes y pasada rasante.
 
 El directorio `docs/` queda fuera de la importación por `.gdignore`. Los materiales de prueba seleccionados para el juego viven en `assets/`. Consultá la [procedencia y los créditos](docs/estudio/procedencia.md) antes de preparar una distribución.

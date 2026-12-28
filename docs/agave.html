@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agave · Cómo leer el radar de Sheffield · Altitud Cero</title>
+<link rel="stylesheet" href="assets/altitud.css">
+<style>
+@font-face {font-family:Condensada;src:url(../assets/fonts/NotoSansDisplay-ExtraCondensedBlack.ttf)}
+:root {--head:Condensada,Oswald,sans-serif;--phosphor:#94ddea;--gold:#ffc073}
+header.hero {background:linear-gradient(90deg,#06121ff7 0%,#091621e8 42%,#0a141c28 100%),url(estudio/sue-babor.webp) 62% 44%/cover}
+.hero .sub,.hero .hook {color:#e9f3f4;max-width:555px}
+.hero h1 {text-shadow:none;margin:24px 0}
+section {padding:32px 0}
+h2 {font-size:clamp(32px,5vw,50px)}
+.card h3 {margin:0 0 .5em}
+.switches {display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:22px 0 0}
+.switches a {border:1px solid var(--line);padding:.75rem .9rem;background:#112635;color:var(--ice);font:14px/1.4 var(--mono)}
+.switches a:hover,.switches a[aria-current=true] {color:var(--sea-deep);background:var(--gold);text-decoration:none}
+.switches a:focus-visible {outline:3px solid var(--cyan);outline-offset:2px}
+#visor {margin:10px 0}
+#nota {font:17px/1.6 var(--body);color:var(--ice)}
+#mesa ol {padding-left:1.3em}
+#mesa li {margin:.7em 0}
+#mesa li::marker {font:bold 17px var(--mono);color:var(--gold)}
+kbd {font:600 14px var(--mono);border-radius:4px;background:#e5ece7;color:#0c1b25;padding:1px 6px;white-space:nowrap}
+#vuelo h3 {color:var(--gold)}
+#archivo .pt {color:var(--cyan)}
+.road p {margin:5px 0}
+@media(max-width:660px){
+ .switches {grid-template-columns:repeat(2,1fr)}
+ .switches a {font-size:12px;padding:12px 7px}
+ header.hero {background:linear-gradient(#060e1a8e,#091621f7),url(estudio/sue-babor.webp) center/cover}
+ .hero h1 {font-size:64px}
+ .grid.g2 {grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav class="top" aria-label="Documentación"><div class="wrap">
+  <span class="brand">ALTITUD <b>CERO</b></span><span class="sep"></span>
+  <a href="index.html">Inicio</a><a href="sheffield.html">Sheffield</a>
+  <a class="on" href="#laminas">Láminas</a><a href="#mesa">Práctica</a>
+  <a href="#vuelo">En vuelo</a><a href="#equipo">Equipo</a><a href="#archivo">4 de mayo</a>
+</div></nav>
+<header class="hero"><div class="wrap">
+  <div class="tag">Aviación Naval Argentina · Super Étendard</div>
+  <h1>Agave</h1>
+  <div class="sub">Misión 2 · Sheffield</div>
+  <p class="hook">La barra llegó al final y el visor quedó vacío. Bien. Hora de bajar y avisarle al Dos.</p>
+  <div class="metabar"><a class="chip" href="estudio/agave-laminas.pdf">6 láminas · PDF</a><a class="chip" href="#mesa">Ver la práctica · 22 s</a><a class="chip" href="#vuelo">Las dos subidas</a><a class="chip" href="#equipo">Qué tenía el avión real</a></div>
+</div></header>
+<main class="wrap">
+<section id="laminas">
+  <div class="kicker">01 · Cuaderno de la sección</div>
+  <h2>Leer el visor</h2>
+  <p>Elegí una lámina. En Godot las encontrás en <strong>Sheffield → Láminas del Agave</strong>, en la pausa y en Controles. Las capturas muestran las teclas originales. El juego dibuja tus asignaciones y cambia los símbolos al usar el mando.</p>
+  <div class="switches" role="group" aria-label="Elegir lámina">
+    <a href="estudio/sheffield-agave-01.webp" aria-current="true" data-note="El Neptune te pasa una zona aproximada. El vértice del abanico es tu avión. Más arriba queda más lejos. El contorno celeste representa el sector informado.">01 · El sector</a>
+    <a href="estudio/sheffield-agave-02.webp" data-note="El perfil ámbar señala dónde estás en el recorrido. Hay dos momentos para asomarte y buscar. La línea de abajo representa el mar.">02 · Las subidas</a>
+    <a href="estudio/sheffield-agave-03.webp" data-note="Una barra cortada pide repetir. Si se llena y la pantalla queda en blanco, la búsqueda fue válida. En vuelo, bajá antes de hacer la señal.">03 · Sin ecos</a>
+    <a href="estudio/sheffield-agave-04.webp" data-note="El Dos es el piloto del segundo avión. Una pulsación manda los dos clics. Seguí bajo y en rumbo hasta que la distancia pendiente llegue a cero.">04 · Los dos clics</a>
+    <a href="estudio/sheffield-agave-05.webp" data-note="Cada raya verde es un eco. La cruz es el cursor. El aro ámbar rodea el eco que elegiste. Podés cambiar la marca antes de dar una orden.">05 · La marca</a>
+    <a href="estudio/sheffield-agave-06.webp" data-note="Volvé a escala 2 y ganancia 5 si te perdés. Ampliar el panel con Tab agranda el instrumento completo y conserva el ajuste de las perillas.">06 · Las perillas</a>
+  </div>
+  <figure class="study" id="visor">
+    <a href="estudio/sheffield-agave-01.webp" title="Abrir la lámina a tamaño completo"><img width="1920" height="1080" src="estudio/sheffield-agave-01.webp" alt="El sector del Neptune sobre el visor de búsqueda del Super Étendard"></a>
+    <figcaption id="nota" aria-live="polite">El Neptune te pasa una zona aproximada. El vértice del abanico es tu avión. Más arriba queda más lejos. El contorno celeste representa el sector informado.</figcaption>
+  </figure>
+  <p>Hacé clic en la imagen para ampliar. También podés ver <a href="estudio/sheffield-carga.webp">una muestra del modo de carga</a>. Sus páginas rotan solas y dejan el tiempo de espera en manos de la escena que carga.</p>
+</section>
+<section id="mesa">
+  <div class="kicker">02 · Río Grande · Mesa de operaciones</div>
+  <h2>Probalo con el avión en tierra</h2>
+  <p>Con <strong>F5 → Misión 2 · Sheffield → Ver el plan y volar</strong> llegás a la mesa después de las escenas del Neptune. Acá las subidas y el recorrido se simulan. Tenés tiempo para probar el instrumento con el armamento inhibido.</p>
+  <figure class="study">
+    <video controls playsinline muted preload="none" poster="estudio/sheffield-ensayo.webp" src="estudio/agave-practica.mp4" aria-label="Práctica completa del Agave sobre la mesa"></video>
+    <figcaption><a href="estudio/agave-practica.mp4">Ensayo de mesa · 22 s · Sin audio</a> · Captura de Godot con entradas de prueba a velocidad normal.</figcaption>
+  </figure>
+  <ol>
+    <li><strong>Emití una vez.</strong> Tocá <kbd>R</kbd> o <kbd>X</kbd> en el mando. Esperá que la barra se llene. Si la cortaste, empezá otra vez.</li>
+    <li><strong>Avisale al Dos.</strong> Cuando veas <a href="estudio/sheffield-mesa-vacio.webp">el primer barrido completo sin ecos</a>, tocá <kbd>M</kbd> o <kbd>LB</kbd> una sola vez. El juego hace los dos clics.</li>
+    <li><strong>Volvé a emitir.</strong> En la mesa ya estás en la segunda subida. Tocá <kbd>R</kbd> o <kbd>X</kbd>. Esperá las <a href="estudio/sheffield-mesa-eco.webp">rayas verdes</a>.</li>
+    <li><strong>Marcá el eco del contorno celeste.</strong> Hacé clic sobre él o mové la cruz con <kbd>J</kbd> <kbd>I</kbd> <kbd>K</kbd> <kbd>L</kbd> o la palanca derecha y confirmá con <kbd>Espacio</kbd> o <kbd>A</kbd>. Si elegiste otro, probá de nuevo. El <a href="estudio/sheffield-mesa-marca.webp">aro ámbar</a> confirma la marca.</li>
+  </ol>
+  <p>La mesa espera hasta que aciertes. Si se desvanecen los ecos, repetí el segundo barrido. Para omitir solamente la práctica elegí <strong>Omitir práctica</strong>, <kbd>T</kbd> o <kbd>L3</kbd>. Al despegar, el visor empieza limpio.</p>
+</section>
+<section id="vuelo">
+  <div class="kicker">03 · Ensayo de vuelo · Valores del juego</div>
+  <h2>Ahora volás vos</h2>
+  <p>Abrí <a href="../tests/Radar.tscn">tests/Radar.tscn</a> en Godot y usá <strong>F6</strong> para ir directo a la búsqueda. En la misión completa llegás después del reabastecimiento y el descenso. Mantené el rumbo 000°. Con los ajustes originales, <kbd>S</kbd> levanta el morro y <kbd>W</kbd> lo baja. En el mando, usá la palanca izquierda.</p>
+  <div class="grid g2">
+    <article class="card"><h3>1 · Subí para ver</h3><figure class="study"><a href="estudio/sheffield-barrido.webp"><img loading="lazy" src="estudio/sheffield-barrido.webp" alt="Primera subida con el barrido en curso y la altura a la vista"></a></figure>
+      <p>Al aparecer el panel, <a href="estudio/sheffield-subida.webp">levantá el morro</a>. Nivelá entre <strong>180 y 360 m</strong>. Pulsá Emitir una vez y mantené la altura hasta que se llene la barra. La luz pasa de EMI a ESP al terminar.</p></article>
+    <article class="card"><h3>2 · Volvé al rasante</h3><figure class="study"><a href="estudio/sheffield-rasante.webp"><img loading="lazy" src="estudio/sheffield-rasante.webp" alt="Tramo bajo con la distancia pendiente y el perfil en ámbar"></a></figure>
+      <p>Una vez <a href="estudio/sheffield-vacio.webp">confirmado el vacío</a>, bajá de <strong>140 m</strong>. Mandá la señal. Recorré <strong>2.700 m</strong> en rumbo y bajo. Si subís antes de tiempo, la distancia deja de descontarse hasta que recuperes el rasante.</p></article>
+    <article class="card"><h3>3 · Buscá otra vez</h3><figure class="study"><a href="estudio/sheffield-radar.webp"><img loading="lazy" src="estudio/sheffield-radar.webp" alt="Segunda lectura en la vista exterior con tres ecos"></a></figure>
+      <p>Cuando llegues al nuevo sector, volvé a la franja de lectura y emití. Con las ayudas activas aparece la zona celeste. Compará los ecos con el parte del Neptune. El radar desconoce el nombre de los buques.</p></article>
+    <article class="card"><h3>4 · Tomá la decisión</h3><figure class="study"><a href="estudio/sheffield-cabina.webp"><img loading="lazy" src="estudio/sheffield-cabina.webp" alt="Cabina con el Agave ampliado a la derecha y un eco marcado"></a></figure>
+      <p>Marcar y lanzar son acciones separadas. Podés corregir con <kbd>Z</kbd> o <kbd>B</kbd> del mando, dar la orden con <kbd>B</kbd> o <kbd>RB</kbd> o volver con <kbd>T</kbd> o <kbd>L3</kbd>. Tras observar contactos, recuperá el rasante y virá al 180°. <a href="estudio/sheffield-mando.webp">Ver el mando en cabina</a>.</p></article>
+  </div>
+  <h3>Si el panel te deja con dudas</h3>
+  <div class="road">
+    <div class="phase"><div class="pt">Lectura interrumpida</div><p>El avión salió de la banda, se apartó del rumbo o cortaste la emisión. Nivelá y volvé a emitir. La primera lectura válida sigue pendiente.</p></div>
+    <div class="phase"><div class="pt">Escala o ganancia</div><p>Recuperá los valores iniciales con <kbd>U</kbd> y <kbd>O</kbd> para elegir perilla y <kbd>P</kbd> y <kbd>N</kbd> para ajustar. También sirven la cruceta y la rueda del mouse. La escala 1 deja parte del sector afuera. La ganancia excesiva llena el tubo de ruido.</p></div>
+    <div class="phase"><div class="pt">Referencia vencida</div><p>Las trazas pierden brillo y las débiles duran menos. Podés renovar la lectura en el segundo sector. La ayuda te avisa si te queda poca emisión disponible. El vuelo sigue mientras ampliás el radar con <kbd>Tab</kbd> o <kbd>R3</kbd>.</p></div>
+  </div>
+  <div class="callout"><strong>Convenciones de esta misión.</strong> Un ciclo dura 3,4 s. La referencia más intensa dura hasta 26 s. La oportunidad se cierra a los 178 s de búsqueda o al acumular 58 s de emisión. Los valores, el perfil, el regreso automático a espera, los sonidos y los colores son decisiones de diseño. <a href="campana.md#sheffield">Cómo cambiar la configuración</a>.</div>
+</section>
+<section id="equipo">
+  <div class="kicker">04 · Cuaderno técnico</div>
+  <h2>El Agave del Super Étendard</h2>
+  <p class="lead">El avión tenía su propio radar en la nariz. El Neptune era otro avión, con otra tripulación y otro radar. El informe del explorador orientaba a los pilotos. Para ver ecos en su propio visor tenían que hacer su propia búsqueda.</p>
+  <div class="grid g2">
+    <article class="card"><h3>Radar y aviónica</h3>
+      <p>El Agave fue un desarrollo conjunto de Thomson-CSF y Électronique Serge Dassault. La historia técnica francesa destaca el tamaño compacto del conjunto y la capacidad de búsqueda sobre el mar. El avión integraba además una central inercial y un calculador de ataque SAGEM.</p>
+      <p><a href="https://www.irsem.fr/storage/file_manager_files/2025/03/51-carpentier-equipements-i.pdf#page=248">COMAERO, equipos I, ficha del avión</a> · <a href="https://www.irsem.fr/storage/file_manager_files/2025/03/52-carpentier-equipements-ii.pdf#page=87">Equipos II, capítulo del Super Étendard</a>.</p></article>
+    <article class="card"><h3>Antena y modos</h3>
+      <p>La ficha técnica de referencia lo ubica en banda X, con antena de tipo Cassegrain y técnica monopulso. La búsqueda y el seguimiento podían abarcar blancos aéreos y de superficie. También proporcionaba mediciones de distancia. Aquí se representa la búsqueda marítima.</p>
+      <p><a href="https://www.radartutorial.eu/19.kartei/11.ancient4/en/karte009.en.html">Radartutorial, Agave</a> · <a href="https://www.irsem.fr/storage/file_manager_files/2025/03/52-carpentier-equipements-ii.pdf#page=87">COMAERO, funciones aire-mar y aire-aire</a>.</p></article>
+    <article class="card"><h3>Un visor a la derecha</h3>
+      <p>La descripción del tablero original sitúa los instrumentos de vuelo a la izquierda y el visor de radar bajo una cubierta que lo protege del sol, a la derecha. En el juego la vista de cabina conserva ese lado para el Agave. En tercera persona queda a la izquierda para mantener despejada la línea de vuelo.</p>
+      <p><a href="https://www.ffaa.net/aircraft/super-etendard/caracteristiques.htm">French Fleet Air Arm, sección «Ancien cockpit»</a> · <a href="estudio/sheffield-cabina.webp">Comparar la recreación</a>.</p></article>
+    <article class="card"><h3>Qué avión estamos mirando</h3>
+      <p>En 1982 voló el Super Étendard original, SUE. Las imágenes del Super Étendard Modernisé, SEM, pueden mostrar otra distribución y el posterior radar Anémone. Para el avión de la misión se tomó como referencia el SUE.</p>
+      <p><a href="https://www.argentina.gob.ar/armada/aviacion-naval/unidades/super-etendard">Armada Argentina, Super Étendard</a> · <a href="https://www.forecastinternational.com/archive/disp_old_pdf.cfm?ARC_ID=998#page=2">Forecast International, equipos y modernización</a>.</p></article>
+  </div>
+  <figure class="study"><a href="estudio/sheffield-ficha.webp"><img loading="lazy" src="estudio/sheffield-ficha.webp" width="1920" height="1080" alt="Ficha del 3-A-202 con una llamada al radomo del Agave en el extremo de la nariz"></a><figcaption>Ficha del 3-A-202 · La cubierta negra en el morro protege la antena. La sonda de reabastecimiento se guarda encima.</figcaption></figure>
+  <h3>Qué información llegaba al piloto</h3>
+  <p>El Agave formaba parte de un conjunto mayor. La <a href="https://www.irsem.fr/storage/file_manager_files/2025/03/52-carpentier-equipements-ii.pdf#page=87">descripción de COMAERO</a> distingue el radar del sistema de cálculo, la navegación inercial y el generador de símbolos del visor frontal. La <a href="https://www.forecastinternational.com/archive/disp_old_pdf.cfm?ARC_ID=998#page=2">ficha de aviónica de Forecast International</a> incluye búsqueda, seguimiento y designación entre las funciones del Agave. En la misión, las rayas verdes representan observaciones del radar del avión. El <a href="armamento.html#exocet">AM39</a> lleva su propio buscador.</p>
+  <h3>Hasta dónde llega la reconstrucción</h3>
+  <p>La documentación consultada permite ubicar el equipo y describir sus funciones. Quedan por verificar con un manual de cabina de la versión argentina de 1982 la retícula, las leyendas, el tamaño aparente del tubo y la secuencia de mandos. El abanico frontal, el sector celeste, las dos perillas, la marca ámbar y la barra de avance enseñan a jugar. La cantidad y la posición de las trazas son ilustrativas.</p>
+  <p>En la simulación cada eco tiene una posición y una intensidad. El sistema de la sección resuelve el resultado por separado. El piloto puede regresar con su carga y dar un parte propio. El <a href="sheffield.html#regreso">puente británico</a> queda reservado para un impacto durante la partida.</p>
+</section>
+<section id="archivo">
+  <div class="kicker">05 · Archivo histórico · 4 de mayo de 1982</div>
+  <h2>Qué cuentan las fuentes</h2>
+  <p>Para los horarios seguimos la <a href="https://www.radarmalvinas.com.ar/informes/av%20naval%20ct.pdf#page=343">Historia de la Aviación Naval Argentina, tomo III, capítulo 36</a>. Una reconstrucción periodística y el recuerdo del numeral aportan detalles de la experiencia en cabina. Hay diferencias entre las versiones.</p>
+  <div class="road">
+    <div class="phase"><div class="pt">05.07–09.25 · El explorador</div><p>El Neptune 2-P-112 salió con Ernesto Proni Leston al mando. Registró un contacto a las 07.10 y actualizó la situación durante la mañana. A las 09.25 su radar quedó fuera de servicio. Esa es la falla que se ve en la apertura.</p></div>
+    <div class="phase"><div class="pt">09.44–10.35 · La sección</div><p>Augusto Bedacarratz y Armando Mayora despegaron de Río Grande en el 3-A-202 y el 3-A-203. Se encontraron con el Hércules. La tripulación del Neptune recuperó el radar, volvió a detectar contactos y comunicó una posición a las 10.35.</p></div>
+    <div class="phase"><div class="pt">La primera pantalla vacía</div><p>La historia naval sintetiza una subida a unos 300 m, una emisión y un descenso. La <a href="https://observatoriomalvinas.legisrn.gov.ar/malvinas-la-audaz-mision-que-le-dio-un-duro-golpe-a-la-royal-navy-y-dejo-al-buque-sheffield-envuelto-en-llamas/">reconstrucción publicada por el Observatorio Malvinas de Río Negro</a> describe una primera subida con tres pasadas de antena sin ecos, otro tramo bajo y dos clics del guía para anunciar la nueva subida. Esta última versión inspira la secuencia jugable.</p></div>
+    <div class="phase"><div class="pt">Los ecos y el chubasco</div><p>El Observatorio describe tres ecos agrupados y otro separado. El juego usa tres trazas de distinto brillo para aprender a compararlas. El capítulo naval ubica los lanzamientos juntos a las 11.04. <a href="https://fundacionmalvinas.org/guerra-de-malvinas-testimonios-en-primera-persona-el-relato-de-armando-mayora-en-ese-entonces-teniente-de-fragata-sobre-el-ataque-al-destructor-sheffield/">Mayora recordó</a> que perdió de vista al guía y reaccionó al verlo lanzar. El Dos simulado tiene su propia lectura y su propio tiempo.</p></div>
+    <div class="phase"><div class="pt">El regreso</div><p>Mayora contó que se fueron sin saber qué había sucedido. El <a href="https://www.royalnavy.mod.uk/news/2024/july/22/20240722-small-scale-model-is-big-tribute-to-hms-sheffields-rescuers">HMS Sheffield fue alcanzado el 4 de mayo</a>. La <a href="https://hansard.parliament.uk/commons/1982-07-20/debates/bdc435da-08d0-4b73-bd3c-bebac92bda01/WrittenAnswers">respuesta del Parlamento británico</a> fecha el hundimiento durante el remolque el 10 de mayo.</p></div>
+  </div>
+  <p><a href="misiones.html#m2">Ficha de la misión</a> · <a href="aviones.html">Aviones</a> · <a href="armamento.html#exocet">AM39</a> · <a href="estudio/procedencia.md">Procedencia de las ilustraciones</a></p>
+</section>
+</main>
+<footer><div class="wrap"><span>ALTITUD <b>CERO</b> · Aviación Naval</span><a href="#laminas">Volver a las láminas</a></div></footer>
+<script>
+const links = [...document.querySelectorAll('.switches a')]
+const image = document.querySelector('#visor img')
+function show(link) {
+  links.forEach(item => item.setAttribute('aria-current', String(item === link)))
+  image.parentNode.href = image.src = link.href
+  image.alt = link.textContent + ' · ' + link.dataset.note
+  document.querySelector('#nota').textContent = link.dataset.note
+}
+links.forEach((link, i) => {
+  link.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    show(link)
+  })
+  link.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+    e.preventDefault()
+    const next = links[(i + (e.key === 'ArrowRight' ? 1 : -1) + links.length) % links.length]
+    next.focus()
+    show(next)
+  })
+})
+</script>
+</body>
+</html>

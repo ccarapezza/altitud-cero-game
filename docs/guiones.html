@@ -5,6 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Altitud Cero — Guiones</title>
 <link rel="stylesheet" href="assets/altitud.css">
+<style>
+#casting-uno,#casting-duo{margin-top:22px}
+#casting-uno h3,#casting-duo h3{margin:0}
+#casting-uno audio,#casting-duo audio{display:block;width:100%;height:40px;color-scheme:dark}
+#casting-uno summary,#casting-duo summary{cursor:pointer;color:var(--cyan);margin-top:14px}
+#casting-duo video{display:block;width:100%;aspect-ratio:16/9;margin-top:14px;background:var(--sea-deep)}
+#casting-uno .toma{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+#casting-uno button{cursor:pointer;font:500 13px var(--mono);color:var(--ice);background:var(--steel);border:1px solid var(--line);border-radius:6px;padding:9px 12px}
+#casting-uno button:hover,#casting-uno button:focus-visible{border-color:var(--cyan)}
+#casting-uno button[aria-pressed=true]{background:var(--phosphor);color:var(--sea-deep)}
+@media(max-width:600px){
+  #casting-uno .toma{grid-template-columns:1fr 1fr}
+  #casting-uno .toma span{grid-column:1/-1}
+}
+</style>
 </head>
 <body>
 <div id="prog"></div>
@@ -38,68 +53,101 @@
   <p class="lead">La escuadrilla sale con una certeza y vuelve con una duda. Seis voces dramatizan el encuentro con un buque en el Atlántico Sur. La identidad se revela en tierra. <a href="gdd.html#m1">Ver la salida en Godot</a>.</p>
   <h3>Parte de vuelo</h3>
   <blockquote>Salís al frente de cuatro A-4B. Después de cargar con el Hércules, bajá entre las nubes. Operaciones asegura que no hay barcos propios en el sector. La orden es atacar todo buque que encuentren navegando y regresar juntos.</blockquote>
-  <p>Elegí el indicativo para escuchar cada una de las 34 tomas. Los tiempos se cuentan desde el inicio de cada plano o evento. «A continuación» espera el final de la toma anterior y deja un silencio breve. Las voces sintéticas y las frases se hicieron para esta salida. Las fuentes históricas se pueden consultar <a href="armamento.html#fuentes-trueno">por separado</a>.</p>
+  <p>Elegí el indicativo para escuchar cada una de las 39 tomas. El signo + indica el tiempo desde que empieza el plano o el evento. Las pausas se cuentan desde el final del audio anterior. Las voces sintéticas y las frases se hicieron para esta salida. Las fuentes históricas se pueden consultar <a href="armamento.html#fuentes-trueno">por separado</a>.</p>
   <p><a href="../data/campaign/trueno_1982_voces.json">Guion editable</a> · <a href="campana.md#secuencias-y-radio">Sistema de diálogos</a> · <a href="#observacion">Versión de entrenamiento</a></p>
+  <div class="card" id="casting-duo">
+    <div class="kicker">ElevenLabs · Voces de la misión · 35 s</div>
+    <h3>Trueno · «¡Estamos los tres, señor!»</h3>
+    <p>En tierra, Dos se ofrece a vigilar la altura. A los 15 segundos rompe el silencio para avisarle al guía que está muy bajo. A los 29 se oye a Tres reconocer a sus compañeros.</p>
+    <audio controls preload="metadata" src="estudio/trueno-eleven.mp3" aria-label="Trueno Uno, Dos y Tres en el hangar y en vuelo"></audio>
+    <details>
+      <summary>Ver la escena de Godot con subtítulos</summary>
+      <video controls playsinline preload="none" src="estudio/trueno-eleven.mp4" aria-label="Extracto con los pilotos de Trueno"></video>
+    </details>
+    <p><a href="estudio/trueno-eleven-voces.mp3">Escuchar las voces sin radio ni motor</a> · <a href="estudio/trueno-eleven.wav" download>Descargar WAV</a> · <a href="estudio/trueno-eleven.mp4">Abrir video</a></p>
+    <p><a href="../tests/VocesTrueno.tscn">Ver el extracto con F6</a> · <a href="#escucha">Referencias de 1982</a></p>
+    <small>Diálogos de ficción. El extracto reúne ocho intervenciones de la misión jugable.</small>
+  </div>
+  <h3 id="escucha">Cómo suena la escuadrilla</h3>
+  <p><strong>En la mesa.</strong> En la <a href="https://www.archivorta.com.ar/asset/auxiliares-para-60-minutos-entrevista-al-aviador-guillermo-owen-crippa-31-05-1982/">entrevista a Guillermo Owen Crippa del 31 de mayo de 1982</a>, escuchá cómo toma aire al empezar a contestar <a href="https://www.youtube.com/watch?v=lR6txfT72XU&amp;t=11s">a los 11 s</a> y cómo separa los detalles del avistaje <a href="https://www.youtube.com/watch?v=lR6txfT72XU&amp;t=44s">a los 44 s</a>. En el hangar, Uno trata de vos a su numeral. Dos le contesta de usted. El ritmo cambia según quién habla.</p>
+  <p><strong>Entonación.</strong> <a href="https://www.cambridge.org/core/journals/bilingualism-language-and-cognition/article/abs/convergence-and-intonation-historical-evidence-from-buenos-aires-spanish/A00B78ED8A23C98AA997E8D9B51769C9">Colantoni y Gurlekian</a> estudiaron la influencia del italiano en la melodía del habla de Buenos Aires. Para Uno, la referencia es la subida temprana de la voz y la caída al cerrar una afirmación. Cada integrante conserva su acento. La entrevista de Crippa corresponde a un aviador naval de otra misión.</p>
+  <p><strong>Por radio.</strong> En el <a href="https://www.infobae.com/sociedad/2017/07/09/los-barcos-fantasmas-de-malvinas-reviven-hoy-las-heroicas-batallas-de-los-pilotos-argentinos-contra-la-flota-britanica/">montaje de las comunicaciones del 25 de mayo</a>, hacia 1 min 30 s se oyen indicativos y cifras entre transmisiones. La <a href="https://www.youtube.com/watch?v=fKK3cTKRpRk&amp;t=11s">grabación difundida por Nicolás Kasanzew</a> permite oír cómo se acelera la voz y se repiten palabras tras el impacto. Es otra salida, la del Coventry y la Broadsword.</p>
+  <p><strong>El 1 de mayo.</strong> La <a href="https://www.asociacionatta.com.ar/Libros/La-Fuerza-Aerea-en-Malvinas-Tomo-I.pdf#page=275">historia de la FAA, tomo I, capítulo 8, OF 1110</a> cuenta que el guía escuchó la alegría de sus numerales al volver ilesos. En Trueno, el festejo dura dos llamadas. El guía permanece en silencio.</p>
+  <div class="card" id="casting-uno">
+    <div class="kicker">Sound · Primera prueba de reparto · 21 s</div>
+    <h3>Trueno Uno · Del hangar al regreso</h3>
+    <p>Esta primera lectura de Sound conserva un guion anterior. En tierra se oye al piloto de cerca. En vuelo entra la radio con el motor y el viento de la misión. <a href="estudio/trueno-uno-audicion.wav" download>Descargar WAV</a></p>
+    <audio controls preload="metadata" src="estudio/trueno-uno-audicion.mp3" aria-label="Prueba completa de Trueno Uno"></audio>
+    <details hidden>
+      <summary>Compará los mismos momentos con el guion y las voces actuales</summary>
+    </details>
+  </div>
   <h3>En el hangar de Río Gallegos</h3>
-  <p>El guía pregunta por los barcos propios antes de salir. Operaciones responde señalando el sector sobre la carta. La conversación se oye sin filtro de radio. Tab permite comparar la puesta en 3D con los retratos.</p>
+  <p><a href="estudio/trueno-dialogos.mp4">Ver las dos escenas de diálogo en Godot · Incluye el desenlace</a> · <a href="../tests/GuionTrueno.tscn">Ensayar con F6</a></p>
+  <p>Uno pregunta por los barcos propios. Mientras Operaciones señala el sector sobre la carta, Dos escucha. Después se ofrece a cantarle la altura a Uno. La conversación se oye sin filtro de radio. Tab permite comparar la puesta en 3D con los retratos.</p>
   <table class="tbl">
     <thead><tr><th>Momento</th><th>Voz</th><th>Subtítulo</th></tr></thead>
     <tbody>
-      <tr><td>La pregunta del guía<br><small>+0,55 s</small></td><td><a href="../assets/audio/radio/trueno_1982/previa.ogg" aria-label="Escuchar a Operaciones · La pregunta del guía">Operaciones ▶</a></td><td>«Muchachos, arrímense. Van a salir los cuatro, al sur de las islas.»</td></tr>
-      <tr><td>La pregunta del guía<br><small>A continuación</small></td><td><a href="../assets/audio/radio/trueno_1982/partes.ogg" aria-label="Escuchar a Trueno · La pregunta del guía">Trueno ▶</a></td><td>«¿Y los buques nuestros, señor?»</td></tr>
-      <tr><td>Sobre la carta<br><small>+0,2 s</small></td><td><a href="../assets/audio/radio/trueno_1982/duda_previa.ogg" aria-label="Escuchar a Operaciones · Sobre la carta">Operaciones ▶</a></td><td>«Acá, en este sector, nos aseguran que no hay ninguno.»</td></tr>
-      <tr><td>Sobre la carta<br><small>A continuación</small></td><td><a href="../assets/audio/radio/trueno_1982/plan.ogg" aria-label="Escuchar a Operaciones · Sobre la carta">Operaciones ▶</a></td><td>«Se juntan con el Hércules. Después, abajo, bien pegados al agua.»</td></tr>
-      <tr><td>La formación<br><small>+0,1 s</small></td><td><a href="../assets/audio/radio/trueno_1982/coordinacion.ogg" aria-label="Escuchar a Trueno · La formación">Trueno ▶</a></td><td>«Dos, quedate a mi izquierda. Tres y Cuatro, del otro lado.»</td></tr>
-      <tr><td>La formación<br><small>A continuación</small></td><td><a href="../assets/audio/radio/trueno_1982/conforme.ogg" aria-label="Escuchar a Dos · La formación">Dos ▶</a></td><td>«Quedate tranquilo. Te cubro yo.»</td></tr>
-      <tr><td>La orden<br><small>+0,15 s</small></td><td><a href="../assets/audio/radio/trueno_1982/orden.ogg" aria-label="Escuchar a Operaciones · La orden">Operaciones ▶</a></td><td>«Si encuentran un buque navegando en el sector, la orden es atacar. ¿Está claro?»</td></tr>
-      <tr><td>La orden<br><small>A continuación</small></td><td><a href="../assets/audio/radio/trueno_1982/listos.ogg" aria-label="Escuchar a Trueno · La orden">Trueno ▶</a></td><td>«Está claro. Vamos, muchachos.»</td></tr>
+      <tr><td>La pregunta del guía<br><small>+0,55 s</small></td><td><a href="../assets/audio/radio/trueno_1982/previa.ogg" aria-label="Escuchar a Operaciones · La pregunta del guía">Operaciones ▶</a></td><td>«Señores, salen a las dieciséis. Van los cuatro al sur de las islas.»</td></tr>
+      <tr><td>La pregunta del guía<br><small>Pausa de 0,14 s</small></td><td><a href="../assets/audio/radio/trueno_1982/partes.ogg" aria-label="Escuchar a Trueno · La pregunta del guía">Trueno ▶</a></td><td>«Una pregunta, señor. ¿Y los buques nuestros?»</td></tr>
+      <tr><td>Sobre la carta<br><small>+0,2 s</small></td><td><a href="../assets/audio/radio/trueno_1982/duda_previa.ogg" aria-label="Escuchar a Operaciones · Sobre la carta">Operaciones ▶</a></td><td>«Lo consultamos. En ese sector, ninguno.»</td></tr>
+      <tr><td>Sobre la carta<br><small>Pausa de 0,23 s</small></td><td><a href="../assets/audio/radio/trueno_1982/plan.ogg" aria-label="Escuchar a Operaciones · Sobre la carta">Operaciones ▶</a></td><td>«Acá se reúnen con el Hércules. Después de cargar, siguen en rasante.»</td></tr>
+      <tr><td>La formación<br><small>+0,1 s</small></td><td><a href="../assets/audio/radio/trueno_1982/coordinacion.ogg" aria-label="Escuchar a Trueno · La formación">Trueno ▶</a></td><td>«A la salida del Hércules, quedate a mi izquierda. Tres y Cuatro, a la derecha.»</td></tr>
+      <tr><td>La formación<br><small>Pausa de 0,03 s</small></td><td><a href="../assets/audio/radio/trueno_1982/conforme.ogg" aria-label="Escuchar a Dos · La formación">Dos ▶</a></td><td>«Si le parece, le voy cantando la altura.»</td></tr>
+      <tr><td>La formación<br><small>Pausa de 0,06 s</small></td><td><a href="../assets/audio/radio/trueno_1982/avisame.ogg" aria-label="Escuchar a Trueno · La formación">Trueno ▶</a></td><td>«Sí, por favor. A esa hora se pierde el horizonte.»</td></tr>
+      <tr><td>La orden<br><small>+0,15 s</small></td><td><a href="../assets/audio/radio/trueno_1982/orden.ogg" aria-label="Escuchar a Operaciones · La orden">Operaciones ▶</a></td><td>«La orden es atacar todo buque que encuentren navegando en ese sector. ¿Alguna duda?»</td></tr>
+      <tr><td>La orden<br><small>Pausa de 0,12 s</small></td><td><a href="../assets/audio/radio/trueno_1982/listos.ogg" aria-label="Escuchar a Trueno · La orden">Trueno ▶</a></td><td>«Ninguna, señor. Vamos.»</td></tr>
     </tbody>
   </table>
   <h3>De Gallegos al rasante</h3>
-  <p>La primera llamada se escucha sobre las nubes. Cuatro abandona la formación. Durante el acople con el Hércules mandan las luces de las mangueras. Después del descenso se deja un tramo en silencio.</p>
+  <p>La primera llamada se escucha sobre las nubes. Cuatro abandona la formación. Durante el acople con el Hércules mandan las luces de las mangueras. En el rasante, Dos avisa una sola vez si bajás de 32 metros, siempre que quede tiempo antes del contacto.</p>
   <table class="tbl">
     <thead><tr><th>Momento</th><th>Voz</th><th>Subtítulo</th></tr></thead>
     <tbody>
-      <tr><td>Enlace con la base<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/llamada.ogg" aria-label="Escuchar a Gallegos · Enlace con la base">Gallegos ▶</a></td><td>«Trueno, de Gallegos. ¿Cómo me copia?»</td></tr>
-      <tr><td>Enlace con la base<br><small>A continuación</small></td><td><a href="../assets/audio/radio/trueno_1982/respuesta.ogg" aria-label="Escuchar a Trueno · Enlace con la base">Trueno ▶</a></td><td>«Fuerte y claro, Gallegos. Los cuatro en vuelo.»</td></tr>
-      <tr><td>Enlace con la base<br><small>+8 s</small></td><td><a href="../assets/audio/radio/trueno_1982/formacion.ogg" aria-label="Escuchar a Dos · Enlace con la base">Dos ▶</a></td><td>«Dos en posición. A tu izquierda.»</td></tr>
-      <tr><td>Cuatro regresa<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/falla.ogg" aria-label="Escuchar a Cuatro · Cuatro regresa">Cuatro ▶</a></td><td>«Uno, de Cuatro. Tengo una falla. Me vuelvo a Gallegos.»</td></tr>
-      <tr><td>Cuatro regresa<br><small>A continuación</small></td><td><a href="../assets/audio/radio/trueno_1982/regreso_cuatro.ogg" aria-label="Escuchar a Trueno · Cuatro regresa">Trueno ▶</a></td><td>«Recibido, Cuatro. Avisá en cuanto llegues.»</td></tr>
-      <tr><td>Cuatro regresa<br><small>A continuación</small></td><td><a href="../assets/audio/radio/trueno_1982/tres_sigue.ogg" aria-label="Escuchar a Tres · Cuatro regresa">Tres ▶</a></td><td>«Tres, sigo con ustedes.»</td></tr>
-      <tr><td>En formación<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/motor.ogg" aria-label="Escuchar a Dos · En formación">Dos ▶</a></td><td>«Tenemos margen. Dale un poquito más de motor.»</td></tr>
-      <tr><td>Después de cargar<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/descenso.ogg" aria-label="Escuchar a Trueno · Después de cargar">Trueno ▶</a></td><td>«Ahí abrió un claro. Bajamos, muchachos. Ojo con el agua.»</td></tr>
-      <tr><td>Después de cargar<br><small>A continuación</small></td><td><a href="../assets/audio/radio/trueno_1982/cubro.ogg" aria-label="Escuchar a Dos · Después de cargar">Dos ▶</a></td><td>«Te sigo. Voy un poco más alto.»</td></tr>
-      <tr><td>En la llovizna<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/contacto.ogg" aria-label="Escuchar a Dos · En la llovizna">Dos ▶</a></td><td>«Trueno, allá adelante. ¿Ves eso?»</td></tr>
-      <tr><td>En la llovizna<br><small>A continuación</small></td><td><a href="../assets/audio/radio/trueno_1982/avisto.ogg" aria-label="Escuchar a Trueno · En la llovizna">Trueno ▶</a></td><td>«Lo tengo. Se me pierde en el chubasco.»</td></tr>
+      <tr><td>Enlace con la base<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/llamada.ogg" aria-label="Escuchar a Gallegos · Enlace con la base">Gallegos ▶</a></td><td>«Trueno, Gallegos. ¿Cómo me recibe?»</td></tr>
+      <tr><td>Enlace con la base<br><small>Pausa de 0,09 s</small></td><td><a href="../assets/audio/radio/trueno_1982/respuesta.ogg" aria-label="Escuchar a Trueno · Enlace con la base">Trueno ▶</a></td><td>«Gallegos, Trueno. Fuerte y claro. Cuatro en vuelo.»</td></tr>
+      <tr><td>Enlace con la base<br><small>+6,8 s</small></td><td><a href="../assets/audio/radio/trueno_1982/formacion.ogg" aria-label="Escuchar a Dos · Enlace con la base">Dos ▶</a></td><td>«Dos, en posición.»</td></tr>
+      <tr><td>Cuatro regresa<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/falla.ogg" aria-label="Escuchar a Cuatro · Cuatro regresa">Cuatro ▶</a></td><td>«Uno, de Cuatro. Tengo una falla. No puedo continuar.»</td></tr>
+      <tr><td>Cuatro regresa<br><small>Pausa de 0,07 s</small></td><td><a href="../assets/audio/radio/trueno_1982/regreso_cuatro.ogg" aria-label="Escuchar a Trueno · Cuatro regresa">Trueno ▶</a></td><td>«Recibido, Cuatro. Regrese a Gallegos.»</td></tr>
+      <tr><td>Cuatro regresa<br><small>Pausa de 0,1 s</small></td><td><a href="../assets/audio/radio/trueno_1982/despedida.ogg" aria-label="Escuchar a Cuatro · Cuatro regresa">Cuatro ▶</a></td><td>«Regreso a Gallegos. Cuatro.»</td></tr>
+      <tr><td>Cuatro regresa<br><small>Pausa de 0,22 s</small></td><td><a href="../assets/audio/radio/trueno_1982/tres_sigue.ogg" aria-label="Escuchar a Tres · Cuatro regresa">Tres ▶</a></td><td>«Tres, a su derecha.»</td></tr>
+      <tr><td>En formación<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/motor.ogg" aria-label="Escuchar a Dos · En formación">Dos ▶</a></td><td>«Uno, un poco más de motor.»</td></tr>
+      <tr><td>Después de cargar<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/descenso.ogg" aria-label="Escuchar a Trueno · Después de cargar">Trueno ▶</a></td><td>«Ahí hay un claro. Iniciamos el descenso.»</td></tr>
+      <tr><td>Después de cargar<br><small>Pausa de 0,05 s</small></td><td><a href="../assets/audio/radio/trueno_1982/cubro.ogg" aria-label="Escuchar a Dos · Después de cargar">Dos ▶</a></td><td>«Dos, lo sigo.»</td></tr>
+      <tr><td>Por debajo de 32 m<br><small>Una sola vez</small></td><td><a href="../assets/audio/radio/trueno_1982/agua.ogg" aria-label="Escuchar a Dos · Por debajo de 32 m">Dos ▶</a></td><td>«¡Uno, el agua! ¡Arriba!»</td></tr>
+      <tr><td>En la llovizna<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/contacto.ogg" aria-label="Escuchar a Dos · En la llovizna">Dos ▶</a></td><td>«Uno, de Dos. Buque al frente.»</td></tr>
+      <tr><td>En la llovizna<br><small>Pausa de 0,07 s</small></td><td><a href="../assets/audio/radio/trueno_1982/avisto.ogg" aria-label="Escuchar a Trueno · En la llovizna">Trueno ▶</a></td><td>«Lo veo. Se pierde con la lluvia.»</td></tr>
     </tbody>
   </table>
   <h3>Dos pasadas</h3>
-  <p>La primera pasada permite la suelta de bombas. Después de la vuelta por la costa, el guía puede hacer una ráfaga. La radio deja espacio para mirar el buque. Tras el segundo cruce pasan unos segundos sin respuesta. Dos y Tres hablan entre ellos. El guía no vuelve a intervenir por radio.</p>
+  <p>La primera pasada permite la suelta de bombas. Después de la vuelta por la costa, el guía puede hacer una ráfaga. La radio deja espacio para mirar el buque. Al dejar atrás el buque, Uno le pregunta a Dos si vio fuego de respuesta. Después se queda callado. Tres vuelve a ver a Dos y los dos festejan que están juntos.</p>
   <table class="tbl">
     <thead><tr><th>Momento</th><th>Voz</th><th>Subtítulo</th></tr></thead>
     <tbody>
-      <tr><td>La silueta<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/silueta.ogg" aria-label="Escuchar a Trueno · La silueta">Trueno ▶</a></td><td>«Mirá la estructura que tiene arriba. Parece uno de los petroleros de las fotos.»</td></tr>
-      <tr><td>La silueta<br><small>A continuación</small></td><td><a href="../assets/audio/radio/trueno_1982/visto.ogg" aria-label="Escuchar a Tres · La silueta">Tres ▶</a></td><td>«Sí, lo veo.»</td></tr>
-      <tr><td>La silueta<br><small>A continuación</small></td><td><a href="../assets/audio/radio/trueno_1982/orden_aire.ogg" aria-label="Escuchar a Trueno · La silueta">Trueno ▶</a></td><td>«Voy primero. Después, ustedes.»</td></tr>
-      <tr><td>Hacia el este<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/este.ogg" aria-label="Escuchar a Trueno · Hacia el este">Trueno ▶</a></td><td>«Salimos hacia el este. ¿Están los dos?»</td></tr>
-      <tr><td>Hacia el este<br><small>A continuación</small></td><td><a href="../assets/audio/radio/trueno_1982/dos_este.ogg" aria-label="Escuchar a Dos · Hacia el este">Dos ▶</a></td><td>«Acá Dos, te veo.»</td></tr>
-      <tr><td>Hacia el este<br><small>A continuación</small></td><td><a href="../assets/audio/radio/trueno_1982/tres_este.ogg" aria-label="Escuchar a Tres · Hacia el este">Tres ▶</a></td><td>«Tres, sin novedad.»</td></tr>
-      <tr><td>Sobre la costa<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/puerto.ogg" aria-label="Escuchar a Trueno · Sobre la costa">Trueno ▶</a></td><td>«Mirá el humo sobre Puerto Argentino. Vamos a volver por donde entramos.»</td></tr>
-      <tr><td>Rumbo al oeste<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/otra_vez.ogg" aria-label="Escuchar a Dos · Rumbo al oeste">Dos ▶</a></td><td>«Uno, ahí está otra vez el barco.»</td></tr>
-      <tr><td>Rumbo al oeste<br><small>A continuación</small></td><td><a href="../assets/audio/radio/trueno_1982/navega.ogg" aria-label="Escuchar a Trueno · Rumbo al oeste">Trueno ▶</a></td><td>«Sí. Sigue navegando, como si nada.»</td></tr>
-      <tr><td>Tras el segundo cruce<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/silencio.ogg" aria-label="Escuchar a Dos · Tras el segundo cruce">Dos ▶</a></td><td>«¿Te diste cuenta? Ni un tiro nos hicieron.»</td></tr>
-      <tr><td>El regreso<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/alivio.ogg" aria-label="Escuchar a Tres · El regreso">Tres ▶</a></td><td>«¡Qué lindo, che! ¡Nos volvemos los tres!»</td></tr>
-      <tr><td>El regreso<br><small>A continuación</small></td><td><a href="../assets/audio/radio/trueno_1982/vuelta_dos.ogg" aria-label="Escuchar a Dos · El regreso">Dos ▶</a></td><td>«¡Vamos, carajo! Nos vamos a casa.»</td></tr>
+      <tr><td>La silueta<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/silueta.ogg" aria-label="Escuchar a Trueno · La silueta">Trueno ▶</a></td><td>«Tiene el armazón de los petroleros que vimos en las fotos.»</td></tr>
+      <tr><td>La silueta<br><small>Pausa de 0,12 s</small></td><td><a href="../assets/audio/radio/trueno_1982/visto.ogg" aria-label="Escuchar a Tres · La silueta">Tres ▶</a></td><td>«Tres. Distingo la chimenea, nada más.»</td></tr>
+      <tr><td>La silueta<br><small>Pausa de 0,14 s</small></td><td><a href="../assets/audio/radio/trueno_1982/orden_aire.ogg" aria-label="Escuchar a Trueno · La silueta">Trueno ▶</a></td><td>«Entro primero. Dos y Tres, detrás de mí.»</td></tr>
+      <tr><td>Hacia el este<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/este.ogg" aria-label="Escuchar a Trueno · Hacia el este">Trueno ▶</a></td><td>«Salgo al este. Dos, Tres, ¿me ven?»</td></tr>
+      <tr><td>Hacia el este<br><small>Pausa de 0,03 s</small></td><td><a href="../assets/audio/radio/trueno_1982/dos_este.ogg" aria-label="Escuchar a Dos · Hacia el este">Dos ▶</a></td><td>«Dos, lo tengo a la vista.»</td></tr>
+      <tr><td>Hacia el este<br><small>Pausa de 0,02 s</small></td><td><a href="../assets/audio/radio/trueno_1982/tres_este.ogg" aria-label="Escuchar a Tres · Hacia el este">Tres ▶</a></td><td>«Tres. Los veo a los dos.»</td></tr>
+      <tr><td>Sobre la costa<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/puerto.ogg" aria-label="Escuchar a Trueno · Sobre la costa">Trueno ▶</a></td><td>«Puerto Argentino a la vista. Invierto el rumbo.»</td></tr>
+      <tr><td>Rumbo al oeste<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/otra_vez.ogg" aria-label="Escuchar a Dos · Rumbo al oeste">Dos ▶</a></td><td>«Uno, de Dos. El buque, al frente.»</td></tr>
+      <tr><td>Rumbo al oeste<br><small>Pausa de 0,18 s</small></td><td><a href="../assets/audio/radio/trueno_1982/navega.ogg" aria-label="Escuchar a Trueno · Rumbo al oeste">Trueno ▶</a></td><td>«Sí… sigue navegando.»</td></tr>
+      <tr><td>Tras el segundo cruce<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/silencio.ogg" aria-label="Escuchar a Trueno · Tras el segundo cruce">Trueno ▶</a></td><td>«Dos, ¿nos tiraron?»</td></tr>
+      <tr><td>Tras el segundo cruce<br><small>Pausa de 0,32 s</small></td><td><a href="../assets/audio/radio/trueno_1982/sin_respuesta.ogg" aria-label="Escuchar a Dos · Tras el segundo cruce">Dos ▶</a></td><td>«Negativo, señor. Yo no vi fuego.»</td></tr>
+      <tr><td>El regreso<br><small>Al abrir</small></td><td><a href="../assets/audio/radio/trueno_1982/alivio.ogg" aria-label="Escuchar a Tres · El regreso">Tres ▶</a></td><td>«¡Ahí lo veo al Dos! ¡Estamos los tres, señor!»</td></tr>
+      <tr><td>El regreso<br><small>Pausa de 0,19 s</small></td><td><a href="../assets/audio/radio/trueno_1982/vuelta_dos.ogg" aria-label="Escuchar a Dos · El regreso">Dos ▶</a></td><td>«¡Los tres! Qué alegría…»</td></tr>
     </tbody>
   </table>
   <h3>Río Gallegos · Al día siguiente</h3>
-  <p>Tras un plano en la base a las 19.30 h, la escena salta al 2 de mayo. Para ubicar la noticia se sigue el relato del guía. La conversación está dramatizada.</p>
+  <p>Tras un plano en la base a las 19.30 h, la escena salta al 2 de mayo. La cámara vuelve a los pilotos antes de que Operaciones diga el nombre del buque. Dos busca la mirada de su guía. Uno sigue mirando al oficial. La escena toma la fecha del relato del guía y dramatiza la conversación.</p>
   <table class="tbl">
     <thead><tr><th>Momento</th><th>Voz</th><th>Subtítulo</th></tr></thead>
     <tbody>
       <tr><td>Operaciones<br><small>+0,48 s</small></td><td><a href="../assets/audio/radio/trueno_1982/noticia.ogg" aria-label="Escuchar a Operaciones · Operaciones">Operaciones ▶</a></td><td>«Muchachos, llegó el parte. El buque que vieron ayer era argentino. Era el Formosa.»</td></tr>
-      <tr><td>La pregunta<br><small>+0,65 s</small></td><td><a href="../assets/audio/radio/trueno_1982/gente.ogg" aria-label="Escuchar a Trueno · La pregunta">Trueno ▶</a></td><td>«¿Y la gente, señor?»</td></tr>
-      <tr><td>El parte<br><small>+0,25 s</small></td><td><a href="../assets/audio/radio/trueno_1982/confirmacion.ogg" aria-label="Escuchar a Operaciones · El parte">Operaciones ▶</a></td><td>«Están todos bien. El barco sigue a flote.»</td></tr>
+      <tr><td>Operaciones<br><small>Pausa de 0,74 s</small></td><td><a href="../assets/audio/radio/trueno_1982/reparo.ogg" aria-label="Escuchar a Dos · Operaciones">Dos ▶</a></td><td>«Pero… nos habían dicho que no había buques nuestros.»</td></tr>
+      <tr><td>La pregunta<br><small>+0,42 s</small></td><td><a href="../assets/audio/radio/trueno_1982/gente.ogg" aria-label="Escuchar a Trueno · La pregunta">Trueno ▶</a></td><td>«¿Y la tripulación, señor?»</td></tr>
+      <tr><td>El parte<br><small>+0,46 s</small></td><td><a href="../assets/audio/radio/trueno_1982/confirmacion.ogg" aria-label="Escuchar a Operaciones · El parte">Operaciones ▶</a></td><td>«No hubo bajas. El buque sigue a flote.»</td></tr>
     </tbody>
   </table>
   <h3 id="parte-trueno">Tu vuelo y el registro histórico</h3>
@@ -201,7 +249,7 @@
   <div class="kicker">Estado</div>
   <h2>Guiones por misión</h2>
   <div class="mcard"><div class="mno">M1</div><div class="mbody"><h4>Trueno · Formosa</h4><div class="role">Prueba con audio</div><div class="meta"><a href="#m1">Leer guion →</a></div></div></div>
-  <div class="mcard"><div class="mno">M2</div><div class="mbody"><h4>HMS Sheffield</h4><div class="role">por escribir</div><div class="meta"><span>Tema: sigilo + primado del seeker</span><span><a href="misiones.html#m2">ficha →</a></span></div></div></div>
+  <div class="mcard"><div class="mno">M2</div><div class="mbody"><h4>HMS Sheffield</h4><div class="role">Texto temporizado en Godot · Previa, sección, regreso y puente</div><div class="meta"><span><a href="sheffield.html#guion">Puente británico y subtítulos →</a></span><span><a href="misiones.html#m2">ficha →</a></span></div></div></div>
   <div class="mcard"><div class="mno">M3</div><div class="mbody"><h4>San Carlos · Crippa</h4><div class="role">por escribir</div><div class="meta"><span>Tema: lobo solitario, evasión 360°</span><span><a href="misiones.html#m3">ficha →</a></span></div></div></div>
   <div class="mcard"><div class="mno">M4</div><div class="mbody"><h4>Goose Green</h4><div class="role">por escribir</div><div class="meta"><span>Tema: nivel terrestre, el Scout</span><span><a href="misiones.html#m4">ficha →</a></span></div></div></div>
   <div class="mcard"><div class="mno">M5</div><div class="mbody"><h4>Raid al Invincible</h4><div class="role">por escribir</div><div class="meta"><span>Tema: el último Exocet, la pérdida de Zonda 1/2</span><span><a href="misiones.html#m5">ficha →</a></span></div></div></div>
@@ -223,6 +271,58 @@
 <script>
 const prog=document.getElementById('prog');
 addEventListener('scroll',()=>{const h=document.documentElement;const p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100;prog.style.width=p+'%';},{passive:true});
+
+const muestra = document.querySelector('#casting-uno audio');
+const comparacion = document.querySelector('#casting-uno details');
+const frase = new Audio();
+const cortes = [
+  ['partes', 0, 1.54], ['coordinacion', 1.62, 5.39], ['listos', 5.46, 7.81],
+  ['respuesta', 8.45, 11.54], ['descenso', 12, 15.76], ['avisto', 16.09, 18.82],
+  ['gente', 19.57, 21.06]
+];
+const escena = document.querySelector('#casting-duo video');
+const pruebas = [muestra, frase, escena, document.querySelector('#casting-duo audio')];
+for (const actual of pruebas) {
+  actual.onplay = () => pruebas.forEach(otra => { if (otra !== actual) otra.pause(); });
+}
+escena.parentElement.ontoggle = () => { if (!escena.parentElement.open) escena.pause(); };
+comparacion.ontoggle = () => { if (!comparacion.open) frase.pause(); };
+function soltarBoton() {
+  comparacion.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
+}
+frase.onpause = () => { if (frase.paused) soltarBoton(); };
+for (const [clave, inicio, fin] of cortes) {
+  const enlace = document.querySelector('#m1 a[href$="/trueno_1982/' + clave + '.ogg"]');
+  if (!enlace) continue;
+  const fila = document.createElement('div');
+  fila.className = 'toma';
+  const texto = document.createElement('span');
+  texto.textContent = enlace.closest('tr').cells[2].textContent;
+  fila.append(texto);
+  for (const [nombre, url] of [['Actual', enlace.href], ['Sound', muestra.src + '#t=' + inicio + ',' + fin]]) {
+    const boton = document.createElement('button');
+    boton.textContent = '▶ ' + nombre;
+    boton.setAttribute('aria-label', nombre + ' · ' + texto.textContent);
+    boton.setAttribute('aria-pressed', 'false');
+    boton.onclick = () => {
+      const detener = boton.getAttribute('aria-pressed') === 'true';
+      muestra.pause();
+      frase.pause();
+      soltarBoton();
+      if (detener) return;
+      boton.setAttribute('aria-pressed', 'true');
+      frase.src = url;
+      frase.volume = muestra.volume;
+      frase.muted = muestra.muted;
+      frase.play().catch(error => {
+        if (error.name !== 'AbortError') soltarBoton();
+      });
+    };
+    fila.append(boton);
+  }
+  comparacion.append(fila);
+}
+comparacion.hidden = false;
 </script>
 </body>
 </html>

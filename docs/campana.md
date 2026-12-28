@@ -1,6 +1,6 @@
-# Trueno en Godot
+# Campaña en Godot
 
-**Entrada** · [Campaign.tscn](../scenes/Campaign.tscn) · [Controles](../README.md) · [GDD](gdd.html#m1)
+**Entrada** · [Campaign.tscn](../scenes/Campaign.tscn) · [Controles](../README.md) · [Trueno](gdd.html#m1) · [Sheffield](#sheffield) · [Super Étendard](#super-étendard)
 
 El 1 de mayo cuatro A-4B salen de Río Gallegos con una orden de interdicción marítima. Operaciones asegura que en el sector no hay barcos propios. El jugador decide si abre fuego cada vez que se cruza con el mismo buque. El objetivo jugable es regresar con la escuadrilla. El parte distingue las decisiones del jugador del episodio documentado. [Fuentes y diferencias entre testimonios](armamento.html#fuentes-trueno).
 
@@ -11,6 +11,10 @@ El 1 de mayo cuatro A-4B salen de Río Gallegos con una orden de interdicción m
 | Escena | Para qué sirve |
 |---|---|
 | [Campaign](../scenes/Campaign.tscn) | Portada, parte, vuelo, pausa, reintento, cierre y testimonios. El modelo de portada y el del vuelo se instancian del mismo recurso. |
+| [Sheffield](../tests/Sheffield.tscn) | F6 abre M2 en cabecera. Para ver la previa, usá F5 y elegí Sheffield. |
+| [Pista](../tests/Pista.tscn) | Despegue, circuito libre, aproximación, frustrada y frenada. |
+| [Radar](../tests/Radar.tscn) | El 3-A-202 entra en vuelo con el Dos directamente al sector de búsqueda. |
+| [Super Étendard](../tests/Etendard.tscn) | F6 abre el ensayo individual sobre mar abierto. |
 | [Hangar](../scenes/Hangar.tscn) | Previa y regreso en Río Gallegos. Cada avión sale con la carga de la misión y vuelve con las bombas que conservó su piloto. |
 | [KC-130](../scenes/KC130.tscn) | Cisterna y dos mangueras. Se instancia sólo durante la cita. |
 | [Reabastecimiento](../tests/Reabastecimiento.tscn) | F6 empieza al final de la formación. Reintentar te devuelve al encuentro. |
@@ -35,11 +39,93 @@ El 1 de mayo cuatro A-4B salen de Río Gallegos con una orden de interdicción m
 | `FIRST` | La estructura del buque asoma entre la lluvia. Espacio o X acerca la vista. B o LB suelta la carga. | Dos y Tres se retrasan y hacen sus pasadas por separado. Uno puede conservar las bombas. |
 | `EAST` | Responden Dos y Tres. Se ve humo sobre la costa. | [El viraje](../data/campaign/trueno_viraje.tres) abrevia el trayecto hasta Puerto Argentino. El corte, incluso si se omite, deja a los mismos aviones rumbo al oeste con su combustible y munición. |
 | `SECOND` | El buque sigue a flote. F o RB permite una ráfaga. | La puntería es manual. Un botón sostenido durante el cambio de tramo queda inhibido hasta que se suelta. |
-| `RETURN` | Tras unos segundos sin respuesta se escucha a los numerales. El guía guarda silencio. | Se gana altura para alcanzar el punto de regreso al oeste. Sólo una llegada completa reproduce [el parte en tierra](../data/campaign/trueno_parte.tres). |
+| `RETURN` | El guía pregunta si hubo fuego de respuesta. Tras la contestación de Dos, el guía guarda silencio y se oye el alivio de los numerales. | Se gana altura para alcanzar el punto de regreso al oeste. Sólo una llegada completa reproduce [el parte en tierra](../data/campaign/trueno_parte.tres). |
 
 El cruce y la vuelta a la base están abreviados. La costa es escenografía. El juego omite el aterrizaje y las colisiones con el terreno o entre aviones. Los tiempos, las distancias, las posiciones relativas y el diálogo son decisiones de diseño. El corte al 2 de mayo sigue el relato del guía. La secuencia de regreso no atribuye a un piloto la bomba hallada en la bodega.
 
 En el tutorial el retorno parte de la posición del informe, con ascenso y viraje. Sus opciones de radio sólo aparecen en esa ruta.
+
+## Sheffield
+
+En **Misión 2 · Sheffield → Ver el plan y volar** practicás el panel en la mesa. El plano de la carta espera la marca correcta. T o L3 deja continuar antes. [Ensayo de 22 s](estudio/agave-practica.mp4) · [Guía e investigación del Agave](agave.html). **Ir directo al vuelo** saltea la previa. Las dos opciones comparten la misma pista. [Guía con mandos y capturas](sheffield.html#jugar) · [Desenlaces](sheffield.html#regreso) · [Pruebas y rendimiento](sheffield.html#objetivo)
+
+### Cambiar una salida naval
+
+1. Duplicá [sheffield.tres](../data/campaign/sheffield.tres), asignale un ID único y agregala al catálogo de [Campaign](../scenes/Campaign.tscn). El modo naval necesita dos puestos de avión, una carga con un misil y un perfil compatible de cisterna. `MissionDef.valid_naval()` comprueba la combinación. El mercante y la inversión de las dos pasadas siguen en el recorrido de Trueno.
+2. Definí la base en [RunwayProfile](../src/mission/runway_profile.gd). El origen es el umbral de salida, +X sigue la pista y +Z apunta a estribor. Todas las medidas de la pista, el modelo y los anclajes están en metros. La escala del mundo se aplica una vez. [LandingGear](../src/sim/flight/landing_gear.gd) consulta cada rueda, consume los mandos a 120 Hz y comparte perfil con [la pista visible](../scenes/Runway.tscn). Una aproximación que pasa de largo sigue en vuelo. La detención después de haber volado cierra el intento.
+3. En [Airframe](../src/campaign/airframe.gd) configurá ruedas, punta de sonda, exterior y cargas. La cabina usa `pilot_eye_m` del exterior. [FlightFittings](../src/world/flight_fittings.gd) coloca el tren, flaps y sonda provisionales. La punta rige la cita y la copia para cabina. [TC-69](../data/campaign/rev_tc69.tres) y el TC-70 de Trueno tienen perfiles separados. En el [equipo del SUE](../data/weapons/sue_am39.tres), `missile_mesh` apunta sólo al objeto que se separa. Los últimos `missile_contact_count` puntos del conjunto se retiran con él. La resistencia cambia en `missile_drag`.
+4. Editá [NavalRoute](../src/mission/naval_route.gd) para ajustar tramos, consumos de elipsis, meteorología, ecos y películas. `observation_height` define el rasante en la misión. `search_band_m` define la banda de lectura y `gap_m` el tramo bajo tras la señal. Cada eco es un vector normalizado desde el centro del tubo con intensidad en Z. `reference` coloca el sector aproximado del parte. `focus` permite comprobar la marca en el ensayo y resolver el resultado en vuelo. `wing_focus` corresponde al Dos. [SearchRadar](../src/mission/search_radar.gd) conserva barridos y edades del intento. [NavalPanel](../src/campaign/naval_panel.gd) proyecta el mismo estado en las dos vistas. La mesa crea su propio sensor. Los grupos Pista, Radar y Cursor se editan en pausa.
+5. [NavalWing](../src/sim/control/naval_wing.gd) decide según visibilidad, distancia, señal recibida y tiempo de lectura. [SectionStrike](../src/mission/section_strike.gd) registra órdenes, separaciones, referencias y resultado por avión. [NavalSortie](../src/mission/naval_sortie.gd) conserva una copia en memoria al entrar en final. [Campaign](../src/campaign/campaign.gd) sólo encola el puente tras la detención si hubo impacto de la sección. Una interrupción ofrece reintentar si existe la copia. El menú la descarta.
+6. Las secuencias de [previa](../data/campaign/sheffield_previa.tres), [regreso](../data/campaign/sheffield_regreso.tres) y [puente](../data/campaign/sheffield_puente.tres) usan posiciones de cámara y pistas de [diálogo](../data/campaign/sheffield_radio.tres). Cada intervención puede tener texto en pantalla, original hablado, idioma y duración sin locución. El encuadre y las poses están en [NavalFilm](../src/world/naval_film.gd). Se pueden cambiar el [Neptune](../scenes/Neptune.tscn), el [personal](../scenes/NavalCrew.tscn), el [contacto de la carta](../scenes/NavalContact.tscn) y el [puente](../scenes/NavalPuente.tscn) por separado. La escena del buque se limita al interior y su exterior se representa con la ficha genérica de la carta.
+
+### Láminas y pantallas de carga
+
+[BriefingBook](../src/mission/briefing_book.gd) contiene el título del botón, el rótulo del cuaderno, la duración de página en carga y una lista ordenada de [BriefingCard](../src/mission/briefing_card.gd). Duplicá [agave.tres](../data/campaign/agave.tres), escribí las páginas y asigná el recurso a `MissionDef.handbook`. El menú lo ofrece en la ficha ilustrada y la pausa. Sheffield también lo incluye en Controles. La ficha del avión con llamadas al modelo 3D conserva sus propias vistas.
+
+- Cada lámina tiene un título breve, una explicación de hasta cuatro líneas, tres instrucciones, un hecho histórico y su fuente. Las referencias entre llaves, como `{radar_emit}`, pasan por el mismo mapa de controles que el HUD.
+- Elegí un esquema de `art` o asigná una textura propia a `figure` y un epígrafe a `figure_label`. La textura conserva la proporción. Los diagramas del Agave y la práctica usan las mismas primitivas de [AgavePlot](../src/campaign/agave_plot.gd). Los diagramas usan ejemplos fijos, independientes de lo que detectó el jugador.
+- En consulta, [BriefingDeck](../src/campaign/briefing_deck.gd) acepta flechas, cruceta, rueda, botones y los números de página. El método `handle(event)` recibe las entradas desde la campaña. Al cerrar se recupera el foco previo.
+- En una [carga](estudio/sheffield-carga.webp) montá el visor en una capa 2D a pantalla completa. En este modo rota solo y deja pasar los eventos. El valor inicial de `progress` es −1 para una carga de duración desconocida. Si el cargador informa una fracción entre cero y uno, asignala al actualizar el progreso.
+
+```gdscript
+var deck := BriefingDeck.new()
+layer.add_child(deck)
+deck.setup(mission.handbook, settings.reduced, true, 0)
+# En el callback de progreso del cargador
+deck.progress = fraction
+# Cuando la escena esté lista
+deck.queue_free()
+```
+
+El ejemplo supone una colección con páginas. La escena que realiza la carga decide cuándo retirar el visor. Evitá retener al jugador si la carga termina antes de que cambie la página. El menú actual permite recorrerlas a voluntad y conserva los tiempos de entrada al vuelo.
+
+### Repetir las pruebas
+
+Con Godot 4.6.3 y la importación terminada, desde la raíz del repositorio, ejecutá los comandos que quieras verificar. Cambiá `godot` por la ruta al binario si hace falta.
+
+```bash
+bash tools/check.sh
+ALTITUD_DEFAULT_CONTROLS=1 godot --headless --path . --fixed-fps 30 res://tests/SheffieldSmoke.tscn -- --trace
+mkdir -p /tmp/m2/capturas /tmp/m2/asistido /tmp/m2/manual /tmp/m2/mesa
+ALTITUD_DEFAULT_CONTROLS=1 godot --path . --resolution 1280x720 --windowed --fixed-fps 30 res://tests/SheffieldTape.tscn -- /tmp/m2/mesa --lesson
+ALTITUD_DEFAULT_CONTROLS=1 godot --path . --resolution 1920x1080 --fullscreen --fixed-fps 30 res://tests/SheffieldScreens.tscn -- /tmp/m2/capturas
+ALTITUD_DEFAULT_CONTROLS=1 godot --path . --resolution 1280x720 --windowed --fixed-fps 30 res://tests/SheffieldTape.tscn -- /tmp/m2/asistido
+ALTITUD_DEFAULT_CONTROLS=1 godot --path . --resolution 1920x1080 --fullscreen --fixed-fps 30 res://tests/SheffieldTape.tscn -- /tmp/m2/manual --manual
+ffmpeg -framerate 30 -i /tmp/m2/manual/frame-%04d.jpg -an -c:v libx264 -crf 21 -pix_fmt yuv420p -movflags +faststart /tmp/m2/manual.mp4
+```
+
+[SheffieldSmoke](../tests/campaign/sheffield_smoke.gd) integra el vuelo a 120 Hz, fuerza fallos de pista y compara dos restauraciones. Cambia el exterior por una caja y exige igualdad del resultado completo. [SheffieldScreens](../tests/campaign/sheffield_screens.gd) coloca la partida en estados concretos para inspeccionar la interfaz. Sus tiempos y reservas son sintéticos. [SheffieldTape](../tests/campaign/sheffield_tape.gd) usa un piloto automático de prueba, integra varios pasos entre imágenes y abrevia las escenas. El director interactivo no depende de esos scripts. Para revisar la maniobra a velocidad normal usá F6. Al forzar el cierre del motor con el audio de vuelo activo mediante `--quit-after`, Godot puede informar recursos Ogg aún en uso. La prueba de los cuatro accesos libera cada escena, deja terminar el audio y comprueba el cierre. En un escritorio que recorte la ventana, confirmá el tamaño de las capturas en la consola.
+
+## Super Étendard
+
+En **Vuelo libre · Super Étendard → Ir directo al vuelo** probás el 3-A-202 de Aviación Naval. Para entrar con F6 usá [Etendard.tscn](../tests/Etendard.tscn). Los dos caminos abren [la misma salida de ensayo](../data/campaign/sue_prueba.tres). [Video de 13 s](estudio/sue-vuelo.mp4) · [Sistemas](estudio/sue-sistemas.webp) · [Carga vista de frente](estudio/sue-carga.webp) · [Vista de cabina](estudio/sue-interior.webp).
+
+El avión aparece sobre el mar con 300 m de altura, 400 nudos y 51 % de gas. Volás solo con el Exocet asegurado. El reloj cuenta el vuelo y el combustible se consume. Si tocás el agua podés repetir o volver a la portada. En [la misión](#sheffield) volás en sección.
+
+### Qué cambia al pilotear
+
+En un viraje, anticipá el gas y fijate en la barra del motor. La marca ámbar sigue a la palanca y la barra celeste muestra el régimen. En el Super Étendard el motor tarda más en responder y hace falta más espacio para completar la maniobra. El mando admite alabeo y cabeceo continuos. Los [ensayos a 120 Hz](../tests/flight/etendard_probe.gd) parten de igual velocidad, altura y gas en ambos aviones, con la dotación de cada misión.
+
+| Prueba en Godot | A-4B | Super Étendard |
+| --- | ---: | ---: |
+| Inclinación tras 0,3 s de alabeo a fondo | 37,7° | 22,6° |
+| Alabeo completo desde reposo | 2,07 s | 2,94 s |
+| Régimen al segundo de empezar a dar gas | 86,4 % | 68,2 % |
+| Velocidad después de 10 s dando gas | 440,9 kt | 433,2 kt |
+| Inclinación ascendente de la trayectoria tras 1 s tirando a fondo | 27,7° | 14,3° |
+| Rulo asistido con el motor ya al máximo al empezar | 9,59 s | 21,95 s |
+
+Estos tiempos describen el control del juego. El [perfil del Atar](../data/campaign/sue_flight.tres) toma como referencias 49 kN sin poscombustión, 28,4 m² de superficie alar y unos 1.180 km/h a baja cota en configuración limpia. Se adoptó una masa de cálculo fija de 10,5 t y una escala de cuatro metros por unidad. El empuje máximo equivale a 49.000 / 10.500 / 4 unidades por segundo al cuadrado. El factor de sustentación es 0,5 × 1,225 × 28,4 × 4 / 10.500. La densidad cae exponencialmente con la altura y afecta sustentación, resistencia y empuje.
+
+El [conjunto de vuelo](../data/weapons/sue_am39.tres) suma resistencia parásita. A 100 m, tras 210 s a fondo, la prueba llega a 1.180,5 km/h sin esa resistencia adicional y a 1.064,4 km/h con ella. La resistencia de las cargas, el consumo, el régimen transitorio, el mando y los límites de carga son ajustes de juego. El modelo supone vuelo coordinado con la carga compensada. No resuelve la variación de masa, el desequilibrio lateral ni un motor termodinámico. [Fuentes y criterios de reconstrucción](estudio/procedencia.md#super-étendard).
+
+### Reutilizar el avión y la salida
+
+- [SuperEtendard.tscn](../scenes/SuperEtendard.tscn) instancia la célula en metros, con +X hacia la proa y +Z a estribor. Define los ojos del piloto, el vidrio, el escape y doce contactos con el agua. El [perfil del avión](../data/campaign/sue.tres) enlaza ese exterior con la física y las dos láminas interactivas.
+- [WeaponLoadout](../src/weapons/weapon_loadout.gd) instala el tanque de 1.100 L a babor y el AM39 a estribor desde un GLB separado. Los seis contactos adicionales siguen esas piezas. La ficha, la portada y el jugador reciben la misma configuración. Las matrículas 3-A-202 y 3-A-203 ocupan filas distintas e incluyen proa, fuselaje, deriva y planos.
+- [MissionDef](../src/mission/mission_def.gd) con `free_flight` activa `Sortie.Leg.FREE_FLIGHT`. Para probar otra aeronave, duplicá la salida con un identificador propio, asigná su perfil, carga y matrícula y sumala a `missions` en [Campaign](../scenes/Campaign.tscn).
+- Para regenerar la [geometría](../tools/etendard.py) y los [mapas](../tools/etendard_paint.py), ejecutá `python3 -B tools/etendard.py` con NumPy, SciPy y Pillow. Los recursos importables ya están incluidos. Godot aplica [el material de chapa](../assets/models/sue_chapa.tres) al fuselaje, alas y cargas desde los ajustes de importación.
+- Para repetir las capturas en una carpeta existente, usá `godot --path . --resolution 1600x900 --fixed-fps 30 res://tests/CampaignScreens.tscn -- /ruta/capturas --sue`. Agregá `--giro` para el recorrido exterior, virajes y cambio a la cabina.
 
 ## Armamento por salida
 
@@ -163,7 +249,7 @@ En **Ajustes → Configurar controles** hay cuatro grupos. También se llega des
 
 ### Fichas de avión
 
-El parte de **Iniciar misión** muestra el exterior del avión con la matrícula del guía y la carga elegida. Mientras leés, se precargan los personajes del hangar. **Tab**, **X del mando** o un clic en la pestaña cambian la vista. El plan y el vuelo directo están disponibles desde el primer cuadro. [Ver la ficha de Trueno en Godot](estudio/ficha-a4b.mp4).
+El parte de **Misión 1 · Trueno** muestra el exterior del avión con la matrícula del guía y la carga elegida. Mientras leés, se precargan los personajes del hangar. **Tab**, **X del mando** o un clic en la pestaña cambian la vista. El plan y el vuelo directo están disponibles desde el primer cuadro. [Ver la ficha de Trueno en Godot](estudio/ficha-a4b.mp4).
 
 1. En [Airframe](../src/campaign/airframe.gd), completá `service`, los pares de rótulo y valor de `facts` y la lista `diagrams`. El [A-4B](../data/campaign/a4b.tres) tiene tres datos de cabecera y dos vistas. Si dejás la lista vacía, la campaña muestra el parte de texto.
 2. Duplicá una vista de [sistemas](../data/campaign/a4b_sistemas.tres) o de [armamento](../data/campaign/a4b_carga.tres). En [AircraftDiagram](../src/campaign/aircraft_diagram.gd), `direction` apunta desde el centro hacia la cámara, `center_m` fija la mirada y `height_m` es la altura del encuadre ortográfico en metros. Ordená las referencias `left` y `right` de arriba abajo. En el A-4B entran tres por lado con dos o tres líneas de explicación.
@@ -177,12 +263,20 @@ La [Asociación de Pilotos de Caza](https://asociacionpilotosdecaza.com.ar/multi
 
 Para recorrer un ejemplo, abrí [la misión](../data/campaign/trueno.tres), [el plan](../data/campaign/trueno_1982_plan.tres) y [el banco de voces](../data/campaign/trueno_1982_radio.tres). El primer plano usa el bloque `plataforma`. El jefe de Operaciones llama a los pilotos a la mesa y Trueno pregunta por los buques propios. El nombre y los subtítulos se muestran centrados al pie de la escena.
 
+Para escuchar ocho tomas de la campaña en 35 segundos, abrí [VocesTrueno.tscn](../tests/VocesTrueno.tscn) con F6. El [montaje](../tests/voces/ensayo.gd) usa el banco de la misión y ajusta la entrada de la primera voz en cada situación. Se puede escuchar también con [imagen y motor](estudio/trueno-eleven.mp4) o con [las voces solas](estudio/trueno-eleven-voces.mp3).
+
+En el [guion de Trueno](guiones.html#escucha), el trato entre pilotos cambia según el momento. En tierra se explica el porqué de una indicación. En vuelo se transmite el dato que necesita el compañero y se le deja tiempo para contestar. La alarma sobre el agua y el alivio al contar los aviones interrumpen esa cadencia. El registro histórico y el texto de ficción se documentan por separado.
+
+Para ensayar las dos escenas de tierra seguidas, abrí [GuionTrueno.tscn](../tests/GuionTrueno.tscn) con F6. Enter adelanta al parte, Espacio pausa y Tab cambia entre actores y retratos. El ensayo muestra el regreso sin bombas. En la campaña se conserva la carga que traiga cada avión.
+
 ### Armar otra conversación
 
 1. Asigná un [DialogueBank](../src/mission/dialogue_bank.gd) a `MissionDef.dialogue`. Creá un [RadioRole](../src/mission/radio_role.gd) por interlocutor con indicativo, función o destino y una escena de retrato opcional. Reutilizá ese recurso en todas sus intervenciones.
-2. Agregá los [RadioCue](../src/mission/radio_cue.gd) en orden de reproducción. Cada uno lleva una clave `id`, el nombre del bloque `track`, el texto, el interlocutor y el lado de pantalla `side`. `at` es el comienzo más temprano en segundos desde que se dispara el bloque. Usá −1 para encadenar. El canal deja terminar la línea anterior y respeta `gap`, que en Trueno vale 0,32 s.
+2. Agregá los [RadioCue](../src/mission/radio_cue.gd) en orden de reproducción. Cada uno lleva una clave `id`, el nombre del bloque `track`, el texto, el interlocutor y el lado de pantalla `side`. `at` es el comienzo más temprano en segundos desde que se dispara el bloque. Usá −1 para encadenar. El banco usa `gap` (0,32 s) entre tomas. En `pausas` indicá cuántos segundos esperar después de una línea. El valor llega a `RadioCue.gap_after`. Cero encadena los audios sin superponerlos.
 3. Podés probar el ritmo sólo con texto. Sin Ogg la duración se estima a 16 caracteres por segundo con un mínimo de dos segundos. Con voz se usa la longitud del audio. `minimum` permite dejar más tiempo de lectura. La envolvente `levels` lleva dígitos de 0 a 9 repartidos a lo largo del clip. Se puede dejar vacía al escribir.
 4. En un plano usá el mismo nombre en `FilmShot.track`. Durante el vuelo, el director emite `transmission` con el nombre del bloque. Por ejemplo, el bloque `repetir` se dispara al elegir «Esperar». Un nuevo bloque sustituye al anterior. Para dos frases seguidas, incluilas en el mismo bloque. Un evento sin tomas deja libre el canal.
+
+Para mostrar una frase larga por tramos, usá `cortes_subtitulo`. Cada par contiene la fracción de la toma y las palabras que abren el fragmento siguiente. Por ejemplo, `[0.825, "Era el Formosa"]` reserva el nombre para el final de la noticia. El compilador localiza el corte en el texto original. La voz y la animación continúan sin interrupciones.
 
 ### Conversación en tierra y radio en vuelo
 
@@ -192,9 +286,13 @@ Si la misión usa [reparto](../data/campaign/trueno_1982_reparto.tres), cada `Ra
 
 [Hangar](../src/world/hangar.gd) ubica a los actores según las [marcas de la mesa](../src/world/crew_place.gd). Cada marca indica el interlocutor, el compañero y los apoyos. El diccionario opcional `miradas` permite elegir `carta`, `pareja` o `interlocutor` por intervención. Para ver cómo se miran los pilotos, buscá `coordinacion` y `conforme` en la [conversación de la sección](estudio/personal/trueno-reparto.mp4).
 
-Para pasar de un interlocutor al otro en una misma frase, agregá un intervalo a `mirada_a_pareja` en el [guion](../data/campaign/trueno_1982_voces.json). En `orden`, la pareja `[0.37, 0.74]` dirige la mirada de Operaciones hacia Dos entre el 37 % y el 74 % de la toma. Después vuelve a Uno. En `listos` el intervalo llega a 1 y el guía sigue mirando a Dos durante el silencio. La marca del puesto debe tener `confidant`. El [compilador](../tools/locucion.py) valida que el intervalo esté ordenado dentro de la frase y que el foco base sea el interlocutor.
+Para pasar de un interlocutor al otro en una misma frase, agregá un intervalo a `mirada_a_pareja` en el [guion](../data/campaign/trueno_1982_voces.json). En `orden`, la pareja `[0.29, 0.64]` dirige la mirada de Operaciones hacia Dos entre el 29 % y el 64 % de la toma. Después vuelve a Uno. En `listos` el intervalo llega a 1 y el guía sigue mirando a Dos durante el silencio. La marca del puesto debe tener `confidant`. El [compilador](../tools/locucion.py) valida que el intervalo esté ordenado dentro de la frase y que el foco base sea el interlocutor.
 
 Para que quien habla consulte la carta y vuelva al interlocutor, usá `mirada_a_carta`. En `coordinacion`, el intervalo `[0.405, 0.603]` hace que Uno baje la mirada al distribuir los puestos. Dos sigue mirando a Uno. El foco habitual puede ser `pareja` o `interlocutor`. Ambos extremos del intervalo se expresan como fracciones de la duración de la frase, entre 0 y 1, en orden creciente y sin superponerse con `mirada_a_pareja`.
+
+En la conversación de los pilotos, `ofrecer` deja una mano en el casco y `acordar` hace que el destinatario de la indicación asienta sin sonreír. Para el regreso se usan `informar`, `objetar`, `contener` y `tranquilizar`. En `mantener_oyentes` se anotan las intervenciones que no deberían hacer girar al resto. En `reparo`, por ejemplo, Uno sigue pendiente de Operaciones mientras habla Dos.
+
+En vuelo, `mirada_a_instrumentos` indica el intervalo relativo durante el que un piloto enmascarado consulta el tablero. El aviso de altura usa el bloque `aviso_bajo`. Activá `MissionDef.low_warning_m` en metros sobre el nivel del mar para escucharlo una vez entre el descenso y el contacto. Cero lo desactiva.
 
 El diccionario `gestos` asocia cada toma con una indicación. El [banco de animación](personajes.md#banco-de-animación) reúne las poses del orador, las reacciones de los oyentes y las acciones de salida. [CrewMotion](../src/world/crew_motion.gd) interpreta `convocar`, `preguntar`, `indicar`, `recorrer`, `orientar`, `asentir` y `recalcar`. Para que Dos asienta durante su respuesta, asociá `"conforme"` con `"asentir"`. La indicación en `RadioCue.gesture` avanza según la duración de la toma. Cada ficha indica la respiración, la demora de reacción, la mano preferida para descargar peso, la amplitud del asentimiento y el tiempo que anticipan los ojos al cuello.
 
@@ -202,7 +300,7 @@ El diccionario `gestos` asocia cada toma con una indicación. El [banco de anima
 
 Para cerrar una reunión, asigná la acción `partir` a un [FilmShot](../src/mission/film_shot.gd) y definí las [pisadas de cada puesto](personajes.md#5-actuación-y-diálogo). El reloj de la acción arranca al entrar en el plano, incluso si se alargó una frase anterior. En Trueno el último plano dura 5,6 s. El encuadre alternativo de Tab muestra los aviones y las cabinas vacías. En el visor podés ir directo a la [salida](figura-humana.html#plan) con **S**.
 
-[El control facial](../src/world/hangar_face.gd) usa en los tres actores nueve formas de boca, mandíbula, cejas, párpados y ojos. Las once líneas de tierra de la reconstrucción llevan `visemas`. Marcá una letra por muestra de `levels` (unas 30 por segundo). Los espacios se ignoran. Usá las cinco vocales, `M` para el cierre de m, p o b, `F` para el labio bajo los dientes, `S` para las sibilantes, `L` para el contacto de la lengua con los dientes y `.` para reposo. Al cambiar una grabación revisá las marcas. El generador comprueba la cantidad y el alfabeto. Si omitís una pista, se usa la apertura por volumen de `Habla`.
+[El control facial](../src/world/hangar_face.gd) usa en los tres actores nueve formas de boca, mandíbula, cejas, párpados y ojos. Las trece líneas de tierra de la reconstrucción llevan `visemas`. Marcá una letra por muestra de `levels` (unas 30 por segundo). Los espacios se ignoran. Usá las cinco vocales, `M` para el cierre de m, p o b, `F` para el labio bajo los dientes, `S` para las sibilantes, `L` para el contacto de la lengua con los dientes y `.` para reposo. Al cambiar una grabación revisá las marcas. El generador comprueba la cantidad y el alfabeto. Si omitís una pista, se usa la apertura por volumen de `Habla`.
 
 Los ojos buscan al interlocutor antes del giro de cabeza. El parpadeo interpola la forma intermedia `Arco`. Los gestos y los pliegues de la [piel](../shaders/piel_trueno.gdshader) siguen el reloj de actuación incluso al silenciar las voces. La pausa congela la pose y «Reducir movimiento» mantiene el reposo. La [prueba de campaña](../tests/campaign/film_smoke.gd) comprueba estas transiciones.
 
@@ -293,7 +391,7 @@ La [plantilla de pintura](../tools/skyhawk_markings.py) separa las marcas de la 
 
 Las [escarapelas](estudio/a4b-planta.jpg) se centran a mitad de la cuerda a 2,78 m del eje. Tienen un diámetro de un metro en el modelo. El generador compensa la distinta relación de píxeles por metro de la cara superior y la inferior. En el atlas se ven elípticas.
 
-La portada, Trueno y el polígono instancian [A4B.tscn](../scenes/A4B.tscn). Esta escena hereda el GLB y asigna los materiales de Godot. El [cristal](../shaders/cristal.gdshader) refleja el panorama del cielo según el ángulo de la cámara. Cada [tobera](../shaders/tobera.gdshader) usa su propio régimen. En el jugador proviene de la turbina de `JetDynamics` y en el numeral se estima por la demanda de aceleración y trepada. «Reducir movimiento» desactiva la [distorsión térmica](../shaders/aire_caliente.gdshader).
+La portada de Trueno, su vuelo y el polígono instancian [A4B.tscn](../scenes/A4B.tscn). Esta escena hereda el GLB y asigna los materiales de Godot. El [cristal](../shaders/cristal.gdshader) refleja el panorama del cielo según el ángulo de la cámara. Cada [tobera](../shaders/tobera.gdshader) usa su propio régimen. En el jugador proviene de la turbina de `JetDynamics` y en el numeral se estima por la demanda de aceleración y trepada. «Reducir movimiento» desactiva la [distorsión térmica](../shaders/aire_caliente.gdshader).
 
 Para regenerar sólo el avión y sus mapas, corré `python3 tools/skyhawk.py`. La [geometría](../tools/skyhawk.py) y la [pintura](../tools/skyhawk_paint.py) comparten las funciones de proyección UV. Para regenerar los archivos de producción desde la raíz se necesitan NumPy, SciPy y Pillow. Estos comandos sobrescriben los destinos. Guardá las ediciones manuales en otro archivo o incorporalas en el generador.
 
@@ -360,4 +458,4 @@ Con los controles predeterminados, mantené **W** desde la pasada a cinco metros
 2. [TruenoSmoke](../tests/campaign/trueno_smoke.gd) vuela la salida completa con los mandos del juego. Repite el tramo final sin disparar, salta las secuencias y comprueba las reservas y los partes. Para grabar una sola salida usá `godot --path . --write-movie /tmp/trueno.avi --fixed-fps 30 res://tests/TruenoSmoke.tscn -- --muestra`. Agregá `--corto` al final para mostrar la formación y abreviar el recorrido hasta el contacto.
 3. En el tutorial, [FilmSmoke](../tests/campaign/film_smoke.gd) comprueba el canal, las 24 tomas, la pausa, las poses y el paso del plan a los mandos. Para ver la trayectoria numérica usá `godot --headless --path . --fixed-fps 30 res://tests/CampaignSmoke.tscn -- --trace` después de importar. Comunicar la duda tomó 284,0 s con 47,3 % de reserva. Completar las tres prácticas y reconocer el mercante tomó 296,1 s con 43,2 %. La pasada manual identificó el buque en un vuelo de 304,1 s con 41,1 %. La misión aplica un factor de consumo de 0,44 a una copia del perfil para cubrir el recorrido ampliado. Los tiempos incluyen la carga y excluyen las secuencias. Son recorridos automatizados. [Parte al reconocer el mercante](estudio/trueno-parte.jpg).
 4. Para revisar composición del tutorial, creá una carpeta y ejecutá `godot --path . --resolution 1280x720 --fixed-fps 60 res://tests/CampaignScreens.tscn -- /ruta/a/capturas` con dispositivo gráfico. Agregá `--airframe` después de la carpeta para revisar las alas, el vidrio y la tobera al 0, 50 y 100 %. Las [capturas](gdd.html#godot) salen de Godot con estados preparados para comparar encuadres.
-4. Antes de distribuir, probá sesiones con teclado y mando físico en la máquina objetivo. Medí tiempo por cuadro, tirones al comenzar cada tramo y mezcla por auriculares. Quedan pendientes la exportación de distribución, el presupuesto de producción del resto de la campaña y la revisión del material temporal.
+5. Antes de distribuir, probá sesiones con teclado y mando físico en la máquina objetivo. Medí tiempo por cuadro, tirones al comenzar cada tramo y mezcla por auriculares. Quedan pendientes la exportación de distribución, el presupuesto de producción del resto de la campaña y la revisión del material temporal.
