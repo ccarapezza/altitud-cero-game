@@ -8,12 +8,16 @@ var environment: SouthAtlantic
 var player := Aircraft.new()
 var controls := CampaignController.new()
 var camera := FlightCamera.new()
-var director := Sortie.new()
+var director: Sortie
+var naval: NavalSortie
+var approach_copy: Dictionary
+var stage: NavalStage
+var overlay: NavalPanel
 var radio := FlightRadio.new()
 var hud := Hud.new()
 var sound := FlightAudio.new()
-var wingman := Wingman.new()
-var formation: Array[Wingman] = [wingman]
+var wingman: Wingman
+var formation: Array[Wingman] = []
 var merchant: Node3D
 var tanker: RefuelStage
 var _meter: float
@@ -27,11 +31,17 @@ var _release := AudioStreamPlayer.new()
 var _follow: Projectile
 var _order := PilotIntent.new()
 
+func _init(naval_mission := false) -> void:
+	director = NavalSortie.new() if naval_mission else Sortie.new()
+
 func _ready() -> void:
+	if definition.naval:
+		naval = director as NavalSortie
+		naval.restore_from = approach_copy
 	var frame := definition.airframe
 	_meter = 1.0 / frame.flight.meters_per_unit
 	environment.showcase.hide()
-	environment.coast.visible = not definition.refuel
+	environment.coast.visible = not definition.refuel and not definition.free_flight
 	environment.coast.position = Vector3.ZERO
 	player.tuning = frame.flight
 	if definition.fuel_multiplier != 1.:
@@ -57,38 +67,19 @@ func _ready() -> void:
 	camera.far = 5200
 	add_child(camera)
 	camera.make_current()
-	merchant = definition.vessel.instantiate() as Node3D
 	director.definition = definition
-	merchant.position = director.contact_position()
-	merchant.rotation.y = -PI*.5
-	merchant.scale = Vector3.ONE*_meter
-	add_child(merchant)
-	_ship = merchant as DamageableShip
-	if _ship:
-		_ship.struck.connect(_on_strike)
-	_gun.stream = preload("res://assets/audio/canon.wav")
-	_gun.volume_db = -11.
-	_gun.max_polyphony = 2
+	if definition.free_flight or naval:
+		environment.water.material.set_shader_parameter(&"ship_position",Vector2(-8000,0))
+		if naval:
+			naval.wing = NavalWing.new()
+			wingman = naval.wing
+			formation.append(wingman)
+			_set_formation()
+			_release.stream = preload("res://assets/audio/suelta.wav")
+	else:
+		_set_contact()
 	add_child(_gun)
-	_release.stream = preload("res://assets/audio/suelta.wav")
-	_release.volume_db = -5.
 	add_child(_release)
-	environment.water.material.set_shader_parameter(&"ship_position",Vector2(merchant.position.x,merchant.position.z))
-	if definition.strike:
-		while formation.size() < definition.strike.section_count-1:
-			formation.append(Wingman.new())
-	for i in formation.size():
-		var partner := formation[i]
-		partner.number = i+2
-		partner.leader = player
-		partner.sortie = director
-		add_child(partner)
-		if definition.roster and partner.jet_exterior:
-			partner.jet_exterior.assign(definition.roster.aircraft(i+1))
-		if i < 2:
-			var record := director.wing_weapons if i == 0 else director.third_weapons
-			partner.armament.launched.connect(_launch.bind(partner,record))
-			partner.armament.fired.connect(record.fired)
 	controls.sortie = director
 	director.player = player
 	director.departed.connect(_depart)
@@ -101,13 +92,58 @@ func _ready() -> void:
 	hud.sortie = director
 	add_child(hud)
 	radio.bank = director.lines
-	if definition.roster:
-		if player.jet_exterior:
-			player.jet_exterior.assign(definition.roster.aircraft(0))
+	if definition.roster and player.jet_exterior:
+		player.jet_exterior.assign(definition.roster.aircraft(0))
 	hud.add_child(radio)
 	radio.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(sound)
+	if naval:
+		stage = NavalStage.new()
+		add_child(stage)
+		stage.build(naval)
+		overlay = NavalPanel.new()
+		overlay.mission = naval
+		overlay.instrument = naval.radar
+		hud.add_child(overlay)
+		overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		hud.move_child(radio,-1)
 	_process(0)
+
+func _set_contact() -> void:
+	wingman = Wingman.new()
+	formation.append(wingman)
+	merchant = definition.vessel.instantiate() as Node3D
+	merchant.position = director.contact_position()
+	merchant.rotation.y = -PI*.5
+	merchant.scale = Vector3.ONE*_meter
+	add_child(merchant)
+	_ship = merchant as DamageableShip
+	if _ship:
+		_ship.struck.connect(_on_strike)
+	_gun.stream = preload("res://assets/audio/canon.wav")
+	_gun.volume_db = -11.
+	_gun.max_polyphony = 2
+	_release.stream = preload("res://assets/audio/suelta.wav")
+	_release.volume_db = -5.
+	environment.water.material.set_shader_parameter(&"ship_position",Vector2(merchant.position.x,merchant.position.z))
+	if definition.strike:
+		while formation.size() < definition.strike.section_count-1:
+			formation.append(Wingman.new())
+	_set_formation()
+
+func _set_formation() -> void:
+	for i in formation.size():
+		var partner := formation[i]
+		partner.number = i+2
+		partner.leader = player
+		partner.sortie = director
+		add_child(partner)
+		if definition.roster and partner.jet_exterior:
+			partner.jet_exterior.assign(definition.roster.aircraft(i+1))
+		if i < 2:
+			var record := director.wing_weapons if i == 0 else director.third_weapons
+			partner.armament.launched.connect(_launch.bind(partner,record))
+			partner.armament.fired.connect(record.fired)
 
 func _meet(flight: RefuelFlight) -> void:
 	player.armament.safe()
@@ -118,6 +154,9 @@ func _meet(flight: RefuelFlight) -> void:
 			item.set_physics_process(false)
 			item.queue_free()
 	radio.clear()
+	if stage:
+		stage.lead.probe.show()
+		stage.second.probe.show()
 	tanker = flight.profile.tanker.instantiate() as RefuelStage
 	tanker.flight = flight
 	tanker.pilot = player
@@ -125,10 +164,17 @@ func _meet(flight: RefuelFlight) -> void:
 	tanker.camera = camera
 	camera.refueling = flight
 	add_child(tanker)
-	merchant.hide()
+	if merchant:
+		merchant.hide()
 
 func _depart(offset: Vector2) -> void:
 	camera.refueling = null
+	if naval:
+		stage.lead.probe.hide()
+		stage.second.probe.hide()
+		if is_instance_valid(tanker) and tanker.flight.phase != RefuelFlight.Phase.CLEAR:
+			tanker.queue_free()
+		return
 	merchant.position = director.contact_position()
 	merchant.reset_physics_interpolation()
 	merchant.show()
@@ -152,6 +198,10 @@ func turn_back() -> void:
 
 func pause_audio(paused: bool) -> void:
 	sound.pause_streams(paused)
+	if stage:
+		stage.audio.stream_paused = paused
+		stage.rumble.stream_paused = paused
+		overlay.reset_input()
 	player.armament.safe()
 	for partner in formation:
 		partner.armament.safe()
@@ -162,6 +212,11 @@ func pause_audio(paused: bool) -> void:
 
 func apply_settings(settings: Dictionary) -> void:
 	controls.assisted = settings.assist
+	if naval:
+		overlay.assist = settings.assist
+		overlay.reduced = settings.reduced
+		overlay._inverted = settings.invert
+		stage.rumble.stream_paused = process_mode == PROCESS_MODE_DISABLED
 	controls.inverted = settings.invert
 	hud.state.inverted = settings.invert
 	hud.state.large_panel = settings.large
@@ -178,6 +233,20 @@ func _process(delta: float) -> void:
 		environment.water.advance(delta,_weather)
 		_float_merchant()
 		return
+	if naval:
+		overlay.cockpit = camera.is_cockpit()
+		_weather = naval.weather
+		environment.squall(_weather)
+	if merchant:
+		_update_contact(delta)
+	environment.track(player, delta)
+	var rain := smoothstep(.45,.8,_weather)*.56 if naval else 0.
+	camera.sea_spray(delta, environment.water.clock, maxf(environment.spindrift,rain))
+	if merchant:
+		_float_merchant()
+	sound.mix_flight(player, camera, delta, environment.surface_rush, not radio.key.is_empty(), _weather)
+
+func _update_contact(delta: float) -> void:
 	# Al volver de una pausa o con audio muy atrasado, la pregunta tiene prioridad.
 	if director.leg in [Sortie.Leg.CHOICE, Sortie.Leg.IDENTIFY] and not radio.key.is_empty():
 		radio.clear()
@@ -194,10 +263,6 @@ func _process(delta: float) -> void:
 		weather = 0.
 	_weather = move_toward(_weather,weather,delta*.25)
 	environment.squall(_weather)
-	environment.track(player, delta)
-	camera.sea_spray(delta, environment.water.clock, environment.spindrift)
-	_float_merchant()
-	sound.mix_flight(player, camera, delta, environment.surface_rush, not radio.key.is_empty(), _weather)
 
 func _float_merchant() -> void:
 	var hull := Vector2(merchant.position.x, merchant.position.z) / _meter
@@ -206,6 +271,11 @@ func _float_merchant() -> void:
 	merchant.rotation.x = (water.height_m(hull + Vector2(9.,0.),3) - water.height_m(hull - Vector2(9.,0.),3)) * .025
 
 func _physics_process(delta: float) -> void:
+	if naval:
+		overlay.poll(delta)
+		return
+	if definition.free_flight:
+		return
 	if definition.strike:
 		merchant.position.z = director.contact_position().z
 		environment.water.material.set_shader_parameter(&"ship_position",Vector2(merchant.position.x,merchant.position.z))
@@ -240,9 +310,9 @@ func _physics_process(delta: float) -> void:
 	player.armament.step(delta,order,player.transform,player.velocity,enabled)
 
 func _feedback(kind: StringName, _count: int) -> void:
-	if kind == &"bomb":
+	if kind in [&"bomb",&"exocet"]:
 		_release.play()
-		if player.jet:
+		if player.jet and kind==&"bomb":
 			player.jet.alpha_rate += .041
 	else:
 		_gun.play()
@@ -326,6 +396,9 @@ func _end(result: Dictionary) -> void:
 	_gun.stop()
 	_release.stop()
 	sound.stop()
+	if stage:
+		stage.rumble.stop()
+		stage.audio.stop()
 	radio.voice.stop()
 	if player.water_impact:
 		hud.hide()

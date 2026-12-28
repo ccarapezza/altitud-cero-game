@@ -1,0 +1,194 @@
+[gd_resource type="Resource" script_class="DialogueBank" format=3]
+[ext_resource type="Script" path="res://src/mission/dialogue_bank.gd" id="bank"]
+[ext_resource type="Script" path="res://src/mission/radio_role.gd" id="role"]
+[ext_resource type="Script" path="res://src/mission/radio_cue.gd" id="cue"]
+
+[sub_resource type="Resource" id="role_guia"]
+script = ExtResource("role")
+id = &"guia"
+badge = "Guía"
+
+[sub_resource type="Resource" id="role_dos"]
+script = ExtResource("role")
+id = &"dos"
+badge = "Dos"
+
+[sub_resource type="Resource" id="role_ops"]
+script = ExtResource("role")
+id = &"ops"
+badge = "Operaciones"
+
+[sub_resource type="Resource" id="role_neptune"]
+script = ExtResource("role")
+id = &"neptune"
+badge = "Neptune"
+
+[sub_resource type="Resource" id="role_watch"]
+script = ExtResource("role")
+id = &"watch"
+badge = "Vigía"
+
+[sub_resource type="Resource" id="role_crew"]
+script = ExtResource("role")
+id = &"crew"
+badge = "Marinero"
+
+[sub_resource type="Resource" id="role_sound"]
+script = ExtResource("role")
+id = &"sound"
+badge = "Puente"
+
+[sub_resource type="Resource" id="l0"]
+script = ExtResource("cue")
+id = &"eyes"
+track = &"eyes"
+role = SubResource("role_neptune")
+text = "Ahí lo tengo. Marcame la hora."
+minimum = 2.6
+
+[sub_resource type="Resource" id="l1"]
+script = ExtResource("cue")
+id = &"fault"
+track = &"fault"
+role = SubResource("role_neptune")
+text = "Se cortó. Avisá que quedamos sin radar."
+minimum = 2.6
+
+[sub_resource type="Resource" id="l2"]
+script = ExtResource("cue")
+id = &"ops"
+track = &"brief"
+role = SubResource("role_ops")
+text = "Esto es lo último que pasó el Neptune. Ocho cuarenta y tres."
+minimum = 2.6
+
+[sub_resource type="Resource" id="l3"]
+script = ExtResource("cue")
+id = &"question"
+track = &"brief"
+role = SubResource("role_dos")
+text = "¿Y después?"
+minimum = 2.6
+
+[sub_resource type="Resource" id="l4"]
+script = ExtResource("cue")
+id = &"answer"
+track = &"brief"
+role = SubResource("role_ops")
+text = "Se les plantó el radar. Lo están viendo."
+minimum = 2.6
+
+[sub_resource type="Resource" id="l5"]
+script = ExtResource("cue")
+id = &"gesture"
+track = &"brief"
+role = SubResource("role_guia")
+text = "Si hay que buscar de nuevo, te hago la seña. Dos toques."
+minimum = 2.6
+
+[sub_resource type="Resource" id="l6"]
+script = ExtResource("cue")
+id = &"reference"
+track = &"map"
+role = SubResource("role_ops")
+text = "Acá tenés el Agave. Probalo tranquilo, hay tiempo."
+minimum = 2.6
+
+[sub_resource type="Resource" id="l7"]
+script = ExtResource("cue")
+id = &"reply"
+track = &"map"
+role = SubResource("role_dos")
+text = "Si no aparece nada, bajamos. Con dos toques sé que seguimos."
+minimum = 2.6
+
+[sub_resource type="Resource" id="l8"]
+script = ExtResource("cue")
+id = &"ready"
+track = &"ready"
+role = SubResource("role_guia")
+text = "Bueno, vamos. Nos encontramos con el Hércules."
+minimum = 2.6
+
+[sub_resource type="Resource" id="l9"]
+script = ExtResource("cue")
+id = &"update"
+track = &"update"
+role = SubResource("role_neptune")
+text = "Sección, recuperamos contacto. Los tienen por la derecha, apenas adelante. Ojo con los chubascos."
+minimum = 5.2
+
+[sub_resource type="Resource" id="l10"]
+script = ExtResource("cue")
+id = &"early"
+track = &"return_report"
+role = SubResource("role_guia")
+text = "No llegamos a la zona. Pegamos la vuelta."
+minimum = 2.6
+
+[sub_resource type="Resource" id="l11"]
+script = ExtResource("cue")
+id = &"empty"
+track = &"return_report"
+role = SubResource("role_guia")
+text = "Hicimos la búsqueda. No apareció nada."
+minimum = 2.6
+
+[sub_resource type="Resource" id="l12"]
+script = ExtResource("cue")
+id = &"lost"
+track = &"return_report"
+role = SubResource("role_guia")
+text = "Lo tuve un rato en pantalla. Después lo perdí. Me lo traje."
+minimum = 2.6
+
+[sub_resource type="Resource" id="l13"]
+script = ExtResource("cue")
+id = &"launch"
+track = &"return_report"
+role = SubResource("role_guia")
+text = "Salir, salió. De ahí en más, no te sé decir."
+minimum = 2.6
+
+[sub_resource type="Resource" id="l14"]
+script = ExtResource("cue")
+id = &"white"
+track = &"trail"
+role = SubResource("role_watch")
+text = "¡Estela blanca a estribor!"
+minimum = 2.6
+at = 3.0
+spoken = "White trail, starboard side!"
+language = "en-GB"
+
+[sub_resource type="Resource" id="l15"]
+script = ExtResource("cue")
+id = &"blow"
+track = &"blow"
+role = SubResource("role_sound")
+text = "[Golpe seco. Se corta el ruido de fondo.]"
+minimum = 2.6
+
+[sub_resource type="Resource" id="l16"]
+script = ExtResource("cue")
+id = &"mate"
+track = &"crew"
+role = SubResource("role_crew")
+text = "¿Estás bien?"
+minimum = 2.6
+spoken = "You all right, mate?"
+language = "en-GB"
+
+[sub_resource type="Resource" id="l17"]
+script = ExtResource("cue")
+id = &"hand"
+track = &"crew"
+role = SubResource("role_watch")
+text = "Dame una mano."
+minimum = 2.6
+spoken = "Give us a hand."
+language = "en-GB"
+
+[resource]
+script = ExtResource("bank")
+cues = Array[ExtResource("cue")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6"), SubResource("l7"), SubResource("l8"), SubResource("l9"), SubResource("l10"), SubResource("l11"), SubResource("l12"), SubResource("l13"), SubResource("l14"), SubResource("l15"), SubResource("l16"), SubResource("l17")])

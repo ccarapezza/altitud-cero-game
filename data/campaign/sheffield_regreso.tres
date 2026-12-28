@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="FilmSequence" format=3]
+[ext_resource type="Script" path="res://src/mission/film_sequence.gd" id="film"]
+[ext_resource type="Script" path="res://src/mission/film_shot.gd" id="shot"]
+[ext_resource type="PackedScene" path="res://scenes/NavalRegreso.tscn" id="stage"]
+[ext_resource type="AudioStream" path="res://assets/audio/viento.ogg" id="sound"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("shot")
+seconds = 6.0
+track = &""
+caption = "Río Grande · En tierra"
+note = "Inventario de la sección"
+eye = Vector3(4.9, 1.42, -1.86)
+end_eye = Vector3(5.180000000000001, 1.46, -2.1100000000000003)
+target = Vector3(0, 1.18, -6.3)
+end_target = Vector3(0, 1.18, -6.3)
+fov = 46.0
+action = &""
+light_cue = &""
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("shot")
+seconds = 8.0
+track = &"return_report"
+caption = "Sala de operaciones"
+note = "Parte del guía"
+eye = Vector3(2.0, 1.73, 2.76)
+end_eye = Vector3(2.2800000000000002, 1.77, 2.51)
+target = Vector3(-0.39, 1.42, -0.72)
+end_target = Vector3(-0.39, 1.42, -0.72)
+fov = 46.0
+action = &""
+light_cue = &""
+
+[resource]
+script = ExtResource("film")
+stage = ExtResource("stage")
+shots = Array[ExtResource("shot")]([SubResource("s0"), SubResource("s1")])
+ambient = ExtResource("sound")
+in_person = true
+over_sea = false
+speed_mps = 166.0

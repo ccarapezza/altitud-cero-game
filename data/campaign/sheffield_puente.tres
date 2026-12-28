@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="FilmSequence" format=3]
+[ext_resource type="Script" path="res://src/mission/film_sequence.gd" id="film"]
+[ext_resource type="Script" path="res://src/mission/film_shot.gd" id="shot"]
+[ext_resource type="PackedScene" path="res://scenes/NavalPuente.tscn" id="stage"]
+[ext_resource type="AudioStream" path="res://assets/audio/viento.ogg" id="sound"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("shot")
+seconds = 6.0
+track = &"trail"
+caption = "HMS Sheffield · Horas antes"
+note = "4 de mayo · Dramatización"
+eye = Vector3(0, 1.89, 2.8)
+end_eye = Vector3(0.28, 1.93, 2.55)
+target = Vector3(0.55, 1.51, -3)
+end_target = Vector3(0.55, 1.51, -3)
+fov = 46.0
+action = &"trail"
+light_cue = &""
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("shot")
+seconds = 4.0
+track = &"blow"
+caption = "HMS Sheffield"
+note = "Puente · Dramatización"
+eye = Vector3(-1.3, 1.08, 1.4)
+end_eye = Vector3(-1.02, 1.12, 1.15)
+target = Vector3(-0.36, 1.1, -1.1)
+end_target = Vector3(-0.36, 1.1, -1.1)
+fov = 46.0
+action = &"strike"
+light_cue = &"strike"
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("shot")
+seconds = 9.0
+track = &"crew"
+caption = "HMS Sheffield"
+note = "Puente · Dramatización"
+eye = Vector3(0.21, 1.59, 1.7)
+end_eye = Vector3(0.49, 1.6300000000000001, 1.45)
+target = Vector3(-0.12, 1.0, -1.0)
+end_target = Vector3(-0.12, 1.0, -1.0)
+fov = 46.0
+action = &"help"
+light_cue = &"help"
+
+[resource]
+script = ExtResource("film")
+stage = ExtResource("stage")
+shots = Array[ExtResource("shot")]([SubResource("s0"), SubResource("s1"), SubResource("s2")])
+ambient = ExtResource("sound")
+in_person = true
+over_sea = false
+speed_mps = 166.0

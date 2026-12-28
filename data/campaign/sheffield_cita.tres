@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FilmSequence" format=3]
+[ext_resource type="Script" path="res://src/mission/film_sequence.gd" id="film"]
+[ext_resource type="Script" path="res://src/mission/film_shot.gd" id="shot"]
+[ext_resource type="PackedScene" path="res://scenes/NavalTravesia.tscn" id="stage"]
+[ext_resource type="AudioStream" path="res://assets/audio/aire.ogg" id="sound"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("shot")
+seconds = 5.0
+track = &""
+caption = "Atlántico Sur · 10.04"
+note = "Ascenso abreviado · Cita con el Hércules a 3.000 m"
+eye = Vector3(-16, 23, 9)
+end_eye = Vector3(-12, 21, 10)
+target = Vector3(-1, 18, -1)
+end_target = Vector3(-1, 18, -1)
+fov = 46.0
+action = &""
+light_cue = &""
+
+[resource]
+script = ExtResource("film")
+stage = ExtResource("stage")
+shots = Array[ExtResource("shot")]([SubResource("s0")])
+ambient = ExtResource("sound")
+in_person = false
+over_sea = true
+altitude_offset_m = 2850.0
+speed_mps = 166.0

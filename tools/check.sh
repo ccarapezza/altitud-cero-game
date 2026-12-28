@@ -9,7 +9,7 @@
 #   6. combate            (prueba de humo: detección → AA, lock → Exocet, cañón, bomba)
 #   7. misión             (prueba de humo: actos, guía en pantalla, reinicio, misión cumplida)
 #   8. campaña            (portada, plan, radio, retratos, tutorial, decisiones, regreso y reinicio)
-#   9. respuesta del A-4B (inercia, trayectoria, carga, viraje, alabeo y cámara)
+#   9. respuesta del A-4B y del Super Étendard, vuelo libre y campaña naval
 #  10. numeral            (formación, maniobras, cobertura, evasión y materiales)
 #  11. Atlántico Sur      (niveles de detalle, nubes, oleaje, pasada libre, spray y audio)
 #
@@ -154,7 +154,22 @@ if [ "$armament_status" -ne 0 ] || ! grep -q "ArmamentSmoke: 0 fallo(s)" <<< "$a
 	bad "fallaron las cargas, los mandos o el parte del ejercicio de armamento"
 fi
 
-section "9. Respuesta de vuelo del A-4B"
+section "9. Respuesta de vuelo del A-4B y del Super Étendard"
+etendard_log="$(godot --fixed-fps 60 --quit-after "$audio_limit" res://tests/EtendardSmoke.tscn)"
+etendard_status=$?
+echo "$etendard_log" | sed 's/^/   /'
+if [ "$etendard_status" -ne 0 ] || ! grep -q 'EtendardSmoke: 0 fallo(s)' <<< "$etendard_log" || grep -q 'ERROR:' <<< "$etendard_log"; then
+	bad "falló el vuelo de prueba o la comparación del Super Étendard con el A-4B"
+fi
+
+naval_log="$(godot --fixed-fps 30 --quit-after "$audio_limit" res://tests/SheffieldSmoke.tscn)"
+naval_status=$?
+echo "$naval_log" | sed 's/^/   /'
+if [ "$naval_status" -ne 0 ] || ! grep -q 'SheffieldSmoke: 0 fallo(s)' <<< "$naval_log" || grep -q 'ERROR:' <<< "$naval_log"; then
+	bad "Sheffield: pista, radar, reintento y parte de la sección"
+else
+	good "Sheffield · despegue, búsqueda y regreso"
+fi
 handling_log="$(godot --fixed-fps 120 --quit-after "$audio_limit" res://tests/FlightHandling.tscn)"
 handling_status=$?
 echo "$handling_log" | sed 's/^/   /'

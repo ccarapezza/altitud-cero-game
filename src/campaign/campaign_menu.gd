@@ -3,6 +3,7 @@ extends Control
 ## La navegación utiliza botones nativos. Las páginas cambian sin cargar otra escena.
 signal selected(action: StringName)
 signal highlighted
+signal preview_requested(data: MissionDef)
 
 const HEAD := preload("res://assets/fonts/NotoSansDisplay-ExtraCondensedBlack.ttf")
 const TEXT := preload("res://assets/fonts/NotoSans-SemiBold.ttf")
@@ -17,6 +18,7 @@ const OPTIONS := {
 }
 
 var page: StringName
+var departures: Array[MissionDef] = []
 var column: Control
 var shade := GradientTexture2D.new()
 var buttons: Array[Button] = []
@@ -32,6 +34,7 @@ var _wide := false
 var _focus_sound := false
 var memory_index := 0
 var sheet: AircraftSheet
+var deck: BriefingDeck
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -49,6 +52,10 @@ func _ready() -> void:
 	_layout()
 
 func _close_sheet() -> void:
+	if deck:
+		remove_child(deck)
+		deck.queue_free()
+		deck = null
 	if sheet:
 		remove_child(sheet)
 		sheet.queue_free()
@@ -64,7 +71,7 @@ func _layout() -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	if sheet:
+	if sheet or deck:
 		return
 	var w := size.x
 	if _wide:
@@ -169,8 +176,18 @@ func _button(action: StringName, value: String, y: int, width := 576, height := 
 	buttons.append(b)
 	_actions.append(action)
 
+func departure_index(action: StringName) -> int:
+	for i in range(1,departures.size()):
+		if departures[i].id == action:
+			return i
+	return 0
+
 func _focus(action: StringName) -> void:
 	_choice = action
+	if page == &"home" and not departures.is_empty():
+		var data := departures[departure_index(action)]
+		_airframe.text = (data.airframe.designation+"    /    "+("Vuelo de prueba" if data.free_flight else data.unit)).to_upper()
+		preview_requested.emit(data)
 	if page == &"practice":
 		queue_redraw()
 	if editor:
@@ -213,16 +230,34 @@ func _help(mission: MissionDef, settings: Dictionary) -> void:
 	_label("CONTROLES",111,83,PAPER,HEAD)
 	_help_rows = [
 		["Bajar / subir el morro","{pitch_down}   {pitch_up}" if settings.invert else "{pitch_up}   {pitch_down}"],
-		["Izquierda / derecha","{roll_left}   {roll_right}"],["Más / menos gas","{throttle_up}   {throttle_down}"],
-		["Seguir la carga" if mission.weapons_practice else "Observar el buque","{observe_contact}"]]
+		["Izquierda / derecha","{roll_left}   {roll_right}"],["Más / menos gas","{throttle_up}   {throttle_down}"]]
+	if mission.naval:
+		_help_rows.append_array([
+			["Tren / flaps / freno","{gear} {flaps_more} {flaps_less} {brake}"],
+			["Emisión / ampliar","{radar_emit} {scope_zoom}"],
+			["Selector / ajustar","{radar_prev} {radar_next} {radar_up} {radar_down}"],
+			["Cursor del radar","{cursor_left} {cursor_up} {cursor_down} {cursor_right}"],
+			["Designar / borrar","{designate} {erase_echo}"],
+			["Señal / lanzar / volver","{section_call} {missile_order} {go_home}"],
+			["Cámara / pausa","{toggle_camera} {pause_flight}"]])
+		_label("Buscá a 180–360 m. Si queda en blanco, bajá de 140 m, avisale al Dos y seguí bajo hasta la próxima subida.",699,23,ICE,TEXT,912)
+		if mission.handbook and not mission.handbook.cards.is_empty():
+			_button(&"cards",mission.handbook.menu_title,776,709,58)
+		_button(&"controls","Configurar controles",837,709,58)
+		_button(&"back","Volver",897,709,58)
+		return
+	if not mission.free_flight:
+		_help_rows.append(["Seguir la carga" if mission.weapons_practice else "Observar el buque","{observe_contact}"])
 	var tip := "Para virar, incliná un instante y tirá de la palanca. "
 	tip += "Para nivelar, soltá ambos mandos." if settings.assist else "En manual, enderezá las alas con un toque opuesto."
 	if mission.weapons().store:
 		_help_rows.append(["1ª pasada · Bombas" if mission.strike else "Soltar bombas","{campaign_bomb}"])
 		_help_rows.append(["2ª pasada · Cañones" if mission.strike else "Ráfaga de cañón","{campaign_cannon}"])
-	else:
+	elif not mission.free_flight:
 		_help_rows.append(["Cañón · fuego prohibido","{campaign_cannon}"])
-	if mission.weapons_practice:
+	if mission.free_flight:
+		tip += " En la prueba volás solo y con la carga asegurada. Desde pausa podés volver al menú o repetir el vuelo."
+	elif mission.weapons_practice:
 		_help_rows.append(["Terminar y ver parte","{finish_practice}"])
 		tip = "Mantené el control de observación durante la suelta para seguir las bombas inertes. Seguís pilotando."
 	elif mission.strike:
@@ -235,6 +270,36 @@ func _help(mission: MissionDef, settings: Dictionary) -> void:
 	_label(tip,706,24,ICE,TEXT,893)
 	_button(&"controls","Configurar controles",837,709,58)
 	_button(&"back","Volver",897,709,58)
+
+func _naval_report(result: Dictionary) -> void:
+	_label("PARTE PERSONAL   /   RÍO GRANDE",129,24,AMBER,MONO)
+	_label("EN TIERRA" if result.arrived else "INTERRUMPIDA",155,94,PAPER,HEAD)
+	var causes := {&"golpe":"Toque demasiado brusco. Suavizá el descenso antes de tocar.",
+		&"sin_tren":"El tren no terminó de bajar antes del toque.",
+		&"ala":"Llegaste con demasiada inclinación. Nivelá las alas.",
+		&"excursion":"Quedaste fuera de pista. Cuidá el eje y la frenada.",
+		&"estrellado":"El avión tocó el agua.",&"rumbo":"Se agotó el tiempo disponible."}
+	if result.arrived:
+		var report := "Regreso anticipado." if result.report==&"early" else "Sin contacto. Volviste sin lanzar."
+		if result.report==&"lost":
+			report = "Contacto sin designación final. Volviste con la carga."
+		if result.report==&"launch":
+			report = "Lanzamiento del guía. Al virar, el resultado aún era incierto."
+		_label(report,322,29,PAPER)
+		var outcome := "Impacto en el Sheffield." if result.impact else "Sin impacto en el Sheffield."
+		if result.stores == [1,1]:
+			outcome = "Sin lanzamientos. Regreso de la sección."
+		_label("Simulación    /    "+outcome,423,27,AMBER)
+		_label("AM39 A BORDO     202   × %d      203   × %d" % result.stores,496,24,ICE,MONO)
+	else:
+		_label(causes.get(result.outcome,"La misión se interrumpió."),337,30,PAPER)
+	var sec := int(result.seconds)
+	_label("%02d:%02d   /   RESERVA  %d %%" % [sec/60,sec%60,roundi(result.reserve)],555,26,ICE,MONO)
+	if result.can_retry:
+		_button(&"approach","Repetir aproximación",645)
+	_button(&"retry","Reiniciar misión",716)
+	_button(&"archive","Leer el archivo histórico",787)
+	_button(&"home","Volver al menú",858)
 
 func _practice_report(result: Dictionary) -> void:
 	var log: Dictionary = result.weapons
@@ -284,6 +349,16 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 		_airframe = _label("",0,21,PAPER,MONO,675)
 		_airframe.reparent(self,false)
 		_airframe.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if page==&"cards" and mission.handbook and not mission.handbook.cards.is_empty():
+		_airframe.hide()
+		deck = BriefingDeck.new()
+		add_child(deck)
+		deck.setup(mission.handbook,settings.reduced)
+		deck.closed.connect(_choose.bind(&"back"))
+		deck.turned.connect(highlighted.emit)
+		show()
+		queue_redraw()
+		return
 	var illustrated := page==&"brief" and mission.airframe.has_sheet()
 	_airframe.visible = not illustrated and page != &"controls"
 	column.mouse_filter = MOUSE_FILTER_IGNORE if illustrated else MOUSE_FILTER_STOP
@@ -297,9 +372,15 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 		if mission.briefing and mission.briefing.playable():
 			_button(&"plan","Ver el plan y volar",978,365,72,x)
 			x += 381
-		_button(&"launch","Ir directo al vuelo",978,342,72,x)
-		_button(&"help","Ver controles",978,275,72,x+358)
-		_button(&"back","Volver",978,190,72,x+649)
+		if mission.handbook and not mission.handbook.cards.is_empty():
+			_button(&"launch","Ir directo al vuelo",978,251,72,x)
+			_button(&"cards",mission.handbook.menu_title,978,283,72,x+261)
+			_button(&"help","Controles",978,184,72,x+554)
+			_button(&"back","Volver",978,154,72,x+748)
+		else:
+			_button(&"launch","Ir directo al vuelo",978,342,72,x)
+			_button(&"help","Ver controles",978,275,72,x+358)
+			_button(&"back","Volver",978,190,72,x+649)
 		_finish_layout(preferred,false)
 		return
 	_airframe.text = (mission.airframe.designation+"    /    "+mission.unit).to_upper()
@@ -309,12 +390,18 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 		&"home":
 			_label("ALTITUD",104,174,PAPER,HEAD)
 			_label("CERO",256,174,AMBER,HEAD)
-			_label("FUERZA AÉREA ARGENTINA",501,24,ICE,MONO)
-			_button(&"brief","Iniciar misión",576)
-			_button(&"practice","Polígono de vuelo",647)
-			_button(&"archive","Archivo histórico",718)
-			_button(&"settings","Ajustes",789)
-			_button(&"quit","Salir",860)
+			_label("ATLÁNTICO SUR   /   CAMPAÑA",485,24,ICE,MONO)
+			var y := 509
+			for i in departures.size():
+				var data := departures[i]
+				var name_label := data.airframe.designation if data.free_flight else data.title
+				var title := "Vuelo libre  ·  "+name_label if data.free_flight else "Misión %d  ·  %s" % [i+1,name_label]
+				_button(&"brief" if i==0 else data.id,title,y,630,61)
+				y += 61
+			_button(&"practice","Polígono de vuelo",y,603,67)
+			_button(&"archive","Archivo histórico",y+68,603,67)
+			_button(&"settings","Ajustes",y+136,603,67)
+			_button(&"quit","Salir",y+204,603,67)
 		&"brief":
 			_label("PARTE DE VUELO    /    "+mission.date,174,25,AMBER,MONO)
 			_label(mission.title.to_upper(),199,97 if mission.title.length()>9 else 117,PAPER,HEAD)
@@ -344,6 +431,8 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 			_button(&"settings","Ajustes",553)
 			_button(&"restart","Reiniciar misión",624)
 			_button(&"abandon","Volver al menú",695)
+			if mission.handbook and not mission.handbook.cards.is_empty():
+				_button(&"cards",mission.handbook.menu_title,766)
 		&"settings":
 			_label("AJUSTES",123,93,PAPER,HEAD)
 			var y := 264
@@ -360,6 +449,18 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 		&"help":
 			_help(mission,settings)
 		&"result":
+			if mission.naval:
+				_naval_report(result)
+				_finish_layout(preferred,false)
+				return
+			if mission.free_flight:
+				_label("VUELO DE PRUEBA    /    "+mission.airframe.designation.to_upper(),170,25,AMBER,MONO)
+				_label("IMPACTO EN EL MAR",211,88,PAPER,HEAD)
+				_label("Tiempo de vuelo    %02d:%02d" % [int(result.seconds)/60,int(result.seconds)%60],375,30,ICE)
+				_button(&"retry","Repetir vuelo",553)
+				_button(&"home","Volver al menú",624)
+				_finish_layout(preferred,false)
+				return
 			if mission.weapons_practice:
 				_practice_report(result)
 				return

@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="MissionDef" format=3]
+
+[ext_resource type="Script" path="res://src/mission/mission_def.gd" id="mission"]
+[ext_resource type="Resource" path="res://data/campaign/sue.tres" id="sue"]
+[ext_resource type="Script" path="res://src/mission/crew_roster.gd" id="roster"]
+[ext_resource type="Script" path="res://src/mission/crew_assignment.gd" id="seat"]
+[ext_resource type="Script" path="res://src/mission/crew_member.gd" id="crew"]
+[ext_resource type="Script" path="res://src/mission/flight_kit.gd" id="kit"]
+
+[sub_resource type="Resource" id="naval"]
+script = ExtResource("kit")
+cloth = Vector3(0.71, 0.83, 0.77)
+harness = true
+shell = Color(0.86, 0.86, 0.81, 1)
+helmet = true
+mask = true
+vest = true
+evidence = "Equipo de vuelo genérico, sin insignias de la FAA."
+
+[sub_resource type="Resource" id="leader"]
+script = ExtResource("crew")
+identity = &"guia_sue"
+
+[sub_resource type="Resource" id="seat1"]
+script = ExtResource("seat")
+slot = &"guia"
+member = SubResource("leader")
+duty = "Guía"
+registration = "3-A-202"
+aircraft = 0
+flight = SubResource("naval")
+
+[sub_resource type="Resource" id="section"]
+script = ExtResource("roster")
+assignments = Array[ExtResource("seat")]([SubResource("seat1")])
+
+[resource]
+script = ExtResource("mission")
+id = &"sue_prueba"
+title = "Vuelo libre"
+callsign = &"guia"
+date = "04 MAY 1982"
+station = "Río Grande"
+unit = "2.ª Escuadrilla Aeronaval de Caza y Ataque"
+airframe = ExtResource("sue")
+loadout = &"sue_am39"
+roster = SubResource("section")
+free_flight = true
+start_height = 300.0
+configuration = "Vuelo de prueba   ·   400 kt a 300 m"
+brief = "Salís solo sobre el mar, sin objetivos ni límite de tiempo. Probá el alabeo, hacé un viraje sostenido y recuperá velocidad con el Atar. El armamento está asegurado."
+briefing_note_title = "4 de mayo   /   La sección"
+briefing_note = "Los 3-A-202 y 3-A-203 partieron juntos de Río Grande. En esta prueba volás el avión guía."

@@ -144,7 +144,7 @@ func _variant() -> void:
 	alt.refuel.target_fuel = .96
 	game._dispose()
 	game.missions.append(alt)
-	game.select_mission(1)
+	game.select_mission(game.missions.find(alt))
 	game.settings.invert = true
 	game.choose(&"launch")
 	var r := game.run
@@ -174,7 +174,7 @@ func _variant() -> void:
 		"con una sola oportunidad, errar la canasta interrumpe la salida")
 	game._dispose()
 	alt.refuel = null
-	game.select_mission(1)
+	game.select_mission(game.missions.find(alt))
 	game.choose(&"launch")
 	for i in 120:
 		await get_tree().physics_frame

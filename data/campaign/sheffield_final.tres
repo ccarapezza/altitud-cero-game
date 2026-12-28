@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FilmSequence" format=3]
+[ext_resource type="Script" path="res://src/mission/film_sequence.gd" id="film"]
+[ext_resource type="Script" path="res://src/mission/film_shot.gd" id="shot"]
+[ext_resource type="PackedScene" path="res://scenes/NavalTravesia.tscn" id="stage"]
+[ext_resource type="AudioStream" path="res://assets/audio/aire.ogg" id="sound"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("shot")
+seconds = 6.0
+track = &""
+caption = "Río Grande · Aproximación"
+note = "Regreso abreviado · Prepará el aterrizaje"
+eye = Vector3(15, 20, 12)
+end_eye = Vector3(14, 21, 9)
+target = Vector3(0, 18, 0)
+end_target = Vector3(0, 18, 0)
+fov = 46.0
+action = &""
+light_cue = &""
+
+[resource]
+script = ExtResource("film")
+stage = ExtResource("stage")
+shots = Array[ExtResource("shot")]([SubResource("s0")])
+ambient = ExtResource("sound")
+in_person = false
+over_sea = true
+altitude_offset_m = 600.0
+speed_mps = 166.0

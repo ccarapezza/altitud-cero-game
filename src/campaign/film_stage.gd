@@ -4,6 +4,7 @@ extends Node3D
 ## Si se asigna, se puede ocultar este grupo durante un diálogo presencial.
 var people: Node3D
 ## En una elipsis, cada doble conserva las cargas que siguen montadas.
+var detached := false
 var remaining_stores := PackedInt32Array()
 var action: StringName
 var action_time := 0.

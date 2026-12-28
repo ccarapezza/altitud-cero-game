@@ -3,6 +3,8 @@ extends Node
 ## Con --airframe después de la carpeta se generan sólo las vistas del A-4B.
 ## --pintura encuadra las marcas de Trueno por ambas bandas y desde atrás.
 ## --pintura --giro registra nueve segundos para buscar destellos en los bordes.
+## --sue recorre la portada, las vistas de identificación y el vuelo de la segunda misión.
+## --sue --giro registra 13 s del vuelo de prueba con los mandos asistidos.
 ## La navegación y la física se prueban por separado en CampaignSmoke.
 var game: Campaign
 var folder: String
@@ -11,13 +13,16 @@ func _ready() -> void:
 	folder = OS.get_cmdline_user_args()[0]
 	game = preload("res://scenes/Campaign.tscn").instantiate()
 	var args := OS.get_cmdline_user_args()
-	if not args.has("--fichas") and not args.has("--pintura"):
+	if not args.has("--fichas") and not args.has("--pintura") and not args.has("--sue"):
 		game.missions[0] = preload("res://data/campaign/observacion.tres")
 	add_child(game)
 	_capture.call_deferred()
 
 func _shot(id: String) -> void:
 	await get_tree().process_frame
+	await _save_frame(id)
+
+func _save_frame(id: String) -> void:
 	await RenderingServer.frame_post_draw
 	var frame := get_viewport().get_texture().get_image()
 	var moving := id.begins_with("giro-")
@@ -29,6 +34,10 @@ func _shot(id: String) -> void:
 	print(path,"  draws ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 
 func _capture() -> void:
+	if OS.get_cmdline_user_args().has("--sue"):
+		await _etendard()
+		await _finish()
+		return
 	if OS.get_cmdline_user_args().has("--pintura"):
 		await _paintwork()
 		await _finish()
@@ -117,6 +126,96 @@ func _detail(id: String, offset: Vector3, center: Vector3, fov: float) -> void:
 	cam.position = origin + offset
 	cam.look_at(origin + center)
 	await _shot(id)
+
+func _etendard() -> void:
+	# El foco de la segunda opción debe presentar el mismo avión que la ficha.
+	await _wait_frames(3)
+	game.menu.buttons[1].grab_focus()
+	await _wait_frames(6)
+	if OS.get_cmdline_user_args().has("--giro"):
+		await _flight_demo()
+		game._dispose()
+		_close_game()
+		return
+	await _shot("sue-menu")
+	game.menu.activate()
+	await _settle()
+	await _shot("sue-sistemas")
+	game.menu.sheet.next_view()
+	await _settle()
+	await _shot("sue-carga")
+	game.choose(&"back")
+	game.menu.hide()
+	game.south.set_process(false)
+	var jet := game.south.showcase as JetExterior
+	jet.rotation = Vector3.ZERO
+	jet.power = .61
+	game.south.daylight.rotation_degrees = Vector3(-33,-47,0)
+	await _detail("sue-estribor",Vector3(.2,.62,6.23),Vector3(0,.13,0),23.)
+	await _detail("sue-deriva",Vector3(-2.23,.75,1.69),Vector3(-1.26,.34,0),37.)
+	await _detail("sue-frente",Vector3(4.52,.11,2.04),Vector3(.11,-.04,0),29.)
+	await _detail("sue-tobera",Vector3(-3.05,.46,.63),Vector3(-1.42,.14,0),30.)
+	await _detail("sue-arriba",Vector3(-2.51,4.65,2.31),Vector3(-.28,0,0),34.)
+	game.south.daylight.rotation_degrees = Vector3(-36,133,0)
+	await _detail("sue-babor",Vector3(2.75,1.39,-4.14),Vector3(.26,.12,0),29.)
+	await _detail("sue-cabina",Vector3(1.88,.58,-1.47),Vector3(1.082,.023,0),37.)
+	await _detail("sue-vientre",Vector3(2.25,-4.87,-2.43),Vector3(-.215,0,0),32.)
+	jet.set_numeral()
+	await _detail("sue-numeral",Vector3(.9,-2.86,-4.89),Vector3(.11,-.2,0),25.)
+	game.south.daylight.rotation_degrees = Vector3(-42,-60,0)
+	game.south.set_process(true)
+	game.choose(&"sue_prueba")
+	game.choose(&"launch")
+	await _wait_frames(41)
+	await _shot("sue-vuelo")
+	game.run.camera.set_mode(FlightCamera.Mode.COCKPIT)
+	await _wait_frames(21)
+	await _shot("sue-interior")
+	game._dispose()
+	_close_game()
+
+func _flight_demo() -> void:
+	game.settings.merge({&"assist":true,&"invert":false,&"reduced":false},true)
+	game.menu.activate()
+	game.choose(&"launch")
+	var run := game.run
+	var camera := Camera3D.new()
+	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	camera.far = run.camera.far
+	run.add_child(camera)
+	camera.make_current()
+	run.hud.hide()
+	await _wait_frames(12)
+	for frame in 390:
+		match frame:
+			115: Input.action_press(&"throttle_up")
+			143:
+				run.camera.make_current()
+				camera.queue_free()
+				run.hud.show()
+				Input.action_press(&"roll_right")
+			161: Input.action_press(&"pitch_down",.46)
+			163: Input.action_release(&"roll_right")
+			171: Input.action_release(&"throttle_up")
+			205: Input.action_release(&"pitch_down")
+			229: run.camera.set_mode(FlightCamera.Mode.COCKPIT)
+			238: Input.action_press(&"roll_left",.77)
+			250: Input.action_press(&"pitch_down",.42)
+			257: Input.action_release(&"roll_left")
+			292: Input.action_release(&"pitch_down")
+			306: run.camera.set_mode(FlightCamera.Mode.CHASE)
+			328: Input.action_press(&"roll_right",.64)
+			342: Input.action_release(&"roll_right")
+		await get_tree().process_frame
+		if frame<143:
+			var t := frame/142.
+			var u := lerpf(t,smoothstep(0.,1.,t),.65)
+			var angle := lerpf(.87,2.55,u)
+			var pose := run.player.view_transform()
+			camera.position = pose*Vector3(4.94*cos(angle),lerpf(-.27,1.92,u),4.94*sin(angle))
+			camera.look_at(pose*Vector3(lerpf(.38,-.38,u),.04,0),pose.basis.y)
+			camera.fov = 28.+2.7*u
+		await _save_frame("giro-%03d" % frame)
 
 func _paintwork() -> void:
 	game.menu.hide()

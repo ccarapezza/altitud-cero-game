@@ -1,0 +1,95 @@
+[gd_resource type="Resource" script_class="FilmSequence" format=3]
+[ext_resource type="Script" path="res://src/mission/film_sequence.gd" id="film"]
+[ext_resource type="Script" path="res://src/mission/film_shot.gd" id="shot"]
+[ext_resource type="PackedScene" path="res://scenes/NavalMesa.tscn" id="stage"]
+[ext_resource type="AudioStream" path="res://assets/audio/viento.ogg" id="sound"]
+
+[sub_resource type="Resource" id="opening"]
+script = ExtResource("shot")
+seconds = 4.5
+caption = "Neptune 2-P-112 · 4 de mayo de 1982"
+note = "Exploración naval · Atlántico Sur"
+eye = Vector3(1309, 87, 27)
+end_eye = Vector3(1302, 85, 29)
+target = Vector3(1280, 80, 0)
+end_target = Vector3(1286, 80, 0)
+fov = 44.
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("shot")
+seconds = 8.0
+track = &"eyes"
+caption = "Neptune · 07.10"
+note = "Exploración sobre el Atlántico Sur"
+eye = Vector3(25, 1.37, 2.3)
+end_eye = Vector3(25.28, 1.4100000000000001, 2.05)
+target = Vector3(25, 1.37, 0)
+end_target = Vector3(25, 1.37, 0)
+fov = 46.0
+action = &""
+light_cue = &""
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("shot")
+seconds = 5.0
+track = &"fault"
+caption = "09.25 · Radar fuera de servicio"
+note = "Última posición confirmada a las 08.43"
+eye = Vector3(25.2, 1.54, 1.6)
+end_eye = Vector3(25.48, 1.58, 1.35)
+target = Vector3(25, 1.35, 0)
+end_target = Vector3(25, 1.35, 0)
+fov = 46.0
+action = &"failure"
+light_cue = &"failure"
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("shot")
+seconds = 16.0
+track = &"brief"
+caption = "Río Grande · 4 de mayo de 1982"
+note = "Dos aviones · Una sección"
+eye = Vector3(-2.4, 1.92, 3.42)
+end_eye = Vector3(-2.12, 1.96, 3.17)
+target = Vector3(0, 1.25, -0.5)
+end_target = Vector3(0, 1.25, -0.5)
+fov = 46.0
+action = &"brief"
+light_cue = &""
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("shot")
+seconds = 23.0
+track = &"map"
+caption = "Carta de la sección"
+note = "Práctica guiada · Armamento inhibido"
+eye = Vector3(1.7, 2.3, 1.54)
+end_eye = Vector3(1.98, 2.34, 1.29)
+target = Vector3(0, 1.0, 0)
+end_target = Vector3(0, 1.0, 0)
+fov = 46.0
+action = &""
+light_cue = &""
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("shot")
+seconds = 7.0
+track = &"ready"
+caption = "Cabecera · 09.44"
+note = "3-A-202   /   3-A-203"
+eye = Vector3(8, 1.35, -1)
+end_eye = Vector3(8.28, 1.3900000000000001, -1.25)
+target = Vector3(-1, 1.6, -8)
+end_target = Vector3(-1, 1.6, -8)
+fov = 46.0
+action = &""
+light_cue = &""
+
+[resource]
+script = ExtResource("film")
+stage = ExtResource("stage")
+shots = Array[ExtResource("shot")]([SubResource("opening"), SubResource("s0"), SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])
+ambient = ExtResource("sound")
+in_person = true
+over_sea = false
+speed_mps = 166.0

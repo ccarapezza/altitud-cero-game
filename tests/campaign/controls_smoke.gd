@@ -63,6 +63,14 @@ func _shot(id: String) -> void:
 	check(frame.save_webp(folder.path_join("mandos-"+id+".webp"),true,.93) == OK,"captura "+id)
 
 func _test() -> void:
+	check(not Bindings._is_playstation("Xbox Series Controller",{"vendor_id":"1118"}),
+		"el mando Xbox conserva sus símbolos con el identificador de fabricante en texto")
+	check(Bindings._is_playstation("Wireless Controller",{"vendor_id":0x054c})
+		and Bindings._is_playstation("Wireless Controller",{"vendor_id":"1356"})
+		and Bindings._is_playstation("Wireless Controller",{"vendor_id":"0x054C"}),
+		"se reconoce a Sony con identificador numérico o en texto")
+	check(Bindings._is_playstation("DualSense",{}) and not Bindings._is_playstation("Generic Controller",{}),
+		"sin identificador se eligen los símbolos según el nombre del mando")
 	await _shot("portada")
 	_key(KEY_DOWN)
 	_axis(.16)
@@ -85,6 +93,8 @@ func _test() -> void:
 	check(menu.editor.listening == &"pitch_down","capturar exige una deflexión deliberada")
 	_axis(.95)
 	_axis(0.)
+	if menu.editor._swap != null:
+		_pad(JOY_BUTTON_A)
 	check(_label(&"pitch_down",true) == "R↓" and _label(&"pitch_down",false) == "S","cambiar un semieje conserva la tecla")
 	_pad(JOY_BUTTON_DPAD_RIGHT)
 	_pad(JOY_BUTTON_DPAD_DOWN)
@@ -195,11 +205,11 @@ func _test() -> void:
 	var trigger := InputEventJoypadMotion.new()
 	trigger.axis = JOY_AXIS_TRIGGER_RIGHT
 	trigger.axis_value = 1.
-	check(Bindings.assign(&"throttle_up",stick).is_empty() and Bindings.assign(&"fire_cannon",trigger).is_empty(),
+	check(Bindings.assign(&"throttle_up",stick,true).is_empty() and Bindings.assign(&"fire_cannon",trigger).is_empty(),
 		"se puede asignar un gatillo al cañón del polígono")
 	var custom := InputEventJoypadButton.new()
 	custom.button_index = JOY_BUTTON_DPAD_LEFT
-	check(Bindings.assign(&"toggle_help",custom).is_empty() and not Bindings.assign(&"switch_presentation",custom).is_empty(),
+	check(Bindings.assign(&"toggle_help",custom,true).is_empty() and not Bindings.assign(&"switch_presentation",custom).is_empty(),
 		"los botones de navegación se pueden usar en vuelo sin perder la navegación de la ficha")
 	game.music.stop()
 	game.click.stop()

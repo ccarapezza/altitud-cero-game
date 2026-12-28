@@ -16,6 +16,8 @@ var _before_practice: MissionDef
 var music := AudioStreamPlayer.new()
 var click := AudioStreamPlayer.new()
 var result: Dictionary
+var approach_copy: Dictionary
+var closing: Array[FilmSequence] = []
 var _history: Array[Array] = []
 var _crew_loader := preload("res://src/campaign/crew_loader.gd").new()
 var _last_view := FlightCamera.Mode.CHASE
@@ -40,6 +42,8 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 12
 	add_child(layer)
+	menu.departures = missions.duplicate()
+	menu.preview_requested.connect(_preview)
 	layer.add_child(menu)
 	menu.selected.connect(choose)
 	menu.highlighted.connect(_tick.bind(false))
@@ -57,8 +61,11 @@ func select_mission(index: int) -> void:
 	if run or film or index < 0 or index >= missions.size():
 		return
 	var candidate := missions[index]
-	if not candidate.weapons() or not candidate.weapons().valid():
+	if not candidate.airframe or not candidate.airframe.exterior or not candidate.weapons() or not candidate.weapons().valid():
 		push_error("Configuración no disponible para "+candidate.title)
+		return
+	if candidate.naval and not candidate.valid_naval():
+		push_error("Faltan datos de la sección, pista o radar de "+candidate.title)
 		return
 	if candidate.strike and (not candidate.strike.valid() or candidate.contact_rule != MissionDef.ContactRule.HISTORICAL):
 		push_error("Revisá el viraje, el parte y la consigna de "+candidate.title)
@@ -70,7 +77,11 @@ func select_mission(index: int) -> void:
 	GameState.selected_aircraft = mission.airframe.id
 	GameState.selected_pilot = mission.callsign
 	GameState.current_mission = index+1
-	south.set_airframe(mission.airframe)
+	_preview(mission)
+
+func _preview(data: MissionDef) -> void:
+	if not run and not film:
+		south.set_airframe(data.airframe,data.weapons())
 
 func _apply() -> void:
 	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.00001,settings.volume*.01)))
@@ -110,6 +121,8 @@ func _tick(pressed: bool) -> void:
 	click.play()
 
 func _page(id: StringName, focus: StringName = &"") -> void:
+	if id == &"home" and mission != missions[0]:
+		select_mission(0)
 	if id==&"brief" and mission.briefing and mission.briefing.in_person:
 		_crew_loader.prepare(mission.roster)
 	else:
@@ -120,6 +133,15 @@ func _page(id: StringName, focus: StringName = &"") -> void:
 
 func choose(action: StringName) -> void:
 	_tick(true)
+	if menu.page == &"home":
+		var index := menu.departure_index(action)
+		if index > 0:
+			select_mission(index)
+			_history.append([menu.page,action])
+			_page(&"brief")
+			return
+		if action != &"brief":
+			_preview(mission)
 	if settings.has(action):
 		if action == &"volume":
 			settings.volume = (int(settings.volume)+25)%125
@@ -135,6 +157,9 @@ func choose(action: StringName) -> void:
 	match action:
 		&"plan":
 			_play_film(mission.briefing)
+		&"approach":
+			if not approach_copy.is_empty():
+				_launch_run(true)
 		&"launch", &"retry":
 			_start()
 		&"back":
@@ -178,6 +203,8 @@ func choose(action: StringName) -> void:
 			_page(action)
 
 func _home() -> void:
+	approach_copy = {}
+	closing.clear()
 	if _before_practice:
 		mission = _before_practice
 		_before_practice = null
@@ -217,13 +244,15 @@ func _play_film(sequence: FilmSequence) -> void:
 	if run:
 		# El índice es el puesto en la escuadrilla, aunque alguien haya
 		# salido de cuadro o regresado a la base antes que los demás.
-		film.remaining_stores.append(run.player.armament.bombs)
+		film.detached = run.naval!=null and run.naval.wing.separated
+		film.remaining_stores.append(run.player.armament.missiles if mission.naval else run.player.armament.bombs)
 		for partner in run.formation:
-			film.remaining_stores.append(partner.armament.bombs)
+			film.remaining_stores.append(partner.armament.missiles if mission.naval else partner.armament.bombs)
 	add_child(film)
 	film.finished.connect(_finish_film)
 	if sequence.in_person:
 		_crew_loader.collect(true)
+	film.report = result.get("report",&"") if mission.naval else &""
 	film.begin(sequence,mission,south,settings)
 
 func _finish_film(cancel := false) -> void:
@@ -236,6 +265,11 @@ func _finish_film(cancel := false) -> void:
 	film = null
 	south.show()
 	if run:
+		if mission.naval and run.director.leg == Sortie.Leg.DONE:
+			if cancel:
+				closing.clear()
+			_next_closing()
+			return
 		if mission.strike and sequence == mission.strike.debrief:
 			_close()
 			return
@@ -252,13 +286,20 @@ func _finish_film(cancel := false) -> void:
 		_start()
 
 func _start() -> void:
+	_launch_run(false)
+
+func _launch_run(restore: bool) -> void:
+	if not restore:
+		approach_copy = {}
+	closing.clear()
 	_crew_loader.clear()
 	_dispose()
 	menu.hide()
 	_history.clear()
 	result = {}
-	run = CampaignRun.new()
+	run = CampaignRun.new(mission.naval != null)
 	run.definition = mission
+	run.approach_copy = approach_copy
 	run.environment = south
 	run.finished.connect(_end)
 	run.director.passage_requested.connect(_play_film.bind(mission.passage))
@@ -266,6 +307,8 @@ func _start() -> void:
 		run.director.reversal_requested.connect(_play_film.bind(mission.strike.reversal),CONNECT_ONE_SHOT)
 		run.director.returning.connect(_crew_loader.prepare.bind(mission.roster))
 	add_child(run)
+	if run.naval:
+		run.naval.segment.connect(_play_film)
 	run.apply_settings(settings)
 	run.camera.set_mode(_last_view)
 
@@ -296,10 +339,26 @@ func _dispose() -> void:
 
 func _end(snapshot: Dictionary) -> void:
 	result = snapshot
+	if run.naval:
+		approach_copy = run.naval.checkpoint.duplicate(true) if result.can_retry else {}
+		if result.arrived:
+			closing.append(mission.naval.return_scene)
+			if result.impact:
+				closing.append(mission.naval.bridge_scene)
+		_next_closing.call_deferred()
+		return
 	if mission.strike and result.outcome == &"completa":
 		_play_film.call_deferred(mission.strike.debrief)
 		return
 	_close.call_deferred()
+
+func _next_closing() -> void:
+	while not closing.is_empty():
+		var sequence: FilmSequence = closing.pop_front()
+		if sequence and sequence.playable():
+			_play_film(sequence)
+			return
+	_close()
 
 func _close() -> void:
 	_dispose()
@@ -318,10 +377,20 @@ func _pause_on_inactive() -> void:
 
 func _input(event: InputEvent) -> void:
 	Bindings.observe(event)
+	if menu.visible and menu.deck and menu.deck.handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	if menu.visible and menu.editor and menu.editor.handle(event):
 		get_viewport().set_input_as_handled()
 		return
 	if film:
+		if film.desk and film.desk.visible and event.is_action_pressed(&"pause_flight"):
+			film.set_paused(not film.paused)
+			get_viewport().set_input_as_handled()
+			return
+		if film.desk and film.desk.visible and not film.paused and film.desk.handle(event):
+			get_viewport().set_input_as_handled()
+			return
 		if event.is_action_pressed(&"switch_presentation"):
 			film.toggle_portraits()
 		elif event.is_action_pressed(&"film_pause"):
@@ -330,6 +399,9 @@ func _input(event: InputEvent) -> void:
 			_finish_film(true)
 		elif event.is_action_pressed(&"film_skip"):
 			_finish_film()
+		get_viewport().set_input_as_handled()
+		return
+	if run and run.naval and not menu.visible and not south.impact and run.overlay.handle(event):
 		get_viewport().set_input_as_handled()
 		return
 	if not (event is InputEventKey or event is InputEventJoypadButton) or not event.is_pressed() or event.is_echo():
@@ -353,7 +425,7 @@ func _input(event: InputEvent) -> void:
 			_pause(true)
 		elif mission.weapons_practice and event.is_action_pressed(&"finish_practice"):
 			run.director.end_exercise()
-		elif event.is_action_pressed(&"reply_first") or event.is_action_pressed(&"reply_second"):
+		elif not mission.naval and (event.is_action_pressed(&"reply_first") or event.is_action_pressed(&"reply_second")):
 			run.director.respond(event.is_action_pressed(&"reply_second"))
 		else:
 			return

@@ -187,7 +187,7 @@ func _campaign() -> void:
 	armed.loadout = &"trueno"
 	armed.contact_rule = MissionDef.ContactRule.LIVE
 	game.missions.append(armed)
-	game.select_mission(1)
+	game.select_mission(game.missions.find(armed))
 	game.choose(&"launch")
 	await ticks(4)
 	var r := game.run

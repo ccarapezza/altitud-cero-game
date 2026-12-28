@@ -1,0 +1,156 @@
+[gd_resource type="Resource" script_class="MissionDef" format=3]
+
+[ext_resource type="Resource" path="res://data/campaign/agave.tres" id="handbook"]
+[ext_resource type="Script" path="res://src/mission/mission_def.gd" id="mission"]
+[ext_resource type="Resource" path="res://data/campaign/sue.tres" id="sue"]
+[ext_resource type="Script" path="res://src/mission/crew_roster.gd" id="roster"]
+[ext_resource type="Script" path="res://src/mission/crew_assignment.gd" id="seat"]
+[ext_resource type="Script" path="res://src/mission/crew_member.gd" id="crew"]
+[ext_resource type="Script" path="res://src/mission/flight_kit.gd" id="kit"]
+
+[ext_resource type="Script" path="res://src/mission/naval_route.gd" id="route"]
+[ext_resource type="Script" path="res://src/mission/runway_profile.gd" id="strip"]
+[ext_resource type="PackedScene" path="res://scenes/Runway.tscn" id="runway"]
+[ext_resource type="Resource" path="res://data/campaign/sheffield_radio.tres" id="radio"]
+[ext_resource type="Resource" path="res://data/campaign/sheffield_previa.tres" id="previa"]
+[ext_resource type="Resource" path="res://data/campaign/sheffield_cita.tres" id="cita"]
+[ext_resource type="Resource" path="res://data/campaign/sheffield_cruce.tres" id="cruce"]
+[ext_resource type="Resource" path="res://data/campaign/sheffield_final.tres" id="final"]
+[ext_resource type="Resource" path="res://data/campaign/sheffield_regreso.tres" id="regreso"]
+[ext_resource type="Resource" path="res://data/campaign/sheffield_puente.tres" id="puente"]
+[ext_resource type="Resource" path="res://data/campaign/rev_tc69.tres" id="tanker"]
+
+[ext_resource type="PackedScene" path="res://scenes/radio/torre.tscn" id="operator"]
+
+[sub_resource type="Resource" id="naval"]
+script = ExtResource("kit")
+cloth = Vector3(0.71, 0.83, 0.77)
+harness = true
+shell = Color(0.86, 0.86, 0.81, 1)
+helmet = true
+mask = true
+vest = true
+evidence = "Equipo de vuelo genérico, sin insignias de la FAA."
+
+[sub_resource type="Resource" id="leader"]
+script = ExtResource("crew")
+identity = &"guia_sue"
+
+[sub_resource type="Resource" id="seat1"]
+script = ExtResource("seat")
+slot = &"guia"
+member = SubResource("leader")
+callsign = "Guía"
+duty = "Sección"
+registration = "3-A-202"
+aircraft = 0
+flight = SubResource("naval")
+
+[sub_resource type="Resource" id="member_dos"]
+script = ExtResource("crew")
+identity = &"sue_dos"
+
+[sub_resource type="Resource" id="seat_dos"]
+script = ExtResource("seat")
+slot = &"dos"
+member = SubResource("member_dos")
+callsign = "Dos"
+aircraft = 1
+registration = "3-A-203"
+flight = SubResource("naval")
+
+[sub_resource type="Resource" id="member_ops"]
+script = ExtResource("crew")
+identity = &"sue_ops"
+
+[sub_resource type="Resource" id="seat_ops"]
+script = ExtResource("seat")
+slot = &"ops"
+member = SubResource("member_ops")
+callsign = "Operaciones"
+
+[sub_resource type="Resource" id="member_neptune"]
+script = ExtResource("crew")
+identity = &"sue_neptune"
+avatar = ExtResource("operator")
+
+[sub_resource type="Resource" id="seat_neptune"]
+script = ExtResource("seat")
+slot = &"neptune"
+member = SubResource("member_neptune")
+callsign = "Neptune"
+
+[sub_resource type="Resource" id="member_watch"]
+script = ExtResource("crew")
+identity = &"sue_watch"
+
+[sub_resource type="Resource" id="seat_watch"]
+script = ExtResource("seat")
+slot = &"watch"
+member = SubResource("member_watch")
+callsign = "Vigía"
+
+[sub_resource type="Resource" id="member_crew"]
+script = ExtResource("crew")
+identity = &"sue_crew"
+
+[sub_resource type="Resource" id="seat_crew"]
+script = ExtResource("seat")
+slot = &"crew"
+member = SubResource("member_crew")
+callsign = "Marinero"
+
+[sub_resource type="Resource" id="member_sound"]
+script = ExtResource("crew")
+identity = &"sue_sound"
+
+[sub_resource type="Resource" id="seat_sound"]
+script = ExtResource("seat")
+slot = &"sound"
+member = SubResource("member_sound")
+callsign = "Puente"
+
+[sub_resource type="Resource" id="section"]
+script = ExtResource("roster")
+assignments = Array[ExtResource("seat")]([SubResource("seat1"), SubResource("seat_dos"), SubResource("seat_ops"), SubResource("seat_neptune"), SubResource("seat_watch"), SubResource("seat_crew"), SubResource("seat_sound")])
+
+[sub_resource type="Resource" id="base"]
+script = ExtResource("strip")
+surface = ExtResource("runway")
+
+[sub_resource type="Resource" id="search"]
+script = ExtResource("route")
+field = SubResource("base")
+echoes = PackedVector3Array(0.42, -0.52, 1, -0.3, -0.19, 0.45, 0.11, 0.38, 0.28)
+return_scene = ExtResource("regreso")
+bridge_scene = ExtResource("puente")
+meeting = ExtResource("cita")
+passage = ExtResource("cruce")
+approach = ExtResource("final")
+
+[resource]
+script = ExtResource("mission")
+id = &"sheffield"
+title = "Sheffield"
+callsign = &"guia"
+date = "04 MAY 1982"
+station = "Río Grande"
+unit = "2.ª Escuadrilla Aeronaval de Caza y Ataque"
+airframe = ExtResource("sue")
+loadout = &"sue_am39"
+roster = SubResource("section")
+briefing = ExtResource("previa")
+handbook = ExtResource("handbook")
+dialogue = ExtResource("radio")
+refuel = ExtResource("tanker")
+naval = SubResource("search")
+observation_height = 140.0
+timeout_s = 1800.0
+configuration = "Río Grande   /   Dos Super Étendard"
+brief = "Despegá con el Dos, cargá en vuelo y buscá los ecos del Neptune. La decisión de lanzar es tuya. Volvé y frená en la pista."
+briefing_note_title = "4 de mayo   /   Silencio"
+briefing_note = "Subí para buscar. Si queda en blanco, bajá y hacé la seña al Dos. Practicá en la mesa o mirá las láminas."
+archive_title = "HMS Sheffield"
+record = "El 4 de mayo de 1982 los Super Étendard 3-A-202 y 3-A-203 despegaron de Río Grande. Tras reabastecerse y recibir datos del Neptune, ambos lanzaron y regresaron. El Sheffield fue alcanzado ese día."
+testimony = "Se hundió el 10 de mayo, durante el remolque."
+source = "Historia de la Aviación Naval Argentina, III, cap. 36. Hansard, 20/7/1982. Diálogos dramatizados."

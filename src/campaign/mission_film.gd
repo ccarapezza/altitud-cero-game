@@ -6,9 +6,12 @@ signal finished
 const TITLES := preload("res://src/campaign/film_titles.gd")
 
 var sequence: FilmSequence
+var report: StringName
+var desk: NavalPanel
 var camera := Camera3D.new()
 var radio := FlightRadio.new()
 var ambience := AudioStreamPlayer.new()
+var detached := false
 var remaining_stores := PackedInt32Array()
 var stage: Node3D
 var shot_index := -1
@@ -42,7 +45,10 @@ func begin(data: FilmSequence, mission: MissionDef, sea: SouthAtlantic, settings
 	add_child(stage)
 	if stage is FilmStage:
 		stage.remaining_stores = remaining_stores
+		stage.detached = detached
 		stage.prepare(mission,camera)
+		if sequence.over_sea:
+			stage.position.y += sequence.altitude_offset_m
 	add_child(ambience)
 	if sequence.ambient:
 		ambience.stream = sequence.ambient
@@ -55,6 +61,13 @@ func begin(data: FilmSequence, mission: MissionDef, sea: SouthAtlantic, settings
 		for issue in mission.roster.issues(mission.dialogue):
 			push_warning(issue)
 	radio.bank = mission.cast_dialogue()
+	if report and radio.bank:
+		var tailored := DialogueBank.new()
+		for line in radio.bank.cues:
+			if line.track == &"return_report" and line.id != report:
+				continue
+			tailored.cues.append(line)
+		radio.bank = tailored
 	radio.cinematic = true
 	radio.in_person = sequence.in_person
 	# Muestrear la voz antes de aplicar la actuación en el mismo cuadro.
@@ -64,6 +77,14 @@ func begin(data: FilmSequence, mission: MissionDef, sea: SouthAtlantic, settings
 		TITLES.matte(layer)
 	layer.add_child(radio)
 	radio.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if mission.naval and _can_return:
+		desk = NavalPanel.new()
+		desk.practice = true
+		desk.reduced = _reduced
+		desk.skip_practice.connect(_next)
+		desk.instrument = SearchRadar.new(mission.naval)
+		layer.add_child(desk)
+		desk.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_overlay)
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -84,8 +105,15 @@ func _next() -> void:
 		finished.emit()
 		return
 	var shot := sequence.shots[shot_index]
+	if desk:
+		desk.visible = shot.track == &"map"
+		desk.set_process(desk.visible)
 	if stage is FilmStage and not shot.light_cue.is_empty():
 		stage.change_light(shot.light_cue)
+		if shot.light_cue==&"strike":
+			ambience.stop()
+		elif shot.light_cue==&"help" and ambience.stream:
+			ambience.play()
 	_duration = shot_length(shot)
 	_reverse_at = INF
 	if not shot.track.is_empty() and radio.bank:
@@ -100,9 +128,17 @@ func _next() -> void:
 
 func set_paused(value: bool) -> void:
 	paused = value
+	if desk:
+		desk.set_process(not value and desk.visible)
+		desk.reset_input()
+		desk.effect.stream_paused = value
 	radio.set_process(not value)
 	radio.voice.stream_paused = value
 	ambience.stream_paused = value
+	if stage:
+		for child in stage.get_children():
+			if child is AudioStreamPlayer:
+				child.stream_paused = value
 	_overlay.queue_redraw()
 
 func can_toggle_portraits() -> bool:
@@ -133,6 +169,13 @@ func _process(delta: float) -> void:
 		return
 	elapsed += delta
 	_shot_time += delta
+	if desk and desk.visible:
+		# La marca correcta deja un momento para leer la devolución.
+		# Mientras el alumno esté probando, la toma permanece abierta.
+		if desk.graduated:
+			_shot_time = maxf(_shot_time,_duration-3.)
+		else:
+			_shot_time = minf(_shot_time,_duration-3.)
 	if _shot_time >= _duration:
 		_next()
 		if shot_index >= sequence.shots.size():
@@ -157,6 +200,8 @@ func _frame_shot() -> void:
 	var blend := lerpf(u,smoothstep(0.,1.,u),.36)
 	camera.position = shot.eye.lerp(shot.end_eye,blend)+shot.arc*(4.*blend*(1.-blend))
 	var direction := shot.target.lerp(shot.end_target,blend)-camera.position
+	if sequence.over_sea:
+		camera.position.y += sequence.altitude_offset_m
 	if direction.length_squared()>.0001:
 		camera.basis = Basis.looking_at(direction,Vector3.BACK if absf(direction.normalized().y)>.9999 else Vector3.UP)
 	camera.fov = shot.fov
@@ -173,10 +218,13 @@ func _draw_overlay() -> void:
 		return
 	var shot := sequence.shots[shot_index]
 	var prompt := "{film_pause}  "+("Seguir" if paused else "Pausa")+"      {film_skip}  Omitir"
+	if desk and desk.visible and not paused:
+		# El botón inferior del mando y Espacio designan ecos durante la práctica.
+		prompt = "{pause_flight}  Pausa y opciones"
 	if can_toggle_portraits():
 		var switch := "Modelos 3D" if portraits_only else "Retratos"
 		prompt = "{switch_presentation}  "+switch+"      "+prompt
-	if _can_return:
+	if _can_return and not (desk and desk.visible and not paused):
 		prompt += "      {ui_cancel}  Volver"
 	if sequence.in_person:
 		TITLES.overlay(_overlay,shot,prompt,shot_index,sequence.shots.size(),_shot_time,_duration,paused,_reduced)

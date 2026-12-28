@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/Campaign.tscn" id="campaign"]
+[ext_resource type="Script" path="res://tests/campaign/flight_exercise.gd" id="exercise"]
+[ext_resource type="Resource" path="res://data/campaign/sue_prueba.tres" id="mission"]
+
+[node name="Etendard" instance=ExtResource("campaign")]
+
+[node name="Ensayo" type="Node" parent="."]
+script = ExtResource("exercise")
+departure = ExtResource("mission")
