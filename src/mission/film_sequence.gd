@@ -7,6 +7,7 @@ extends Resource
 @export var in_person := false
 @export_range(-60.,0.,.5) var gain_db := -15.
 @export var over_sea := false
+@export var altitude_offset_m := 0.
 @export var speed_mps := 0.
 
 func playable() -> bool:

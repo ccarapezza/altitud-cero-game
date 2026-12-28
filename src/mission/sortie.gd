@@ -10,7 +10,7 @@ signal returning
 signal rendezvous(flight: RefuelFlight)
 signal departed(offset_m: Vector2)
 signal finished(result: Dictionary)
-enum Leg { INBOUND, REFUEL, DESCENT, CALL, CHOICE, WAIT, IDENTIFY, RETURN, PRACTICE, FIRST, EAST, SECOND, DONE }
+enum Leg { INBOUND, REFUEL, DESCENT, CALL, CHOICE, WAIT, IDENTIFY, RETURN, PRACTICE, FIRST, EAST, SECOND, DONE, FREE_FLIGHT, RUNWAY, CLIMB, SEARCH, FINAL }
 
 var lines: DialogueBank
 var refueling: RefuelFlight
@@ -98,6 +98,9 @@ func on_station() -> void:
 
 func _ready() -> void:
 	EventBus.player_down.connect(_finish)
+	if definition.free_flight:
+		_change(Leg.FREE_FLIGHT)
+		return
 	fix = Vector2(definition.vessel_at, 0.0)
 	if definition.strike:
 		fix.y = definition.vessel_offset_m
@@ -153,6 +156,8 @@ func _physics_process(delta: float) -> void:
 	if leg == Leg.DONE:
 		return
 	elapsed += delta
+	if leg == Leg.FREE_FLIGHT:
+		return
 	_since += delta
 	var pos := Vector2(player.position.x, player.position.z) * player.tuning.meters_per_unit - route_offset
 	if leg == Leg.REFUEL:

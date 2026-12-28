@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="BriefingBook" format=3]
+[ext_resource type="Script" path="res://src/mission/briefing_book.gd" id="book"]
+[ext_resource type="Script" path="res://src/mission/briefing_card.gd" id="card"]
+
+[sub_resource type="Resource" id="sector"]
+script = ExtResource("card")
+art = 0
+heading = "Dos radares, una zona"
+caption = "El Neptune te dice dónde buscar. Después te toca a vos. El Agave, en la nariz de tu Super Étendard, explora el mar por delante."
+actions = PackedStringArray("El vértice de abajo es tu avión", "Hacia arriba mirás más lejos", "El contorno celeste indica la zona del parte")
+fact = "A las 09.25 falló el radar del Neptune. La tripulación logró recuperarlo y a las 10.35 pasó una nueva posición a la sección."
+credit = "Historia de la Aviación Naval Argentina · III, cap. 36"
+
+[sub_resource type="Resource" id="profile"]
+script = ExtResource("card")
+art = 1
+heading = "Asomarse y bajar"
+caption = "Volá bajo hasta entrar al sector. Cuando aparezca el visor, levantá el morro. Nivelá entre 180 y 360 metros para leer el radar."
+actions = PackedStringArray("Subí y estabilizá el avión al rumbo 000°", "{radar_emit}  Emití una sola vez y esperá", "Si el barrido queda vacío, bajá de 140 m")
+fact = "La historia naval describe una subida breve a unos 300 metros, una emisión y una vuelta al rasante. Las alturas del desafío son una adaptación."
+credit = "Historia de la Aviación Naval Argentina · III, cap. 36"
+
+[sub_resource type="Resource" id="sweep"]
+script = ExtResource("card")
+art = 2
+heading = "Un barrido en blanco"
+caption = "La primera búsqueda termina sin ecos. Es una lectura válida. Si se corta antes, corregí altura y rumbo y probá de nuevo."
+actions = PackedStringArray("{radar_emit}  Un toque inicia el barrido", "Otro toque antes del final lo interrumpe", "Barra llena y sin ecos  ·  volvé al rasante")
+fact = "Una reconstrucción de la salida relata tres pasadas de antena sin contactos en la primera subida. En el juego se resumen en un ciclo."
+credit = "Observatorio Malvinas · Legislatura de Río Negro"
+
+[sub_resource type="Resource" id="pair"]
+script = ExtResource("card")
+art = 3
+heading = "La señal al Dos"
+caption = "Con el avión de nuevo abajo, avisale al otro piloto que siguen buscando. La cuenta de distancia avanza mientras vueles bajo y en rumbo."
+actions = PackedStringArray("{section_call}  Un toque manda los dos clics", "Recorré 2.700 m por debajo de 140 m", "{radar_emit}  Volvé a subir, nivelá y emití")
+fact = "El relato de la segunda subida describe dos pulsos de radio del guía. Mayora también recordó cómo un chubasco le hizo perder de vista a su compañero."
+credit = "Observatorio Malvinas · Testimonio de Armando Mayora"
+
+[sub_resource type="Resource" id="echo"]
+script = ExtResource("card")
+art = 4
+heading = "¿Qué eco marco?"
+caption = "Compará las rayas verdes con la zona celeste. Llevá la cruz al eco que cae adentro. El círculo ámbar confirma tu elección."
+actions = PackedStringArray("{cursor_left} {cursor_up} {cursor_down} {cursor_right}  Mover    {designate}  Marcar", "Con el mouse hacé clic directo en el eco", "{erase_echo}  Borrar      {missile_order}  Lanzar      {go_home}  Volver")
+fact = "Los pilotos regresaron sin ver el desenlace. Mayora contó que en vuelo no sabían si habían hecho impacto. El visor del juego tampoco identifica los buques."
+credit = "Fundación Malvinas · Testimonio de Armando Mayora"
+
+[sub_resource type="Resource" id="dials"]
+script = ExtResource("card")
+art = 5
+heading = "Ajustar el visor"
+caption = "La escala cambia cuánto mar abarca la pantalla. La ganancia cambia el brillo de los ecos y el ruido de fondo. Si te perdés, volvé al ajuste inicial."
+actions = PackedStringArray("{radar_prev} {radar_next}  Elegí la perilla o usá la rueda", "{radar_down} {radar_up}  Escala 2  ·  Ganancia 5", "{scope_zoom}  Ampliá el panel sin cambiar la escala")
+fact = "El Agave combinaba modos de búsqueda y seguimiento en un equipo compacto. Lo desarrollaron Thomson-CSF y Électronique Serge Dassault."
+credit = "COMAERO · Équipements aéronautiques, tomos I y II"
+
+[resource]
+script = ExtResource("book")
+title = "AGAVE"
+menu_title = "Láminas del Agave"
+label = "SUPER ÉTENDARD    /    AVIACIÓN NAVAL"
+cards = Array[ExtResource("card")]([SubResource("sector"), SubResource("profile"), SubResource("sweep"), SubResource("pair"), SubResource("echo"), SubResource("dials")])

@@ -16,6 +16,7 @@ const RULE := Color("#a1cee252")
 const PANEL := Rect2(1001,235,636,595)
 const CONFIRM := Rect2(1037,736,566,66)
 
+var tab_width := 948./Bindings.GROUPS.size()
 var group := 0
 var inverted := false
 var focused: StringName
@@ -86,7 +87,7 @@ func handle(event: InputEvent) -> bool:
 		if click:
 			var pos := get_local_mouse_position()
 			if Rect2(0,235,948,61).has_point(pos):
-				next = floori(pos.x/237.)
+				next = floori(pos.x/tab_width)
 		elif event is InputEventKey or event is InputEventJoypadButton:
 			if event.is_action_pressed(&"ui_left"):
 				next = posmod(group-1,Bindings.GROUPS.size())
@@ -132,12 +133,12 @@ func handle(event: InputEvent) -> bool:
 
 func _draw() -> void:
 	for i in Bindings.GROUPS.size():
-		var x := i*237.
+		var x := i*tab_width
 		var tint := GOLD if i == group else PALE
 		if i == group:
-			draw_rect(Rect2(x,235,237,59),Color(tint,.10))
-		draw_string(TEXT,Vector2(x,274),Bindings.GROUPS[i],HORIZONTAL_ALIGNMENT_CENTER,237,25,tint)
-		draw_line(Vector2(x,294),Vector2(x+237,294),GOLD if i == group else RULE,3. if i == group else 1.)
+			draw_rect(Rect2(x,235,tab_width,59),Color(tint,.10))
+		draw_string(TEXT,Vector2(x,274),Bindings.GROUPS[i],HORIZONTAL_ALIGNMENT_CENTER,tab_width,21,tint)
+		draw_line(Vector2(x,294),Vector2(x+tab_width,294),GOLD if i == group else RULE,3. if i == group else 1.)
 	draw_string(MONO,Vector2(26,332),"ACCIÓN",HORIZONTAL_ALIGNMENT_LEFT,-1,20,PALE)
 	draw_string(MONO,Vector2(481,332),"TECLADO",HORIZONTAL_ALIGNMENT_CENTER,213,20,PALE if Bindings.use_pad else GOLD)
 	draw_string(MONO,Vector2(709,332),"JOYSTICK",HORIZONTAL_ALIGNMENT_CENTER,213,20,GOLD if Bindings.use_pad else PALE)

@@ -1,6 +1,6 @@
 class_name CockpitFrame
 extends Control
-## Widget: interior de cabina (solo vista interna) — windscreen tipo A-4 + panel de instrumentos.
+## Interior de cabina para las vistas internas de campaña y polígono.
 ## El A-4 tiene arcos curvos ("bows") que suben desde los costados y convergen arriba en un aro
 ## central (el canopy hoop), dejando el ventanal frontal en el centro y las ventanillas laterales
 ## afuera. Se dibuja en 2D (la cámara está buloneada al avión, no hay paralaje). Lee SOLO `state`.
@@ -23,6 +23,9 @@ func _draw() -> void:
 	var w := size.x
 	var h := size.y
 	var pt := h * 0.72   # borde superior del panel
+	if state.aircraft_id == &"sue":
+		_naval_frame(w,h,pt)
+		return
 
 	# --- Panel de instrumentos + glareshield (la visera curva sobre el panel).
 	var lip := PackedVector2Array([
@@ -48,6 +51,57 @@ func _draw() -> void:
 	draw_line(Vector2(0, pt + 20.0), Vector2(w * 0.16, pt + 8.0), FRAME, 5.0)
 	draw_line(Vector2(w, pt + 20.0), Vector2(w * 0.84, pt + 8.0), FRAME, 5.0)
 
+
+## Parabrisas de la cabina angosta y cristal del colimador. Las referencias
+## de puntería quedan apagadas en el vuelo de prueba.
+func _naval_frame(w: float, h: float, pt: float) -> void:
+	var center := w*.5
+	var r := minf(h*.64,w*.41)
+	var lip := PackedVector2Array([
+		Vector2(0,pt+h*.06),Vector2(center-r*.77,pt+.009*h),
+		Vector2(center-r*.54,pt-.04*h),Vector2(center+r*.54,pt-.04*h),
+		Vector2(center+r*.77,pt+.009*h),Vector2(w,pt+.06*h),
+	])
+	for side: float in [-1.,1.]:
+		var rail := PackedVector2Array()
+		for i in 33:
+			var t := i/32.
+			rail.append(_bez(Vector2(center+side*r,pt+h*.06),Vector2(center+side*r*.88,h*.026),
+				Vector2(center+side*r*.27,-h*.025),t))
+		draw_polyline(rail,GLARE,h*.040,true)
+		draw_polyline(rail,FRAME,h*.028,true)
+		draw_polyline(rail,Color("#424540"),h*.011,true)
+		for i in range(3,31,5):
+			draw_circle(rail[i],.004*h,GLARE,true,-1.,true)
+			draw_circle(rail[i],.002*h,RIM,true,-1.,true)
+	draw_colored_polygon(PackedVector2Array(Array(lip)+[Vector2(w,h),Vector2(0,h)]),PANEL)
+	draw_polyline(lip,GLARE,h*.029,true)
+	draw_polyline(lip,Color("#3e4342"),h*.008,true)
+	draw_polyline(lip,RIM,1.,true)
+	# La lámina de vidrio está asentada en dos guías con un soporte sobre la visera.
+	draw_set_transform(Vector2(center,pt),0.,Vector2.ONE*h/1000.)
+	var glass := PackedVector2Array([Vector2(-118,-51),Vector2(-128,-284),Vector2(-104,-315),
+		Vector2(104,-315),Vector2(128,-284),Vector2(118,-51),Vector2(-118,-51)])
+	draw_colored_polygon(glass.slice(0,-1),Color(.16,.43,.4,.095))
+	draw_polyline(glass,Color(.1,.22,.2,.62),5.,true)
+	draw_polyline(glass,Color(.73,.96,.95,.63),1.7,true)
+	draw_colored_polygon(PackedVector2Array([Vector2(-104,-312),Vector2(104,-312),
+		Vector2(117,-294),Vector2(-121,-272)]),Color(.72,.91,.89,.07))
+	for side: float in [-1.,1.]:
+		var a := Vector2(123*side,-212)
+		var b := Vector2(117*side,-44)
+		draw_line(a,b,GLARE,17.,true)
+		draw_line(a,b,FRAME,10.,true)
+		draw_line(a,b,RIM,1.6,true)
+		for t: float in [.05,.82]:
+			draw_circle(a.lerp(b,t),3.5,RIM,true,-1.,true)
+	draw_rect(Rect2(-151,-65,302,45),GLARE)
+	draw_rect(Rect2(-137,-61,274,29),FRAME)
+	draw_rect(Rect2(-99,-58,198,6),Color("#535d58"))
+	for x in [-120,120]:
+		draw_circle(Vector2(x,-47),7.,PANEL)
+		draw_circle(Vector2(x,-47),4.,RIM)
+	draw_set_transform(Vector2.ZERO)
 
 ## Bezier cuadrática.
 func _bez(p0: Vector2, p1: Vector2, p2: Vector2, t: float) -> Vector2:

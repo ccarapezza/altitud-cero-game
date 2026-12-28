@@ -180,6 +180,7 @@ func _sample() -> void:
 	s.speed_kmh = aircraft.speed_kmh()
 	s.speed_kn = aircraft.speed_kn()
 	s.throttle_pct = aircraft.throttle_pct()
+	s.engine_pct = aircraft.jet.spool * 100. if aircraft.jet else s.throttle_pct
 	s.fuel_pct = aircraft.fuel_pct()
 	s.aoa_deg = aircraft.aoa_deg()
 	s.g_load = aircraft.g_load()
@@ -221,6 +222,11 @@ func _sample() -> void:
 	s.in_cockpit = camera.is_cockpit() and not camera.following if camera else false
 	if sortie:
 		s.sortie_leg = sortie.leg
+		s.naval = sortie.definition.naval!=null
+		s.aircraft_id = sortie.definition.airframe.id
+		if sortie.definition.free_flight:
+			s.mission_time_s = sortie.elapsed
+			return
 		s.strike = sortie.definition.strike != null
 		s.tanker_ahead = sortie.definition.refuel != null and sortie.leg==Sortie.Leg.INBOUND
 		if sortie.leg == Sortie.Leg.REFUEL:

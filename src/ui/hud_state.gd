@@ -1,5 +1,6 @@
 class_name HudState
 extends RefCounted
+var naval := false
 ## LA COSTURA DEL HUD. Foto de datos plana y read-only del estado del juego.
 ##
 ## Contrato: `hud.gd` es el ÚNICO archivo que conoce Aircraft/CombatSystem/Camera y llena esto
@@ -13,6 +14,8 @@ var alt_m := 0.0            ## altitud (metros)
 var speed_kmh := 0.0
 var speed_kn := 0.0
 var throttle_pct := 0.0     ## 0..100
+var engine_pct := 0.0
+var aircraft_id: StringName
 var fuel_pct := 0.0         ## 0..100
 var aoa_deg := 0.0
 var g_load := 1.0

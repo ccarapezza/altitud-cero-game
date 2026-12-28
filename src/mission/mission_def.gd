@@ -20,14 +20,19 @@ enum ContactRule { FORBIDDEN, EXERCISE, LIVE, HISTORICAL }
 @export var contact_rule := ContactRule.FORBIDDEN
 @export var inert_bombs := false
 @export var weapons_practice := false
+## Ensayo individual sin contactos, reloj de misión, objetivos ni combate.
+@export var free_flight := false
 @export var vessel_offset_m := 218.
 @export var vessel: PackedScene
 @export var dialogue: DialogueBank
 @export var roster: CrewRoster
 @export var briefing: FilmSequence
+@export var handbook: BriefingBook
 @export var refuel: RefuelProfile
 @export var passage: FilmSequence
 @export var strike: StrikeRoute
+@export var naval: NavalRoute
+@export var exercise: StringName
 @export var lessons: Array[FlightLesson] = []
 @export_multiline var record: String
 @export_multiline var testimony: String
@@ -55,6 +60,18 @@ enum ContactRule { FORBIDDEN, EXERCISE, LIVE, HISTORICAL }
 @export var contact_lead_m := 0.
 @export var passage_at := 0.
 @export_range(.1,10.,.1) var passage_stable_s := 1.
+
+func valid_naval() -> bool:
+	if free_flight or strike or weapons_practice or not naval or not naval.valid():
+		return false
+	if observation_height<=0. or observation_height>=naval.search_band_m.x:
+		return false
+	if not roster or not roster.aircraft(0) or not roster.aircraft(1) or not dialogue:
+		return false
+	if not airframe or airframe.wheels_m.size()<3 or airframe.probe_m.is_zero_approx():
+		return false
+	var kit := weapons()
+	return refuel and refuel.valid() and kit and kit.valid() and kit.missiles==1 and not kit.missile_mesh.is_empty()
 
 func cast_dialogue() -> DialogueBank:
 	return roster.bind(dialogue) if roster else dialogue

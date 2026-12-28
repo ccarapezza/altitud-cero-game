@@ -5,18 +5,34 @@ signal changed
 signal pad_lost
 
 const CONFIG := "user://controles.cfg"
-const GROUPS := ["Vuelo", "Misión", "Polígono", "Ficha y escenas"]
+const GROUPS := ["Vuelo", "Misión", "Polígono", "Escenas","Pista","Radar","Cursor"]
 const FLIGHT := [&"pitch_up",&"pitch_down",&"roll_left",&"roll_right",&"throttle_up",&"throttle_down",
 	&"toggle_camera",&"toggle_help",&"pause_flight"]
 const MISSION := [&"observe_contact",&"campaign_bomb",&"campaign_cannon",&"reply_first",&"reply_second",&"finish_practice"]
 const RANGE := [&"fire_cannon",&"drop_bomb",&"cycle_lock",&"launch_exocet",&"toggle_emcon",&"restart_mission"]
 const SCENES := [&"switch_presentation",&"film_pause",&"film_skip"]
-const ACTIONS := [FLIGHT,MISSION,RANGE,SCENES]
+const FIELD := [&"gear",&"flaps_more",&"flaps_less",&"brake"]
+const SEARCH := [&"radar_emit",&"radar_prev",&"radar_next",&"radar_up",&"radar_down",&"designate",&"erase_echo",&"section_call",&"missile_order"]
+const CURSOR := [&"scope_zoom",&"cursor_left",&"cursor_right",&"cursor_up",&"cursor_down",&"go_home"]
+const ACTIONS := [FLIGHT,MISSION,RANGE,SCENES,FIELD,SEARCH,CURSOR]
+# Orden de las acciones de campaña nuevas. Los semiejes usan el mismo
+# formato que el archivo de preferencias. La cruceta cambia según la fase.
+const NAVAL_DEFAULTS := [
+	[KEY_G,102],[KEY_F,112],[KEY_V,111],[KEY_SPACE,100],
+	[KEY_R,102],[KEY_U,113],[KEY_O,114],[KEY_P,111],[KEY_N,112],
+	[KEY_SPACE,100],[KEY_Z,101],[KEY_M,109],[KEY_B,110],
+	[KEY_TAB,108],[KEY_J,-3],[KEY_L,3],[KEY_I,-4],[KEY_K,4],[KEY_T,107]]
+
 # Los controladores leen estas acciones en cada tick y admiten gatillos.
 # Las que abren pantallas o cambian la cámara requieren un botón discreto.
-const AXIS_ACTIONS := [&"pitch_up",&"pitch_down",&"roll_left",&"roll_right",&"throttle_up",&"throttle_down",
+const AXIS_ACTIONS := [&"cursor_up",&"cursor_down",&"cursor_right",&"cursor_left",&"brake",&"pitch_up",&"pitch_down",&"roll_left",&"roll_right",&"throttle_up",&"throttle_down",
 	&"observe_contact",&"campaign_cannon",&"campaign_bomb",&"fire_cannon",&"drop_bomb",&"cycle_lock",&"launch_exocet",&"toggle_emcon"]
 const NAMES := {
+	&"gear":"Subir / bajar tren", &"flaps_more":"Extender flaps", &"flaps_less":"Recoger flaps", &"brake":"Frenar",
+	&"radar_emit":"Radar · emitir / espera", &"radar_prev":"Selector anterior", &"radar_next":"Selector siguiente",
+	&"radar_up":"Aumentar ajuste", &"radar_down":"Reducir ajuste", &"designate":"Designar eco", &"erase_echo":"Borrar designación",
+	&"section_call":"Señal al Dos", &"missile_order":"Orden de lanzamiento", &"scope_zoom":"Ampliar instrumento",
+	&"cursor_left":"Cursor izquierda", &"cursor_right":"Cursor derecha", &"cursor_up":"Cursor arriba", &"cursor_down":"Cursor abajo", &"go_home":"Emprender regreso",
 	&"pitch_up":"Bajar el morro", &"pitch_down":"Subir el morro",
 	&"roll_left":"Inclinar a izquierda", &"roll_right":"Inclinar a derecha",
 	&"throttle_up":"Aumentar gas", &"throttle_down":"Reducir gas",
@@ -48,6 +64,13 @@ func _ready() -> void:
 			button.button_index = JOY_BUTTON_A if action == &"ui_accept" else JOY_BUTTON_B
 			InputMap.action_add_event(action,button)
 		_events[action] = InputMap.action_get_events(action)
+	var extra := FIELD+SEARCH+CURSOR
+	for i in extra.size():
+		var id: StringName = extra[i]
+		if not InputMap.has_action(id):
+			InputMap.add_action(id,.22)
+			InputMap.action_add_event(id,_decode(NAVAL_DEFAULTS[i][0],false))
+			InputMap.action_add_event(id,_decode(NAVAL_DEFAULTS[i][1],true))
 	for action: StringName in NAMES:
 		_defaults[action] = InputMap.action_get_events(action)
 	if OS.get_environment("ALTITUD_DEFAULT_CONTROLS") == "1":
@@ -75,12 +98,20 @@ func _connection(device: int, connected: bool) -> void:
 				return
 		changed.emit()
 
+func _is_playstation(model: String, info: Dictionary) -> bool:
+	# Godot puede entregar el identificador USB como entero o texto decimal.
+	var vendor := str(info.get("vendor_id","")).strip_edges().to_lower()
+	if vendor in [str(0x054c),"054c","0x054c"]:
+		return true
+	var label := model.to_lower()
+
+	return ["playstation","dualshock","dualsense","ps4","ps5"].any(func(s): return s in label)
+
 func _select(device: int) -> void:
 	if device >= 0 and device != _pad_id:
 		_pad_id = device
-		var model := Input.get_joy_name(device).to_lower()
 		var info := Input.get_joy_info(device) if device in Input.get_connected_joypads() else {}
-		playstation = info.get("vendor_id",0) == 0x054c or ["playstation","dualshock","dualsense","ps4","ps5"].any(func(s): return s in model)
+		playstation = _is_playstation(Input.get_joy_name(device),info)
 	elif use_pad == (device >= 0):
 		return
 	use_pad = device >= 0
@@ -128,6 +159,10 @@ func _same(a: InputEvent, b: InputEvent) -> bool:
 func _overlap(a: StringName, b: StringName) -> bool:
 	if a in SCENES or b in SCENES:
 		return a in SCENES and b in SCENES
+	if a in FIELD+SEARCH+CURSOR or b in FIELD+SEARCH+CURSOR:
+		if a in MISSION+RANGE or b in MISSION+RANGE:
+			return false
+		return not ((a in FIELD and b in SEARCH) or (a in SEARCH and b in FIELD))
 	if a in RANGE or b in RANGE:
 		return not (a in MISSION or b in MISSION or &"pause_flight" in [a,b])
 	if &"finish_practice" in [a,b]:

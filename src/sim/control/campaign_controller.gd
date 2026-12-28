@@ -17,6 +17,15 @@ func write_intent(intent: PilotIntent, delta: float) -> void:
 			var sink := -p.velocity.y*tuning.meters_per_unit
 			var correction := clampf((103.-sink)*.0105,-.27,1.)
 			intent.pitch *= correction
+	# En la búsqueda asistida, poder dar una orden sostenida de ascenso
+	# o descenso con teclado sin perder de vista el instrumento.
+	if assisted and sortie and sortie.leg==Sortie.Leg.SEARCH and not is_zero_approx(intent.pitch):
+		var p := sortie.player
+		if absf(p.bank_deg())<32. and absf(p.jet.path)<.75:
+			var vertical := p.velocity.y*tuning.meters_per_unit
+			var rate := 34. if intent.pitch>0. else 25.
+			var factor := clampf((rate-vertical*signf(intent.pitch))*.043,-.28,1.)
+			intent.pitch *= factor
 	observing = Input.is_action_pressed(&"observe_contact")
 
 func _weapons(intent: PilotIntent) -> void:

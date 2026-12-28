@@ -159,8 +159,14 @@ func _guidance(feet: float) -> void:
 	var below := feet <= state.observe_ft
 	var pull := "{pitch_up}" if state.inverted else "{pitch_down}"
 	var push := "{pitch_down}" if state.inverted else "{pitch_up}"
+	if state.sortie_leg == Sortie.Leg.FREE_FLIGHT:
+		_test_flight(left)
+		_warning(left,feet,pull)
+		return
 	if state.sortie_leg == Sortie.Leg.REFUEL:
 		_refuel(pull,push)
+		return
+	if state.naval:
 		return
 	if state.store_capacity > 0:
 		_armament()
@@ -288,11 +294,33 @@ func _guidance(feet: float) -> void:
 		draw_string(FACE,k-Vector2(338,-5),call,HORIZONTAL_ALIGNMENT_CENTER,676,29,WHITE)
 		ControlGlyphs.line(self,FACE,k+Vector2(-310,60),"{reply_first}   Sin confirmar",30,AMBER,314)
 		ControlGlyphs.line(self,FACE,k+Vector2(35,60),"{reply_second}   "+opt,30,AMBER if available else Color("#adb3b9"),291)
+	_warning(left,feet,pull)
+
+## Mantener libre el centro de la pantalla. La marca de la palanca se
+## adelanta a la barra de la turbina durante un cambio de régimen.
+func _test_flight(left: float) -> void:
+	var seconds := int(state.mission_time_s)
+	draw_set_transform(Vector2(left,48))
+	draw_rect(Rect2(0,0,493,142),DARK)
+	draw_rect(Rect2(0,0,5,142),AMBER)
+	draw_string(NUM,Vector2(26,35),"VUELO DE PRUEBA",HORIZONTAL_ALIGNMENT_LEFT,-1,21,AMBER)
+	draw_string(NUM,Vector2(303,35),"%02d:%02d" % [seconds/60,seconds%60],HORIZONTAL_ALIGNMENT_RIGHT,164,21,WHITE)
+	draw_string(NUM,Vector2(26,76),"%03d kt    %+.1f G    %+d m/s" % [roundi(state.speed_kn),state.g_load,roundi(state.vertical_mps)],HORIZONTAL_ALIGNMENT_LEFT,-1,25,WHITE)
+	draw_string(NUM,Vector2(26,119),"GAS %3d %%" % roundi(state.throttle_pct),HORIZONTAL_ALIGNMENT_LEFT,-1,21,WHITE)
+	draw_rect(Rect2(170,104,294,12),Color("#364451"))
+	draw_rect(Rect2(170,104,2.94*state.engine_pct,12),Color("#a3d3ed"))
+	var at := 170.+2.94*state.throttle_pct
+	draw_line(Vector2(at,99),Vector2(at,121),AMBER,4)
+	draw_set_transform(Vector2.ZERO)
+
+func _warning(left: float, feet: float, pull: String) -> void:
 	var warning := ""
 	if state.is_flameout:
 		warning = "SIN COMBUSTIBLE"
 	elif state.is_fuel_low:
 		warning = "RESERVA BAJA"
+	if state.is_overspeed:
+		warning = "EXCESO DE VELOCIDAD"
 	if state.stall_warning:
 		warning = "PÉRDIDA"
 	if feet < 134:
