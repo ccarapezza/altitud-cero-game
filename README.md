@@ -2,6 +2,8 @@
 
 Juego de vuelo y combate aéreo en el Atlántico Sur en 1982. Trueno, Sheffield y el ensayo libre del Super Étendard para PC en **Godot 4.6.3, Forward+ y GDScript**.
 
+[**Modelos y texturas**](docs/modelos.html) · Inventario por misión y estado. Abrí el HTML en el navegador para girar los modelos y ver los mapas por canales.
+
 [**Voces de Trueno · 35 s en Godot**](docs/estudio/trueno-eleven.mp4) · [Sólo voces](docs/estudio/trueno-eleven-voces.mp3) · [Guion y referencias de 1982](docs/guiones.html#escucha) · F6 en [VocesTrueno.tscn](tests/VocesTrueno.tscn)
 
 [**Río Gallegos · El plan de Trueno en el hangar**](docs/estudio/personal/puesta-trueno.mp4) · [Comparar ocho planos](docs/figura-humana.html#hangar) · 40,5 s en Godot, 1080p sin audio

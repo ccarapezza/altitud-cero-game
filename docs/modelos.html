@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modelos y texturas · Altitud Cero</title>
+  <link rel="stylesheet" href="assets/modelos.css">
+  <script defer src="assets/modelos-datos.js"></script>
+  <script defer src="assets/modelos.js"></script>
+</head>
+<body>
+<nav aria-label="Documentación">
+  <div class="wrap">
+    <a class="brand" href="index.html"><i></i> ALTITUD <b>CERO</b></a>
+    <a href="gdd.html">GDD</a><a href="misiones.html">Misiones</a>
+    <a href="aviones.html">Aviones</a><a href="personal.html">Personal</a>
+    <a href="modelos.html" aria-current="page">Modelos y texturas</a>
+  </div>
+</nav>
+<header class="plano">
+  <div class="wrap">
+    <div>
+      <p class="mono" id="totals">Inventario de arte</p>
+      <h1>Modelos y texturas</h1>
+      <p>Elegí una miniatura para girar el modelo o ver sus texturas por canales.
+        Podés copiar las rutas desde la raíz del proyecto.</p>
+    </div>
+    <button id="featured" aria-label="Girar el Super Étendard">
+      <img src="estudio/modelos/sue.webp" width="384" height="240" alt="">
+      <span class="mono">3-A-202 &nbsp; / &nbsp; Ver giro ↗</span>
+    </button>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>Activá JavaScript para consultar las fichas y abrir el visor local.</noscript>
+  <div id="controls">
+    <div id="states" role="group" aria-label="Estado de producción"></div>
+    <div class="fields">
+      <label class="search">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input id="query" type="search" aria-label="Buscar modelo, mapa o ruta" placeholder="Modelo, mapa o ruta">
+      </label>
+      <select id="groups" aria-label="Categoría"><option value="">Categorías</option></select>
+      <select id="missions" aria-label="Misión"><option value="">Misiones</option></select>
+    </div>
+  </div>
+  <div class="summary">
+    <span id="results" role="status"></span>
+    <button id="clear" hidden>Limpiar filtros ×</button>
+    <a href="#criterios">Cómo leer la tabla ↓</a>
+  </div>
+  <table aria-label="Inventario de modelos y mapas de textura">
+    <colgroup><col class="c-preview"><col class="c-model"><col class="c-note"><col></colgroup>
+    <thead><tr><th>Vista</th><th>Modelo y archivos</th><th>Estado y alcance</th><th>Mapas de textura</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="empty" hidden>No hay recursos que coincidan. Probá con otro nombre o limpiá los filtros.</p>
+  <section id="criterios">
+    <div>
+      <h2>Cómo leer la tabla</h2>
+      <p>Una fila puede corresponder a un modelo, una pieza, un conjunto de escenario o un recurso 2D.
+        Las misiones indican uso actual o previsto. Cada textura aparece una vez. Desplegá <strong>mapas compartidos</strong> para ver las que se usan en otra fila. Por ejemplo, el oleaje está en <a href="#mar">Océano y espuma</a>, el cielo en <a href="#cielo">Cielo, nubes y bruma</a> y el pavimento en el <a href="#hangar">hangar</a>.</p>
+      <p><strong>Hecho</strong> indica que hay una versión utilizable. <strong>Provisorio</strong> marca lo que funciona con una primera geometría.
+        <strong>Por hacer</strong> reúne lo que falta modelar según el <a href="gdd.html#arte">GDD</a> y las fichas de campaña, incluidas propuestas por confirmar.
+        <strong>Archivo</strong> conserva versiones anteriores y ensayos.</p>
+    </div>
+    <div>
+      <h2>De la malla a la escena</h2>
+      <p>Las rutas parten de la carpeta de <strong>project.godot</strong>. Abrí <strong>Otras rutas</strong> para copiar la de cada archivo, captura o ficha. Si un mapa viene dentro de un GLB, el visor muestra la ruta de la imagen extraída y la del modelo de origen.</p>
+      <p>Los giros son 16 vistas de Godot con luz de estudio. Las capturas muestran la puesta en escena.
+        Para editar, abrí el GLB o la escena del proyecto. Algunas piezas se construyen por código.</p>
+      <p>El visor distingue los mapas del GLB de los que agrega Godot, incluidos los de efectos. En un mapa ORM, el rojo indica oclusión, el verde rugosidad y el azul metalicidad.</p>
+      <a href="estudio/procedencia.md">Cómo actualizar el inventario ↗</a>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap"><a href="index.html">← Documentación</a><a href="#controls">Volver a los filtros ↑</a></div></footer>
+<span class="feedback" id="copy-status" role="status"></span>
+<dialog id="viewer" aria-labelledby="title">
+  <span class="feedback" id="viewer-status" role="status"></span>
+  <div class="viewer-body">
+    <div class="bar">
+      <div><p id="kind" class="mono"></p><h2 id="title"></h2></div>
+      <button id="close" aria-label="Cerrar visor" autofocus>×</button>
+    </div>
+    <div id="stage" class="plano">
+      <div id="spin" role="img" hidden></div>
+      <img id="full" alt="" hidden>
+    </div>
+    <div id="rotation" class="actions">
+      <button id="prev" aria-label="Girar a la izquierda">←</button>
+      <span id="angle" class="mono"></span>
+      <button id="next" aria-label="Girar a la derecha">→</button>
+      <span>Arrastrá o usá las flechas</span>
+    </div>
+    <div id="inspector" class="actions">
+      <div id="channels" role="group" aria-label="Canal de la textura">
+        <button value="">Original</button><button value="r">R</button><button value="g">G</button>
+        <button value="b">B</button><button value="a">Alfa</button>
+      </div>
+      <button id="zoom">Tamaño real</button>
+      <span id="dimensions" class="mono"></span>
+    </div>
+    <div class="about"><span id="detail"></span><div id="source"></div></div>
+    <div id="strip" aria-label="Vistas y mapas del modelo" role="group"></div>
+  </div>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs id="filters"></defs></svg>
+</dialog>
+</body>
+</html>
