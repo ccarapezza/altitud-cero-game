@@ -6,7 +6,8 @@ signal pad_lost
 
 const CONFIG := "user://controles.cfg"
 const GROUPS := ["Vuelo", "Misión", "Polígono", "Escenas","Pista","Radar","Cursor"]
-const FLIGHT := [&"pitch_up",&"pitch_down",&"roll_left",&"roll_right",&"throttle_up",&"throttle_down",
+const RUDDER := [&"yaw_left",&"yaw_right"]
+const FLIGHT := [&"pitch_up",&"pitch_down",&"roll_left",&"roll_right",&"yaw_left",&"yaw_right",&"throttle_up",&"throttle_down",
 	&"toggle_camera",&"toggle_help",&"pause_flight"]
 const MISSION := [&"observe_contact",&"campaign_bomb",&"campaign_cannon",&"reply_first",&"reply_second",&"finish_practice"]
 const RANGE := [&"fire_cannon",&"drop_bomb",&"cycle_lock",&"launch_exocet",&"toggle_emcon",&"restart_mission"]
@@ -21,11 +22,12 @@ const NAVAL_DEFAULTS := [
 	[KEY_G,102],[KEY_F,112],[KEY_V,111],[KEY_SPACE,100],
 	[KEY_R,102],[KEY_U,113],[KEY_O,114],[KEY_P,111],[KEY_N,112],
 	[KEY_SPACE,100],[KEY_Z,101],[KEY_M,109],[KEY_B,110],
-	[KEY_TAB,108],[KEY_J,-3],[KEY_L,3],[KEY_I,-4],[KEY_K,4],[KEY_T,107]]
+	[KEY_TAB,108],[KEY_J,-3],[KEY_L,3],[KEY_I,-4],[KEY_K,4],[KEY_T,107],
+	[KEY_COMMA,-3],[KEY_PERIOD,3]]
 
 # Los controladores leen estas acciones en cada tick y admiten gatillos.
 # Las que abren pantallas o cambian la cámara requieren un botón discreto.
-const AXIS_ACTIONS := [&"cursor_up",&"cursor_down",&"cursor_right",&"cursor_left",&"brake",&"pitch_up",&"pitch_down",&"roll_left",&"roll_right",&"throttle_up",&"throttle_down",
+const AXIS_ACTIONS := [&"cursor_up",&"cursor_down",&"cursor_right",&"cursor_left",&"brake",&"pitch_up",&"pitch_down",&"roll_left",&"roll_right",&"yaw_left",&"yaw_right",&"throttle_up",&"throttle_down",
 	&"observe_contact",&"campaign_cannon",&"campaign_bomb",&"fire_cannon",&"drop_bomb",&"cycle_lock",&"launch_exocet",&"toggle_emcon"]
 const NAMES := {
 	&"gear":"Subir / bajar tren", &"flaps_more":"Extender flaps", &"flaps_less":"Recoger flaps", &"brake":"Frenar",
@@ -35,6 +37,7 @@ const NAMES := {
 	&"cursor_left":"Cursor izquierda", &"cursor_right":"Cursor derecha", &"cursor_up":"Cursor arriba", &"cursor_down":"Cursor abajo", &"go_home":"Emprender regreso",
 	&"pitch_up":"Bajar el morro", &"pitch_down":"Subir el morro",
 	&"roll_left":"Inclinar a izquierda", &"roll_right":"Inclinar a derecha",
+	&"yaw_left":"Timón a izquierda", &"yaw_right":"Timón a derecha",
 	&"throttle_up":"Aumentar gas", &"throttle_down":"Reducir gas",
 	&"toggle_camera":"Cambiar cámara", &"toggle_help":"Ayuda", &"pause_flight":"Pausa de misión",
 	&"observe_contact":"Observar / seguir carga", &"campaign_bomb":"Soltar bombas",
@@ -64,7 +67,7 @@ func _ready() -> void:
 			button.button_index = JOY_BUTTON_A if action == &"ui_accept" else JOY_BUTTON_B
 			InputMap.action_add_event(action,button)
 		_events[action] = InputMap.action_get_events(action)
-	var extra := FIELD+SEARCH+CURSOR
+	var extra := FIELD+SEARCH+CURSOR+RUDDER
 	for i in extra.size():
 		var id: StringName = extra[i]
 		if not InputMap.has_action(id):
@@ -141,6 +144,12 @@ func primary(action: StringName, pad: bool) -> InputEvent:
 			return event
 	return null
 
+func _default(action: StringName, pad: bool) -> InputEvent:
+	for event: InputEvent in _defaults[action]:
+		if pad != (event is InputEventKey):
+			return event
+	return null
+
 func title(action: StringName, inverted: bool) -> String:
 	if inverted and action in [&"pitch_up",&"pitch_down"]:
 		return NAMES[&"pitch_down" if action == &"pitch_up" else &"pitch_up"]
@@ -159,6 +168,9 @@ func _same(a: InputEvent, b: InputEvent) -> bool:
 func _overlap(a: StringName, b: StringName) -> bool:
 	if a in SCENES or b in SCENES:
 		return a in SCENES and b in SCENES
+	# El cursor del radar tiene prioridad sobre el timón en CampaignController.
+	if (a in RUDDER and b in CURSOR) or (a in CURSOR and b in RUDDER):
+		return false
 	if a in FIELD+SEARCH+CURSOR or b in FIELD+SEARCH+CURSOR:
 		if a in MISSION+RANGE or b in MISSION+RANGE:
 			return false
@@ -251,6 +263,13 @@ func reload_bindings() -> void:
 				var event := _decode(value,pad)
 				if event and restriction(action,event).is_empty():
 					_replace(action,event)
+	# Un archivo anterior al timón puede tener ocupado su control. En ese caso
+	# el timón toma el que quedó libre y se conserva lo que eligió el piloto.
+	for action: StringName in RUDDER:
+		for pad in [false,true]:
+			var other := conflict(action,primary(action,pad))
+			if other and not file.has_section_key("mando" if pad else "teclado",action):
+				_replace(action,_default(other,pad))
 	# Validar el conjunto completo admite intercambios guardados en cualquier orden.
 	for action: StringName in NAMES:
 		for pad in [false,true]:

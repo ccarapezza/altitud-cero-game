@@ -37,6 +37,8 @@ def hinge(y):
     return -4.605 - .208*(y-1.32)
 
 
+# Alturas de las costillas que limitan el timón.
+RUDDER = (1.315,2.785)
 RIBS = np.linspace(1.383,2.667,11)
 
 
@@ -187,7 +189,7 @@ def _empennage(d, relief, roughness, line, hatch, belly):
     # El pie de la deriva y las bandas del timón comparten la misma plantilla
     # que la malla. Los pernos van pintados y las nervaduras se leen por luz.
     line([fin(-5.37,1.315),fin(-2.94,1.315)],2)
-    line([fin(hinge(h),h) for h in (1.315,2.785)],3,(19,22,21,215))
+    line([fin(hinge(h),h) for h in RUDDER],3,(19,22,21,215))
     for h,end in [(1.03,-2.44),(1.59,-3.17),(2.155,-3.72),(2.693,-4.27)]:
         x = -5.36 if h<1.32 else hinge(h)+.034
         line([fin(x,h),fin(end,h)])

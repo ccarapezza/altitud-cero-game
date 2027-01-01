@@ -97,6 +97,9 @@ func _ready() -> void:
 	hud.add_child(radio)
 	radio.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(sound)
+	var warmup := EffectWarmup.new()
+	warmup.prepare(definition,frame.flight.meters_per_unit)
+	add_child(warmup)
 	if naval:
 		stage = NavalStage.new()
 		add_child(stage)

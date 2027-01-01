@@ -14,11 +14,25 @@ extends Node3D
 	Vector3(-5.3,-.38,0.), Vector3(-5.1,2.82,0.), Vector3(3.1,1.33,0.),
 ])
 
+## Bisagra del timón en metros, de abajo hacia arriba. Ver tail_surface en tools/skyhawk.py.
+@export var rudder_hinge_m := PackedVector3Array([Vector3(-4.604,1.315,0.),Vector3(-4.9097,2.785,0.)])
+@export_range(0.,35.) var rudder_deg := 22.
+
+## Bisagras del ala y del estabilizador derechos, de la raíz a la punta. Las izquierdas son su reflejo.
+@export var aileron_hinge_m := PackedVector3Array([Vector3(-1.8661,-.2278,2.26),Vector3(-1.9734,-.1034,3.94)])
+@export_range(0.,30.) var aileron_deg := 18.
+@export var elevator_hinge_m := PackedVector3Array([Vector3(-4.4427,1.0642,.04),Vector3(-5.4005,1.2762,2.04)])
+@export_range(0.,30.) var elevator_deg := 20.
+
+@onready var _rudder := get_node_or_null("Timon") as Node3D
+@onready var _ailerons: Array[Node3D] = _pair("Aleron")
+@onready var _elevators: Array[Node3D] = _pair("Elevador")
 @onready var nozzle: MeshInstance3D = $Tobera
 @onready var exhaust: MeshInstance3D = $AireCaliente
 var power := .5
 var reduce_motion := false
 var _age := 0.0
+var _controls := Vector3.ZERO
 
 # Filas disponibles en la hoja de matrículas de este modelo.
 @export var registrations := PackedStringArray(["C-215","C-212","C-225","C-240"])
@@ -46,6 +60,36 @@ func assign(post: CrewAssignment, parked := false) -> void:
 				CrewModel.tint(occupant,i,CrewModel.fabric_color(kit))
 			"Casco":
 				CrewModel.tint(occupant,i,kit.shell)
+
+func _pair(part: String) -> Array[Node3D]:
+	var found: Array[Node3D] = []
+	for side: String in ["Babor","Estribor"]:
+		var node := get_node_or_null(part+side) as Node3D
+		if node:
+			found.append(node)
+	return found
+
+## Mandos de -1 a 1. x alabea a la derecha, y levanta el morro, z lleva el morro a la derecha.
+func steer(controls: Vector3) -> void:
+	if controls == _controls:
+		return
+	_controls = controls
+	if _rudder:
+		_swing(_rudder,rudder_hinge_m[0],rudder_hinge_m[1],rudder_deg*controls.z)
+	for i in _ailerons.size():
+		# Sube el alerón del lado hacia el que se inclina el avión y baja el otro.
+		_flap(_ailerons[i],aileron_hinge_m,i*2-1,aileron_deg*controls.x*(i*2-1))
+	for i in _elevators.size():
+		_flap(_elevators[i],elevator_hinge_m,i*2-1,elevator_deg*controls.y)
+
+## up es el ángulo del borde de fuga hacia arriba, en grados.
+func _flap(part: Node3D, hinge: PackedVector3Array, side: int, up: float) -> void:
+	var mirror := Vector3(1.,1.,side)
+	_swing(part,hinge[0]*mirror,hinge[1]*mirror,-up*side)
+
+func _swing(part: Node3D, from: Vector3, to: Vector3, degrees: float) -> void:
+	var turn := Basis((to-from).normalized(),deg_to_rad(degrees))
+	part.transform = Transform3D(turn,from-turn*from)
 
 func set_numeral() -> void:
 	_mark(1)

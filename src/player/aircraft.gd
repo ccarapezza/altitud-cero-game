@@ -47,6 +47,7 @@ var _glide_drag_mult := 0.25           ## factor de drag en planeo, derivado de 
 var armament := Armament.new()
 var _model: Node3D
 var jet_exterior: JetExterior
+var _surfaces := Vector3.ZERO
 var water: OceanSurface
 var water_impact := false
 var contact_m := Vector3.ZERO
@@ -139,8 +140,25 @@ func step(delta: float) -> void:
 		_last_sig = sig
 		EventBus.signature_changed.emit(sig)
 	_sync_node()
+	_move_surfaces(delta)
 	_update_engine()
 
+
+## Posición visible de alerones, elevador y timón. No interviene en la física.
+func _move_surfaces(delta: float) -> void:
+	if not jet_exterior or not jet:
+		return
+	var target := Vector3(jet.aileron, jet.elevator, jet.rudder)
+	if precision_step.is_valid():
+		# En la cita con el KC-130 se vuela con correcciones cortas.
+		target = Vector3(intent.roll, intent.pitch, intent.yaw) * .35
+	elif landing and landing.air_time < .45:
+		# Rodando manda la palanca. La física toma sus mandos desde cero al
+		# despegar, así que se espera a que los alcance para no dar un salto.
+		target = Vector3(intent.roll, intent.pitch, jet.rudder)
+	for axis in 3:
+		_surfaces[axis] = move_toward(_surfaces[axis], target[axis], delta * 10.0)
+	jet_exterior.steer(_surfaces)
 
 func _touches_water() -> bool:
 	var center := position * tuning.meters_per_unit
@@ -718,6 +736,7 @@ func _crash(reason: StringName) -> void:
 	_spin = 0.0                # cortar cualquier tirabuzón heredado
 	if jet:
 		jet.reset(self)
+	_surfaces = Vector3.ZERO
 	_teleported = true
 	_sync_node()               # salto de posición: que el motor no interpole a través del respawn
 	EventBus.player_respawned.emit()   # el CombatSystem repone la carga

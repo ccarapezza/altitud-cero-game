@@ -31,7 +31,6 @@ var _group := 0
 var _help_rows := []
 var _airframe: Label
 var _wide := false
-var _focus_sound := false
 var memory_index := 0
 var sheet: AircraftSheet
 var deck: BriefingDeck
@@ -110,11 +109,12 @@ func _draw() -> void:
 		var origin := column.position+Vector2(0,289)
 		draw_string(MONO,origin+Vector2(409,-39),"TECLADO",HORIZONTAL_ALIGNMENT_LEFT,-1,20,AMBER if not use_pad else ICE)
 		draw_string(MONO,origin+Vector2(669,-39),"JOYSTICK",HORIZONTAL_ALIGNMENT_LEFT,-1,20,AMBER if use_pad else ICE)
+		var step := minf(42.,378./maxf(1.,_help_rows.size()-1))
 		for row: Array in _help_rows:
 			draw_string(TEXT,origin,row[0],HORIZONTAL_ALIGNMENT_LEFT,400,26,PAPER)
 			ControlGlyphs.line(self,TEXT,origin+Vector2(409,0),row[1],24,ICE,238,HORIZONTAL_ALIGNMENT_LEFT,ControlGlyphs.Device.KEYBOARD)
 			ControlGlyphs.line(self,TEXT,origin+Vector2(669,0),row[1],24,ICE,248,HORIZONTAL_ALIGNMENT_LEFT,ControlGlyphs.Device.PAD)
-			origin.y += 42
+			origin.y += step
 	var p := column.position+Vector2(0,83)
 	for j in range(3):
 		draw_rect(Rect2(p+Vector2(0,j*9),Vector2(47,9)),PAPER if j==1 else Color("#80badd"))
@@ -183,6 +183,7 @@ func departure_index(action: StringName) -> int:
 	return 0
 
 func _focus(action: StringName) -> void:
+	# El puntero puede quedar sobre un botón al abrir la ventana sin que haya una acción.
 	_choice = action
 	if page == &"home" and not departures.is_empty():
 		var data := departures[departure_index(action)]
@@ -192,8 +193,6 @@ func _focus(action: StringName) -> void:
 		queue_redraw()
 	if editor:
 		editor.focus(action)
-	if _focus_sound:
-		highlighted.emit()
 
 func _choose(action: StringName) -> void:
 	if editor and action != &"back":
@@ -217,11 +216,12 @@ func _controls(mission: MissionDef, settings: Dictionary) -> void:
 	editor.inverted = settings.invert
 	editor.group_changed.connect(_change_group.bind(mission,settings))
 	editor.status_changed.connect(queue_redraw)
-	var y := 345
+	var row := ControlsEditor.row_height(_group)
+	var y := 345.
 	for id: StringName in Bindings.ACTIONS[_group]:
-		_button(id,Bindings.title(id,settings.invert),y,948,53)
+		_button(id,Bindings.title(id,settings.invert),roundi(y),948,roundi(row)-1)
 		buttons.back().add_theme_font_size_override(&"font_size",25)
-		y += 54
+		y += row
 	_button(&"reset_controls","Restablecer todos los controles",850,948,52)
 	_button(&"back","Volver",904,948,52)
 	column.add_child(editor)
@@ -230,7 +230,7 @@ func _help(mission: MissionDef, settings: Dictionary) -> void:
 	_label("CONTROLES",111,83,PAPER,HEAD)
 	_help_rows = [
 		["Bajar / subir el morro","{pitch_down}   {pitch_up}" if settings.invert else "{pitch_up}   {pitch_down}"],
-		["Izquierda / derecha","{roll_left}   {roll_right}"],["Más / menos gas","{throttle_up}   {throttle_down}"]]
+		["Izquierda / derecha","{roll_left}   {roll_right}"],["Timón","{yaw_left}   {yaw_right}"],["Más / menos gas","{throttle_up}   {throttle_down}"]]
 	if mission.naval:
 		_help_rows.append_array([
 			["Tren / flaps / freno","{gear} {flaps_more} {flaps_less} {brake}"],
@@ -339,7 +339,6 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 		_group = 0
 	editor = null
 	page = next
-	_focus_sound = false
 	for item in column.get_children():
 		column.remove_child(item)
 		item.queue_free()
@@ -435,13 +434,17 @@ func display(next: StringName, mission: MissionDef, settings: Dictionary, result
 				_button(&"cards",mission.handbook.menu_title,766)
 		&"settings":
 			_label("AJUSTES",123,93,PAPER,HEAD)
-			var y := 264
+			var y := 236
 			for k: StringName in OPTIONS:
 				_button(k,OPTIONS[k],y,709,62)
 				_label("SÍ" if settings[k] else "NO",y+11,24,AMBER if settings[k] else ICE,MONO,90,630)
 				y += 64
 			_button(&"volume","Volumen general",y,709,62)
 			_label("%d %%" % settings.volume,y+11,24,AMBER,MONO,130,576)
+			y += 64
+			_button(&"render_height","Resolución 3D máxima",y,709,62)
+			var limit := "%d p" % settings.render_height if settings.render_height else "NATIVA"
+			_label(limit,y+11,24,AMBER,MONO,144,576)
 			_button(&"controls","Configurar controles",y+64,709,62)
 			_button(&"back","Volver",y+145,709,62)
 		&"controls":
@@ -557,4 +560,3 @@ func _finish_layout(preferred: StringName, completed: bool) -> void:
 	_layout()
 	show()
 	buttons[pick].grab_focus()
-	_focus_sound = true

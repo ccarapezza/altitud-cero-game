@@ -102,13 +102,13 @@ func _break_up(model: JetExterior, pose: Transform3D) -> void:
 		var side := -1. if name_part.ends_with("Babor") else 1.
 		if pose.basis.z.z < 0.:
 			side = -side
-		if name_part.begins_with("Ala"):
+		if name_part.begins_with("Ala") or name_part.begins_with("Aleron"):
 			launch = Vector3(29.*forward,11.+side*2.,side*16.)
 			spin = Vector3(-side*9.,2.4,4.*side)
-		elif name_part.begins_with("Estabilizador"):
+		elif name_part.begins_with("Estabilizador") or name_part.begins_with("Elevador"):
 			launch = Vector3(12.*forward,12.-side*3.,side*20.)
 			spin = Vector3(14.,side*5.,-8.)
-		elif name_part == "Deriva":
+		elif name_part in ["Deriva","Timon"]:
 			launch = Vector3(7.*forward,17.,-8.)
 			spin = Vector3(-4.,5.,7.5)
 		elif source.get_parent()!=model:
@@ -127,6 +127,15 @@ func _break_up(model: JetExterior, pose: Transform3D) -> void:
 		launch.y *= _power
 		_pieces.append(Fragment.new(pivot,launch,spin,1.1))
 
+	_scatter()
+
+## Los dos lotes propios de la toma, sin avión, cámara ni sonido. Ver EffectWarmup.
+func rehearse() -> void:
+	camera.free()
+	_scatter()
+	_splash()
+
+func _scatter() -> void:
 	# Astillas secundarias en una única llamada de dibujo.
 	var metal := StandardMaterial3D.new()
 	metal.albedo_color = Color("#596263")

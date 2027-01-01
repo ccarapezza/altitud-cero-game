@@ -21,6 +21,7 @@ var aoa_deg := 0.0
 var g_load := 1.0
 var pitch_deg := 0.0        ## + = morro arriba
 var bank_deg := 0.0         ## rotación del horizonte, negativa al inclinar a la derecha
+var slip := 0.0             ## bolita, -1..1. Positiva hacia la derecha del tablero
 var bank := 0.0             ## alabeo normalizado -1..1
 var heading_rad := 0.0      ## rumbo (para la brújula del radar)
 

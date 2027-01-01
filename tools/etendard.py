@@ -5,7 +5,7 @@ Las cuadernas están en metros y el origen queda entre ambas raíces alares.
 from math import pi, sin, cos, sqrt
 import numpy as np
 from scipy.interpolate import PchipInterpolator
-from skyhawk import Jet, OUT, painted_edges, pilot
+from skyhawk import Jet, OUT, pilot, control, fixed_wing, moving_rows, slab
 import etendard_paint as uv
 
 BLUE, RIM, INK, ALLOY, IVORY = '515f71', '788391', '1c242b', 'abaeac', 'dddfd9'
@@ -176,30 +176,41 @@ def foil(z,u,s,sign,tail=False):
     return chord(z,u), y+sign*thick, z*s
 
 
+# El alerón termina antes de la articulación de plegado. El elevador deja fija la puntera.
+AILERON = (2.97,3.74,.235)
+ELEVATOR = (.045,1.698,.235)
+
+
+def plane_surface(s,tail):
+    def point(z,u,sign=1):
+        return foil(z,u,s,sign,tail)
+    spans = ([.045,.18,.23,.36,.61,.83,1.08,1.36,1.51,1.63,1.698,1.72,1.77,1.795] if tail else
+             [.61,.89,1.05,1.27,1.45,1.66,1.83,1.92,2.14,2.4,2.64,2.86,2.97,3.12,3.48,3.71,3.74,3.8,3.86,4.13,4.46,4.61,4.69,4.75,4.8])
+    cord = [0,.04,.11,.18,.23,.235,.24,.317,.43,.56,.68,.79,.846,.852,.858,.895,.937,.963,.984,.996,1.]
+    def project(z,u,sign=1):
+        return (uv.tail if tail else uv.wing)(point(z,u)[0],z,sign<0)
+    return point,spans,cord,project
+
+
 def planes(m,tail=False):
     for s,name in SIDES:
         m.part(('Estabilizador' if tail else 'Ala')+name)
-        def point(z,u,sign=1):
-            return foil(z,u,s,sign,tail)
-        spans = ([.045,.18,.23,.36,.61,.83,1.08,1.36,1.51,1.63,1.72,1.77,1.795] if tail else
-                 [.61,.89,1.05,1.27,1.45,1.66,1.83,1.92,2.14,2.4,2.64,2.86,3.12,3.48,3.71,3.8,3.86,4.13,4.46,4.61,4.69,4.75,4.8])
-        cord = [0,.04,.11,.18,.23,.235,.24,.317,.43,.56,.68,.79,.846,.852,.858,.895,.937,.963,.984,.996,1.]
-        def mapping(z,u,lower=False):
-            return (uv.tail if tail else uv.wing)(point(z,u)[0],z,lower)
-        for sign in (1,-1):
-            m.patch(spans,cord,lambda z,u:point(z,u,sign),lambda z,u:mapping(z,u,sign<0),
-                    flip=sign*s>0,creases=(.235,.852))
-        painted_edges(m,point,mapping,spans,cord,s)
+        point,spans,cord,project = plane_surface(s,tail)
+        fixed_wing(m,point,project,spans,cord,s,ELEVATOR if tail else AILERON,BLUE,(.235,.852))
         if tail:
             for z in (.46,1.46):
                 x,y,t = point(z,.235)
-                m.tube((x+.13,y-.075,t),(x-.14,y-.06,t),.026,BLUE,7,.015)
+                m.tube((x+.13,y-.075,t),(x,y-.068,t),.026,BLUE,7,.021)
             continue
         # Actuadores de flaps, articulación de plegado y luces de navegación.
         for z in (1.22,1.78,2.57,3.45,4.26):
             x,y,t = point(z,.235,-1)
-            m.loft([(x-.36,y+.026,.016,.016,t),(x-.15,y,.051,.062,t),
-                    (x+.03,y-.012,.049,.063,t),(x+.36,y+.047,.025,.032,t)],color=IVORY,n=10)
+            fairing = [(x-.36,y+.026,.016,.016,t),(x-.15,y,.051,.062,t),
+                       (x+.03,y-.012,.049,.063,t),(x+.36,y+.047,.025,.032,t)]
+            if AILERON[0]<z<AILERON[1]:
+                # La cola del carenado acompaña al alerón. Ver movable.
+                fairing[:2] = [(x,y-.01,.049,.063,t)]
+            m.loft(fairing,color=IVORY,n=10)
         for u in (.13,.3,.72,.88):
             x,y,t = point(3.83,u)
             m.tube((x+.041,y-.012,t-.077),(x-.041,y-.012,t+.077),.026,RIM,8)
@@ -219,8 +230,10 @@ def planes(m,tail=False):
         decal(m,folded,np.linspace(-3.99,-3.25,15)[::s],np.linspace(4.45,4.11,9),'fold')
 
 
-def fin(m):
-    m.part('Deriva')
+RUDDER = 1.12
+
+
+def tail_surface():
     ys = [.288,.53,.599,.688,.76,.85,.93,1.04,1.12,1.21,1.29,1.48,1.68,1.87,2.07,2.24,2.33,2.42,2.476,2.50]
     fractions = [0,.04,.18,.255,.263,.271,.39,.59,.76,.86,.944,.983,1.]
     def surface(y,u,s):
@@ -230,10 +243,17 @@ def fin(m):
         if u==.263:
             width -= .009
         return (x,y,s*width)
+    return surface,ys,fractions,lambda y,u:uv.fin(uv.fin_x(y,u),y)
+
+
+def fin(m):
+    surface,ys,fractions,project = tail_surface()
+    # Desde RUDDER hasta la punta, la parte de atrás de la bisagra es móvil.
+    split,low = fractions.index(.263),ys.index(RUDDER)
     for s,_ in SIDES:
         m.part('Deriva')
-        m.patch(ys,fractions,lambda y,u:surface(y,u,s),lambda y,u:uv.fin(uv.fin_x(y,u),y),
-                flip=s<0,creases=(.263,))
+        m.patch(ys,fractions[split:],lambda y,u:surface(y,u,s),project,flip=s<0)
+        m.patch(ys[:low+1],fractions[:split+1],lambda y,u:surface(y,u,s),project,flip=s<0)
         # La posición del número de serie se mantiene delante del timón.
         def stamp(x,y):
             lo,hi = uv.fin_x(y,0),uv.fin_x(y,1)
@@ -242,12 +262,13 @@ def fin(m):
         decal(m,stamp,np.linspace(-5.88,-5.42,10)[::s],np.linspace(1.811,1.56,7),'serial')
     m.part('Deriva')
     for a,b in zip(ys,ys[1:]):
-        for u in (0,1):
+        for u in (0,1) if b<=RUDDER else (1,):
             inner = .025 if not u else .975
             pairs = [(a,u),(b,u),(b,inner),(a,inner)]
             m.face([surface(a,u,1),surface(b,u,1),surface(b,u,-1),surface(a,u,-1)],
                    [uv.fin(uv.fin_x(y,v),y) for y,v in pairs],flip=bool(u))
-    for a,b in zip(fractions,fractions[1:]):
+    slab(m,surface,RUDDER,fractions[:split+1],BLUE)
+    for a,b in zip(fractions[split:],fractions[split+1:]):
         m.face([surface(2.5,a,1),surface(2.5,b,1),surface(2.5,b,-1),surface(2.5,a,-1)],color='7bb7d8')
     m.loft([(-7.16,.99,.008,.006,0),(-6.57,.996,.068,.054,0),(-6.31,.99,.094,.097,0),
             (-5.01,1.0,.139,.135,0),(-4.818,.99,.08,.073,0)],n=18,color=BLUE)
@@ -255,6 +276,24 @@ def fin(m):
     for s,_ in SIDES:
         m.tube((-6.125,2.326,s*.054),(-5.407,2.333,s*.066),.042,BLUE,9,.013)
         m.tube((-5.95,2.348,s*.054),(-5.55,2.354,s*.07),.016,RIM,7)
+
+
+def movable(m):
+    surface,ys,fractions,project = tail_surface()
+    control(m,'Timon',surface,moving_rows(ys,RUDDER,ys[-1]),fractions[:fractions.index(.263)+1],
+            lambda y,u,s:project(y,u),BLUE,top='7bb7d8')
+    for s,name in SIDES:
+        for tail,(start,end,hinge) in [(False,AILERON),(True,ELEVATOR)]:
+            point,spans,cord,paint = plane_surface(s,tail)
+            control(m,('Elevador' if tail else 'Aleron')+name,point,moving_rows(spans,start,end),
+                    [u for u in cord if u<=hinge],paint,BLUE,s)
+            if tail:
+                for z in (.46,1.46):
+                    x,y,t = point(z,hinge)
+                    m.tube((x,y-.068,t),(x-.14,y-.06,t),.021,BLUE,7,.015)
+            else:
+                x,y,t = point(3.45,hinge,-1)
+                m.loft([(x-.36,y+.026,.016,.016,t),(x-.15,y,.051,.062,t),(x,y-.01,.049,.063,t)],color=IVORY,n=10)
 
 
 def atar(m):
@@ -340,6 +379,7 @@ def build(out=OUT):
     for part in [fuselage,intakes,cockpit,planes,fin,atar]:
         part(plane)
     planes(plane,True)
+    movable(plane)
     stores(kit)
     maps = ['sue_'+k+'.png' for k in ('pintura','orm','matriculas','normal')]
     uv.paint(out,plane,kit)

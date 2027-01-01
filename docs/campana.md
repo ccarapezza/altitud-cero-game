@@ -16,7 +16,7 @@ El 1 de mayo cuatro A-4B salen de Río Gallegos con una orden de interdicción m
 | [Radar](../tests/Radar.tscn) | El 3-A-202 entra en vuelo con el Dos directamente al sector de búsqueda. |
 | [Super Étendard](../tests/Etendard.tscn) | F6 abre el ensayo individual sobre mar abierto. |
 | [Hangar](../scenes/Hangar.tscn) | Previa y regreso en Río Gallegos. Cada avión sale con la carga de la misión y vuelve con las bombas que conservó su piloto. |
-| [KC-130](../scenes/KC130.tscn) | Cisterna y dos mangueras. Se instancia sólo durante la cita. |
+| [KC-130H](../scenes/KC130.tscn) | Cisterna y dos mangueras. Se instancia sólo durante la cita. |
 | [Reabastecimiento](../tests/Reabastecimiento.tscn) | F6 empieza al final de la formación. Reintentar te devuelve al encuentro. |
 | [Tramo](../scenes/Tramo.tscn) | Escenario de la elipsis en vuelo. La sección atraviesa el entorno de mar de la campaña. |
 | [Armamento](../tests/Armamento.tscn) | F6 abre la práctica de suelta, ráfaga y seguimiento del A-4B. |
@@ -81,7 +81,7 @@ El ejemplo supone una colección con páginas. La escena que realiza la carga de
 
 ### Repetir las pruebas
 
-Con Godot 4.6.3 y la importación terminada, desde la raíz del repositorio, ejecutá los comandos que quieras verificar. Cambiá `godot` por la ruta al binario si hace falta.
+Con Godot 4.8 y la importación terminada, desde la raíz del repositorio, ejecutá los comandos que quieras verificar. Cambiá `godot` por la ruta al binario si hace falta.
 
 ```bash
 bash tools/check.sh
@@ -96,6 +96,16 @@ ffmpeg -framerate 30 -i /tmp/m2/manual/frame-%04d.jpg -an -c:v libx264 -crf 21 -
 
 [SheffieldSmoke](../tests/campaign/sheffield_smoke.gd) integra el vuelo a 120 Hz, fuerza fallos de pista y compara dos restauraciones. Cambia el exterior por una caja y exige igualdad del resultado completo. [SheffieldScreens](../tests/campaign/sheffield_screens.gd) coloca la partida en estados concretos para inspeccionar la interfaz. Sus tiempos y reservas son sintéticos. [SheffieldTape](../tests/campaign/sheffield_tape.gd) usa un piloto automático de prueba, integra varios pasos entre imágenes y abrevia las escenas. El director interactivo no depende de esos scripts. Para revisar la maniobra a velocidad normal usá F6. Al forzar el cierre del motor con el audio de vuelo activo mediante `--quit-after`, Godot puede informar recursos Ogg aún en uso. La prueba de los cuatro accesos libera cada escena, deja terminar el audio y comprueba el cierre. En un escritorio que recorte la ventana, confirmá el tamaño de las capturas en la consola.
 
+## Perfiles de vuelo
+
+El [GDD](gdd.html#aviones) y las [fichas de Aviones](aviones.html#fisica) comparten la [exportación de Godot](assets/vuelo-datos.js). Funciona al abrir los HTML desde disco. Cada fila de **Aeronaves** en [Modelos](modelos.html) enlaza al identificador de la ficha, incluso si el perfil sigue pendiente.
+
+1. Editá el recurso `flight` del [A-4B](../data/campaign/a4b.tres) o del [Super Étendard](../data/campaign/sue.tres). Los campos que el recurso omite se heredan de [FlightTuning](../src/player/flight_tuning.gd) y [JetTuning](../src/sim/flight/jet_tuning.gd). La configuración de cada salida y los [perfiles de cita](#reabastecimiento-en-vuelo) se aplican por separado.
+2. Ejecutá [PerfilesVuelo.tscn](../tools/PerfilesVuelo.tscn) con F6 o usá `godot --headless --path . res://tools/PerfilesVuelo.tscn`. El [exportador](../tools/perfiles_vuelo.gd) lee los recursos y registra tres segundos de alabeo por avión con la primera carga de la lista `SORTIES`. La inclinación se toma cada seis pasos. La vuelta se mide integrando la velocidad de alabeo en cada paso, igual que en [EtendardSmoke](../tests/flight/etendard_probe.gd).
+3. Para comprobar los datos sin reescribirlos, agregá `-- --check` al comando. También se hace en `bash tools/check.sh`. Las tablas usan unidades de vuelo y conservan los valores originales del inspector junto a las conversiones.
+
+Para incorporar una aeronave, usá el mismo identificador en [inventario.py](../tools/inventario.py), el ancla de [aviones.html](aviones.html) y el recurso `Airframe`. Si ya tiene física, incluí su salida en `SORTIES` y usá `data-jet` y `data-salidas` con ese identificador. Regenerá ambas exportaciones y ejecutá `python3 tools/inventario.py --check` para validar los destinos.
+
 ## Super Étendard
 
 En **Vuelo libre · Super Étendard → Ir directo al vuelo** probás el 3-A-202 de Aviación Naval. Para entrar con F6 usá [Etendard.tscn](../tests/Etendard.tscn). Los dos caminos abren [la misma salida de ensayo](../data/campaign/sue_prueba.tres). [Video de 13 s](estudio/sue-vuelo.mp4) · [Sistemas](estudio/sue-sistemas.webp) · [Carga vista de frente](estudio/sue-carga.webp) · [Vista de cabina](estudio/sue-interior.webp).
@@ -108,12 +118,12 @@ En un viraje, anticipá el gas y fijate en la barra del motor. La marca ámbar s
 
 | Prueba en Godot | A-4B | Super Étendard |
 | --- | ---: | ---: |
-| Inclinación tras 0,3 s de alabeo a fondo | 37,7° | 22,6° |
-| Alabeo completo desde reposo | 2,07 s | 2,94 s |
+| Inclinación tras 0,3 s de alabeo a fondo | 33,0° | 16,1° |
+| Alabeo completo desde reposo | 2,09 s | 3,01 s |
 | Régimen al segundo de empezar a dar gas | 86,4 % | 68,2 % |
 | Velocidad después de 10 s dando gas | 440,9 kt | 433,2 kt |
-| Inclinación ascendente de la trayectoria tras 1 s tirando a fondo | 27,7° | 14,3° |
-| Rulo asistido con el motor ya al máximo al empezar | 9,59 s | 21,95 s |
+| Inclinación ascendente de la trayectoria tras 1 s tirando a fondo | 25,4° | 12,7° |
+| Rulo asistido con el motor ya al máximo al empezar | 9,67 s | 21,99 s |
 
 Estos tiempos describen el control del juego. El [perfil del Atar](../data/campaign/sue_flight.tres) toma como referencias 49 kN sin poscombustión, 28,4 m² de superficie alar y unos 1.180 km/h a baja cota en configuración limpia. Se adoptó una masa de cálculo fija de 10,5 t y una escala de cuatro metros por unidad. El empuje máximo equivale a 49.000 / 10.500 / 4 unidades por segundo al cuadrado. El factor de sustentación es 0,5 × 1,225 × 28,4 × 4 / 10.500. La densidad cae exponencialmente con la altura y afecta sustentación, resistencia y empuje.
 
@@ -158,6 +168,14 @@ En **Polígono de vuelo → Armamento · A-4B** entrás a 95 m con dos aviones y
 
 En una salida con carga, la secuencia es formación → encuentro → aproximación → transferencia → separación → descenso. El mismo intento conserva el avión, el tanque, la cámara y el reloj de misión. Una desconexión abre otra aproximación. Reintentar desde el menú empieza un nuevo intento.
 
+### Exterior del KC-130H
+
+El [exterior](../scenes/KC130Exterior.tscn) reúne la malla, las palas en reposo y el reflejo del cielo en los cristales. El [inventario](modelos.html#kc130) usa esa misma escena. En vuelo, [RefuelStage](../src/world/refuel_stage.gd) oculta las palas y monta el barrido de las cuatro hélices, las mangueras y las luces de transferencia.
+
+Cada perfil elige la matrícula con `registration`. [Trueno](../data/campaign/rev_tc70.tres) usa TC-70 y [Sheffield](../data/campaign/rev_tc69.tres) usa TC-69. El orden de `registrations` en [KC130.tscn](../scenes/KC130.tscn) sigue las filas de la [hoja de matrículas](../assets/models/kc130_matriculas.png) de arriba hacia abajo. La escena desplaza las UV del material de esa instancia para que la misma matrícula se lea en ambos costados. Una matrícula de ensayo que falte en la hoja se dibuja con texto.
+
+Para regenerar la malla y los mapas, corré `python3 tools/hercules.py` desde la raíz y reimportá el proyecto en Godot. [RefuelSmoke](../tests/RefuelSmoke.tscn) comprueba la pintura, las normales, los canales ORM, las matrículas y las bocas de las dos mangueras antes de ensayar el acople. [Referencias y capturas](estudio/procedencia.md#trueno-y-el-kc-130).
+
 ### Configurar otra salida
 
 1. La aeronave necesita un perfil de vuelo `JetTuning` y una sonda. Medí la punta desde el origen del modelo en metros y asigná ese vector a [Airframe.probe_m](../src/campaign/airframe.gd). El eje +X apunta al morro, +Y hacia arriba y +Z al ala derecha. El cero queda reservado para modelos sin sonda.
@@ -201,12 +219,15 @@ La altura mínima de referencia del numeral es de 32 m sobre el mar. Las distanc
 
 El [perfil del A-4B](../data/campaign/a4b_flight.tres) define una escala de 4 m por unidad y una gravedad de 9,80665 m/s². [JetDynamics](../src/sim/flight/jet_dynamics.gd) integra empuje, sustentación, resistencia y peso a 120 Hz. La trayectoria sigue la velocidad. El morro puede quedar por encima o por debajo de ella. Al inclinar las alas, [parte de la sustentación actúa hacia el interior del viraje](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/aircraft-motion-turns/). Sostener altura exige más carga y cuesta velocidad.
 
-El modelo supone vuelo coordinado sin resbalamiento lateral. El perfil prioriza la acción. Se ampliaron la autoridad de los mandos, la carga admisible y la tolerancia del piloto a las aceleraciones para permitir acrobacias. Son parámetros de juego. El laboratorio conserva [el perfil del POC](../data/flight_tuning.tres) y sus trazas.
+El morro también puede quedar a un costado de la trayectoria. Ese derrape curva el rumbo, frena el avión e inclina las alas. El perfil prioriza la acción. Se ampliaron la autoridad de los mandos, la carga admisible y la tolerancia del piloto a las aceleraciones para permitir acrobacias. Son parámetros de juego. El laboratorio conserva [el perfil del POC](../data/flight_tuning.tres) y sus trazas.
 
 - **En ambos modos**, mantener la palanca de lado pide alabeo continuo. Tirar o empujar pide carga en el eje local del avión, incluso al pasar por la vertical o quedar invertido. A 350 nudos, con medio gas, la prueba completó el tonel en unos 2,1 s y el rulo en 9,1 s. El rulo exterior necesitó casi 900 m por debajo del avión.
-- **Con asistencia**, tenés un margen breve para pasar de inclinar a tirar sin que se enderecen las alas. Al soltar ambos mandos, el avión intenta recuperar el vuelo nivelado. La guía de picada estima la altura necesaria para salir del descenso según la pendiente y la velocidad. Si soltás tarde todavía podés tocar el agua.
+- **Con asistencia**, tenés un margen breve para pasar de inclinar a tirar sin que se enderecen las alas. Al soltar ambos mandos, el avión recupera el vuelo nivelado de a poco: conserva un momento la trayectoria, baja el morro con una descarga limitada (`level_push_g`) y endereza las alas más despacio que el piloto (`bank_rate`). Si el mar queda cerca, la corrección entra entera y sin esperar. La guía de picada estima la altura necesaria para salir del descenso según la pendiente y la velocidad. Si soltás tarde todavía podés tocar el agua.
+- **Palanca progresiva.** El primer 60 % del cabeceo responde enseguida. El resto, hasta la carga máxima, se gana sosteniendo (`firm_from`, `firm_rate`). Un toque corto sigue siendo fino y el rulo conserva toda la autoridad. El alabeo también tiene recorrido (`roll_stick_time`).
 - **En manual**, la palanca controla la velocidad de alabeo y la carga. Al soltar, el alabeo se frena y el avión conserva la inclinación. Para salir del viraje hacé una corrección opuesta. Si la velocidad vertical es negativa seguís perdiendo altura.
-- **Velocidad en pantalla y sonido**. La cámara exterior acompaña el rulo sin invertir el encuadre en la cima. El campo visual se abre al acelerar y al acercarse al agua. Reducir movimiento desactiva esta variación, el rocío y el seguimiento parcial del alabeo. El sonido del viento responde a la velocidad, la altura y la carga. La turbina responde al gas.
+- **Timón y derrape.** El timón se maneja con `,` y `.` o con la palanca derecha del joystick. A fondo durante 2 s desvía el rumbo unos 10° en el A-4B y 3,5° en el Super Étendard. Sirve para corregir la puntería del cañón sin inclinarse. En asistido, el viraje queda coordinado mientras no lo uses. En manual, el morro se atrasa un instante al alabear y al cambiar la inclinación. En pérdida, el timón puede iniciar el tirabuzón y el contrario lo corta. En la pista ayuda a la rueda de nariz. La bolita bajo el horizonte artificial muestra el derrape: se centra pisando el timón de su lado. Durante la búsqueda con el Agave, la palanca derecha mueve la cruz del radar y no el timón. El reabastecimiento conserva sus propios mandos finos.
+- **Superficies móviles.** En el modelo se mueven el timón (22°), los alerones (18°) y el elevador (20° en el A-4B, 17° en el Super Étendard). Siguen los mandos ya filtrados por el vuelo, no la tecla. En la pista y durante el reabastecimiento siguen la palanca. En los numerales se deducen de su alabeo y su viraje, y el timón queda fijo. Son sólo visuales: no cambian la física. Los ángulos y las bisagras están en [JetExterior](../src/world/jet_exterior.gd) y en la escena de cada avión. Los generadores [skyhawk.py](../tools/skyhawk.py) y [etendard.py](../tools/etendard.py) cortan las piezas `Timon`, `Aleron…` y `Elevador…` por la bisagra pintada. El largo de los alerones y los ángulos son una aproximación visual, sin fuente técnica.
+- **Velocidad en pantalla y sonido**. La cámara exterior acompaña el rulo sin invertir el encuadre en la cima. El campo visual se abre al acelerar y al acercarse al agua. Al acelerar, el avión se adelanta en el cuadro. Cerca de la pérdida las vistas exterior y de cabina vibran. Reducir movimiento desactiva estos efectos, la variación del campo visual, el rocío y el seguimiento parcial del alabeo. El sonido del viento responde a la velocidad, la altura y la carga. La turbina responde al gas.
 
 Para ajustar la respuesta usá los parámetros de [JetTuning](../src/sim/flight/jet_tuning.gd). [FlightHandling](../tests/flight/handling_probe.gd) registra las maniobras en CSV si se le pasa una ruta al final.
 
@@ -249,7 +270,7 @@ En **Ajustes → Configurar controles** hay cuatro grupos. También se llega des
 
 ### Fichas de avión
 
-El parte de **Misión 1 · Trueno** muestra el exterior del avión con la matrícula del guía y la carga elegida. Mientras leés, se precargan los personajes del hangar. **Tab**, **X del mando** o un clic en la pestaña cambian la vista. El plan y el vuelo directo están disponibles desde el primer cuadro. [Ver la ficha de Trueno en Godot](estudio/ficha-a4b.mp4).
+El parte de **Misión 1 · Trueno** muestra el exterior del avión con la matrícula del guía y la carga elegida. Mientras leés, se precargan los personajes y se [ensaya el hangar](rendimiento.md#5-pausa-al-abrir-el-hangar) fuera de la vista. **Tab**, **X del mando** o un clic en la pestaña cambian la vista. Si pedís el plan durante la carga, la ficha sigue activa y el hangar se abre al terminar. Volver o elegir vuelo directo cancela la espera. [Ver la ficha de Trueno en Godot](estudio/ficha-a4b.mp4).
 
 1. En [Airframe](../src/campaign/airframe.gd), completá `service`, los pares de rótulo y valor de `facts` y la lista `diagrams`. El [A-4B](../data/campaign/a4b.tres) tiene tres datos de cabecera y dos vistas. Si dejás la lista vacía, la campaña muestra el parte de texto.
 2. Duplicá una vista de [sistemas](../data/campaign/a4b_sistemas.tres) o de [armamento](../data/campaign/a4b_carga.tres). En [AircraftDiagram](../src/campaign/aircraft_diagram.gd), `direction` apunta desde el centro hacia la cámara, `center_m` fija la mirada y `height_m` es la altura del encuadre ortográfico en metros. Ordená las referencias `left` y `right` de arriba abajo. En el A-4B entran tres por lado con dos o tres líneas de explicación.
@@ -459,3 +480,24 @@ Con los controles predeterminados, mantené **W** desde la pasada a cinco metros
 3. En el tutorial, [FilmSmoke](../tests/campaign/film_smoke.gd) comprueba el canal, las 24 tomas, la pausa, las poses y el paso del plan a los mandos. Para ver la trayectoria numérica usá `godot --headless --path . --fixed-fps 30 res://tests/CampaignSmoke.tscn -- --trace` después de importar. Comunicar la duda tomó 284,0 s con 47,3 % de reserva. Completar las tres prácticas y reconocer el mercante tomó 296,1 s con 43,2 %. La pasada manual identificó el buque en un vuelo de 304,1 s con 41,1 %. La misión aplica un factor de consumo de 0,44 a una copia del perfil para cubrir el recorrido ampliado. Los tiempos incluyen la carga y excluyen las secuencias. Son recorridos automatizados. [Parte al reconocer el mercante](estudio/trueno-parte.jpg).
 4. Para revisar composición del tutorial, creá una carpeta y ejecutá `godot --path . --resolution 1280x720 --fixed-fps 60 res://tests/CampaignScreens.tscn -- /ruta/a/capturas` con dispositivo gráfico. Agregá `--airframe` después de la carpeta para revisar las alas, el vidrio y la tobera al 0, 50 y 100 %. Las [capturas](gdd.html#godot) salen de Godot con estados preparados para comparar encuadres.
 5. Antes de distribuir, probá sesiones con teclado y mando físico en la máquina objetivo. Medí tiempo por cuadro, tirones al comenzar cada tramo y mezcla por auriculares. Quedan pendientes la exportación de distribución, el presupuesto de producción del resto de la campaña y la revisión del material temporal.
+
+## Rendimiento
+
+El juego apunta a 60 FPS estables. [Resumen de mejoras y cómo se aplicaron](rendimiento.md). [PerfProbe](../tests/PerfProbe.tscn) mide las escenas reales y separa tick, `_process`, dibujo 2D, envío y GPU. Necesita ventana. Las opciones están al comienzo de [perf_probe.gd](../tests/perf/perf_probe.gd).
+
+```bash
+ALTITUD_DEFAULT_CONTROLS=1 godot --path . --resolution 1920x1080 --fullscreen res://tests/PerfProbe.tscn -- --scene=res://tests/Radar.tscn --fps=60 --hitches
+```
+
+Mediciones iniciales a 1080p en una notebook con RTX 4060, con tope de 60 FPS. El medidor de esa pasada omitía una fracción de cada segundo. Ver la [revisión del medidor y de la previa](rendimiento.md#3-revisión-de-la-previa-y-la-radio).
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Sheffield, dibujo 2D por cuadro | 7,8 ms | 0,17 ms |
+| Trueno, dibujo 2D por cuadro | 2,1 ms | 0,3 ms |
+| Primera bomba, cuadro más largo | 141 ms | menos de 21 ms |
+| Primera ráfaga, cuadro más largo | 163 ms | menos de 21 ms |
+| Caída al mar, cuadro más largo | 207 ms | menos de 21 ms |
+| Llegada del cisterna, cuadro más largo | 54 ms | 26 ms |
+
+[DrawLayer](../src/ui/draw_layer.gd) conserva el dibujo de cada parte del tablero mientras no cambien sus datos. [EffectWarmup](../src/world/effect_warmup.gd) prepara los efectos al comenzar la salida.

@@ -23,7 +23,8 @@ func check(ok: bool, what: String) -> void:
 
 func _send(id: StringName, pad := false, pressed := true) -> void:
 	var e := Bindings.primary(id,pad).duplicate() as InputEvent
-	e.device = 2 if pad else 0
+	# Godot 4.8 distingue el teclado del primer joystick.
+	e.device = 2 if pad else InputEventKey.new().device
 	if e is InputEventJoypadMotion:
 		if not pressed:
 			e.axis_value = 0.
@@ -225,13 +226,24 @@ func _hands_on(pad: bool) -> void:
 	_press(&"flaps_more",pad)
 	_press(&"flaps_more",pad)
 	var braking := false
+	# Llegar a la pista con el timón pisado. El morro se endereza rodando, sin saltos.
+	var pedal := false
+	var crossed := 0.
+	var jump := 0.
 	for i in 120*140:
+		var nose := p.orient.x
+		if not pedal and p.altitude_m()-p.landing.strip.elevation_m<8.:
+			pedal = true
+			_send(&"yaw_right",pad)
 		if p.landing.ground and not braking:
+			crossed = absf(p.jet.slip)
+			_send(&"yaw_right",pad,false)
 			_send(&"brake",pad)
 			_send(&"throttle_down",pad)
 			braking = true
 		game.run.overlay.poll(DT)
 		p.step(DT)
+		jump = maxf(jump,nose.angle_to(p.orient.x))
 		n.wing._physics_process(DT)
 		n._physics_process(DT)
 		if n.leg==Leg.DONE:
@@ -239,6 +251,7 @@ func _hands_on(pad: bool) -> void:
 	_send(&"brake",pad,false)
 	_send(&"throttle_down",pad,false)
 	check(braking and p.landing.ground and game.result.get("arrived",false),"final con tren y flaps inmediatos y frenada con "+controls)
+	check(crossed>.03 and jump<.02 and p.jet.slip==0.,"toque con %.1f° de derrape y giro máximo de %.2f° por tick" % [rad_to_deg(crossed),rad_to_deg(jump)])
 	if p.water_impact:
 		game.south.finish_impact()
 	await get_tree().process_frame
@@ -432,7 +445,7 @@ func _order(index: int, partner: bool) -> NavalSortie:
 	_send(&"cursor_right",true)
 	game.run.overlay.poll(.35)
 	_send(&"cursor_right",true,false)
-	check(r.cursor.x>.2 and n.player.intent.roll==0.,"stick derecho independiente del vuelo")
+	check(r.cursor.x>.2 and n.player.intent.roll==0. and n.player.intent.yaw==0.,"stick derecho independiente del vuelo")
 	var pt := r.traces[index]
 	r.cursor = Vector2(pt.x,pt.y)
 	_press(&"designate")

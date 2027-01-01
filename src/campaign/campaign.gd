@@ -5,7 +5,8 @@ extends Node3D
 @export var missions: Array[MissionDef] = []
 const CONFIG := "user://preferencias.cfg"
 const DEFAULTS := {&"assist":true,&"invert":false,&"large":false,&"faces":true,&"reduced":false,
-	&"voice":true,&"subtitles":true,&"volume":75}
+	&"voice":true,&"subtitles":true,&"volume":75,&"render_height":1080}
+const RENDER_HEIGHTS := [1080, 1440, 0, 720]
 var settings: Dictionary
 var south := SouthAtlantic.new()
 var menu := CampaignMenu.new()
@@ -20,6 +21,8 @@ var approach_copy: Dictionary
 var closing: Array[FilmSequence] = []
 var _history: Array[Array] = []
 var _crew_loader := preload("res://src/campaign/crew_loader.gd").new()
+var _warmup := StageWarmup.new()
+var _plan_requested := false
 var _last_view := FlightCamera.Mode.CHASE
 
 static func load_settings(path := CONFIG) -> Dictionary:
@@ -31,14 +34,18 @@ static func load_settings(path := CONFIG) -> Dictionary:
 			if typeof(v) == typeof(values[key]):
 				values[key] = v
 	values.volume = clampi(values.volume,0,100)
+	if values.render_height not in RENDER_HEIGHTS:
+		values.render_height = DEFAULTS.render_height
 	if not values.voice:
 		values.subtitles = true
 	return values
 
 func _ready() -> void:
 	settings = load_settings()
+	get_window().size_changed.connect(_resize_3d)
 	Bindings.pad_lost.connect(_pause_on_inactive)
 	add_child(south)
+	add_child(_warmup)
 	var layer := CanvasLayer.new()
 	layer.layer = 12
 	add_child(layer)
@@ -83,7 +90,18 @@ func _preview(data: MissionDef) -> void:
 	if not run and not film:
 		south.set_airframe(data.airframe,data.weapons())
 
+static func render_scale(size: Vector2i, height: int) -> float:
+	if height <= 0 or size.y <= height:
+		return 1.0
+	return maxf(0.25, float(height) / size.y)
+
+func _resize_3d() -> void:
+	# El lienzo de los instrumentos y textos conserva todos los píxeles de la ventana.
+	var window := get_window()
+	window.scaling_3d_scale = render_scale(window.size, settings.render_height)
+
 func _apply() -> void:
+	_resize_3d()
 	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.00001,settings.volume*.01)))
 	south.reduce_motion = settings.reduced
 	if run:
@@ -101,8 +119,15 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_crew_loader.collect()
+	if not _crew_loader.loading():
+		# Con el plan ya pedido importa más terminar que mantener el ritmo de la ficha.
+		for i in 2 if _plan_requested else 1:
+			_warmup.advance()
 	if menu.sheet:
-		menu.sheet.status(_crew_loader.loading())
+		menu.sheet.status(_preparing())
+	if _plan_requested and not _preparing():
+		_plan_requested = false
+		_play_film(mission.briefing)
 	var target := -10.0
 	if film:
 		target = -27.
@@ -115,23 +140,35 @@ func _process(delta: float) -> void:
 		target = -19 if run.radio.key.is_empty() else -29
 	music.volume_db = move_toward(music.volume_db,target,delta*25)
 
+func _preparing() -> bool:
+	return _crew_loader.loading() or _warmup.busy()
+
 func _tick(pressed: bool) -> void:
+	# Al pasar fichas, dejar terminar el sonido anterior. La confirmación tiene prioridad.
+	if not pressed and click.playing:
+		return
 	click.pitch_scale = 1.0 if pressed else 1.34
 	click.volume_db = -8.0 if pressed else -15.0
 	click.play()
 
 func _page(id: StringName, focus: StringName = &"") -> void:
+	_plan_requested = false
 	if id == &"home" and mission != missions[0]:
 		select_mission(0)
 	if id==&"brief" and mission.briefing and mission.briefing.in_person:
 		_crew_loader.prepare(mission.roster)
+		_warmup.prepare(mission)
 	else:
 		_crew_loader.clear()
+		_warmup.clear()
 	menu.display(id,mission,settings,result,focus)
 	if menu.sheet:
-		menu.sheet.status(_crew_loader.loading())
+		menu.sheet.status(_preparing())
 
 func choose(action: StringName) -> void:
+	if _plan_requested and action == &"plan":
+		return
+	_plan_requested = false
 	_tick(true)
 	if menu.page == &"home":
 		var index := menu.departure_index(action)
@@ -145,6 +182,9 @@ func choose(action: StringName) -> void:
 	if settings.has(action):
 		if action == &"volume":
 			settings.volume = (int(settings.volume)+25)%125
+		elif action == &"render_height":
+			var next := (RENDER_HEIGHTS.find(settings.render_height)+1)%RENDER_HEIGHTS.size()
+			settings.render_height = RENDER_HEIGHTS[next]
 		else:
 			settings[action] = not settings[action]
 			# Siempre conservar al menos un canal de información.
@@ -156,7 +196,11 @@ func choose(action: StringName) -> void:
 		return
 	match action:
 		&"plan":
-			_play_film(mission.briefing)
+			# La ficha sigue animada y admite Volver mientras se lee y ensaya el hangar.
+			if menu.sheet and _preparing():
+				_plan_requested = true
+			else:
+				_play_film(mission.briefing)
 		&"approach":
 			if not approach_copy.is_empty():
 				_launch_run(true)
@@ -254,6 +298,7 @@ func _play_film(sequence: FilmSequence) -> void:
 		_crew_loader.collect(true)
 	film.report = result.get("report",&"") if mission.naval else &""
 	film.begin(sequence,mission,south,settings)
+	_warmup.clear()
 
 func _finish_film(cancel := false) -> void:
 	if not film:
@@ -289,10 +334,12 @@ func _start() -> void:
 	_launch_run(false)
 
 func _launch_run(restore: bool) -> void:
+	_plan_requested = false
 	if not restore:
 		approach_copy = {}
 	closing.clear()
 	_crew_loader.clear()
+	_warmup.clear()
 	_dispose()
 	menu.hide()
 	_history.clear()

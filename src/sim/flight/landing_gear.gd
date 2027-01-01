@@ -73,11 +73,13 @@ func _roll(p: Aircraft, dt: float) -> void:
 	var acceleration := j.spool*t.thrust_max-drag_force-(7.6 if braking else .21)/m
 	var prev := p.speed
 	p.speed = maxf(0.,p.speed+acceleration*dt)
-	heading += p.intent.roll*dt*lerpf(.33,.055,smoothstep(0.,75.,p.speed*m))*smoothstep(0.,4.,p.speed*m)
+	j.settle_slip(p.intent.yaw,dt)
+	# El timón y la rueda de nariz se mueven juntos.
+	heading += clampf(p.intent.roll+p.intent.yaw,-1.,1.)*dt*lerpf(.33,.055,smoothstep(0.,75.,p.speed*m))*smoothstep(0.,4.,p.speed*m)
 	var yaw := Basis(Vector3.UP,-heading)
 	var target := maxf(0.,p.intent.pitch)*.18*smoothstep(35.,75.,p.speed*m)
 	p.aoa = move_toward(p.aoa,target,dt*.31)
-	p.orient = yaw.rotated(yaw.z,p.aoa)
+	p.orient = j.body_frame(yaw,p.aoa)
 	p.velocity = yaw.x*p.speed
 	p.position += yaw.x*(prev+p.speed)*dt*.5
 	p.position.y = (strip.elevation_m+height(p.orient))/m

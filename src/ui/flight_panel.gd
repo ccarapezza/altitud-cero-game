@@ -16,9 +16,53 @@ var instruments_only := false
 var training := false
 var _shortcuts: Control
 var _remaining := 0.
+# Las piezas quietas se dibujan una vez. Las agujas, la rosa y la escala de alabeo giran su capa.
+var _sight: DrawLayer
+var _board: Node2D
+var _feet: DrawLayer
+var _needles: Array[Array] = []
+var _ball: DrawLayer
+var _bank: DrawLayer
+var _rose: DrawLayer
+var _slip: DrawLayer
+var _texts: Array[DrawLayer] = []
+var _arms: DrawLayer
+var _practice: DrawLayer
+var _brief: DrawLayer
+var _lesson: DrawLayer
+var _range: DrawLayer
+var _course: DrawLayer
+var _choice: DrawLayer
+var _seen: DrawLayer
+var _alert: DrawLayer
+var _polygon: DrawLayer
+var _loads: DrawLayer
+var _trial: DrawLayer
+var _drogue: DrawLayer
+var _cross: DrawLayer
+var _fueling: DrawLayer
+var _flow: DrawLayer
 
 func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_build_board()
+	# El orden de creación es el orden de dibujo.
+	_arms = _text_layer(_paint_arms)
+	_practice = _text_layer(_paint_practice)
+	_brief = _text_layer(_paint_brief)
+	_lesson = _text_layer(_paint_lesson)
+	_range = _text_layer(_paint_range)
+	_course = _text_layer(_paint_course)
+	_choice = _text_layer(_paint_choice)
+	_seen = _text_layer(_paint_seen)
+	_alert = _text_layer(_paint_alert)
+	_polygon = _text_layer(_paint_polygon)
+	_loads = _text_layer(_paint_loads)
+	_trial = _text_layer(_paint_trial)
+	_drogue = _text_layer(_paint_drogue)
+	_cross = _text_layer(_paint_cross)
+	_fueling = _text_layer(_paint_fueling)
+	_flow = _text_layer(_paint_flow)
 	# En entrenamiento ya hay una ayuda junto al estado del avión y un radar.
 	if training and not instruments_only:
 		return
@@ -51,34 +95,115 @@ func _process(delta: float) -> void:
 		_remaining = maxf(0.,_remaining-delta)
 		_shortcuts.modulate.a = smoothstep(0.,.46,_remaining)
 		_shortcuts.visible = _remaining > 0.
-	queue_redraw()
+	if not state or not is_visible_in_tree():
+		return
+	_move_board()
+	if not instruments_only:
+		if state.mission_on:
+			_training(state.alt_m / .3048)
+		else:
+			_guidance(state.alt_m / .3048)
+	DrawLayer.settle(_texts)
 
-func _needle(c: Vector2, value: float, radius: float) -> void:
-	var direction := Vector2.UP.rotated(deg_to_rad(value))
-	var side := direction.orthogonal()
-	var point := c + direction * radius
-	draw_line(c - 16*direction + Vector2(2,3),point + Vector2(2,3),Color("#00000088"),7,true)
-	draw_colored_polygon(PackedVector2Array([c-16*direction-4*side,point-14*direction-4*side,point,
-		point-14*direction+4*side,c-16*direction+4*side]),WHITE)
-	draw_circle(c,10,INK,true,-1,true)
-	draw_circle(c,6,Color("#77776a"),true,-1,true)
+func _text_layer(paint: Callable) -> DrawLayer:
+	var layer := DrawLayer.on(self,paint)
+	_texts.append(layer)
+	return layer
 
-func _attitude(c: Vector2) -> void:
-	var radians := deg_to_rad(state.bank_deg)
-	var pitch := clampf(state.pitch_deg * 3.4,-90,90)
-	var side := Vector2.RIGHT.rotated(radians)
-	# La escala y la línea de tierra deben desplazarse juntas al cabecear.
-	var down := Vector2.DOWN.rotated(radians)
-	var center := c + down * pitch
-	draw_circle(c,90,Color("#486f86"),true,-1,true)
+func _piece(paint: Callable, at := Vector2.ZERO) -> DrawLayer:
+	var layer := DrawLayer.on(_board,paint)
+	layer.position = at
+	return layer
+
+func _build_board() -> void:
+	_sight = DrawLayer.on(self,_paint_sight)
+	_board = Node2D.new()
+	add_child(_board)
+	_piece(func(c: DrawLayer) -> void: c.draw_texture_rect(BASE,Rect2(0,0,1152,264),false)).present()
+	_feet = _piece(_paint_feet)
+	for dial: Vector3 in [Vector3(128,166,75),Vector3(334,143,93),Vector3(818,143,92)]:
+		var at := Vector2(dial.x,dial.y)
+		# La sombra cae siempre hacia el mismo lado. Por eso gira aparte.
+		var shade := _piece(_paint_shade,at+Vector2(2,3))
+		var hand := _piece(_paint_hand,at)
+		shade.present([dial.z])
+		hand.present([dial.z])
+		_piece(_paint_hub,at).present()
+		_needles.append([shade,hand])
+	var c := Vector2(576,131)
+	_piece(func(l: DrawLayer) -> void: l.draw_circle(Vector2.ZERO,90,Color("#486f86"),true,-1,true),c).present()
+	_ball = _piece(_paint_ball,c)
+	_bank = _piece(_paint_bank,c)
+	_bank.present()
+	_piece(_paint_symbol,c).present()
+	_piece(_paint_tube,c).present()
+	_slip = _piece(_paint_slip,c)
+	_slip.present()
+	c = Vector2(1024,166)
+	_rose = _piece(func(l: DrawLayer) -> void: l.draw_texture_rect(ROSE,Rect2(-80,-80,160,160),false),c)
+	_rose.present()
+	_piece(_paint_heading,c).present()
+
+func _move_board() -> void:
+	if state.boresight_on_screen and not instruments_only and state.sortie_leg != Sortie.Leg.DONE:
+		_sight.position = state.boresight_screen
+		_sight.present([state.store_capacity > 0])
+	elif _sight.visible:
+		_sight.hide()
+	var scale_factor := 1.14 if state.large_panel or state.in_cockpit else .985
+	_board.scale = Vector2.ONE*scale_factor
+	_board.position = Vector2(size.x*.5 - 576*scale_factor, size.y-264*scale_factor)
+	var feet := state.alt_m / .3048
+	_feet.present(["%04d" % roundi(feet),20 if feet>=9999.5 else 24])
+	_turn(0,state.fuel_pct*2.7-135)
+	_turn(1,clampf(state.speed_kn,0,600)*.5-150)
+	_turn(2,feet*.36)
+	_ball.rotation_degrees = state.bank_deg
+	_bank.rotation_degrees = state.bank_deg
+	# Un paso de 1/32 de píxel no se distingue y deja quieta la esfera en vuelo recto.
+	_ball.present([snappedf(clampf(state.pitch_deg * 3.4,-90,90),1./32.)])
+	# El tubo es un arco. La bolita recorre la misma curva.
+	_slip.position = Vector2(576,131)+_tube(state.slip)
+	_rose.rotation = -state.heading_rad
+
+func _turn(dial: int, degrees: float) -> void:
+	for part: DrawLayer in _needles[dial]:
+		part.rotation_degrees = degrees
+
+func _paint_sight(c: DrawLayer, stores: bool) -> void:
+	c.draw_circle(Vector2.ZERO,10.,DARK,false,3.,true)
+	c.draw_circle(Vector2.ZERO,10.,AMBER,false,1.3,true)
+	c.draw_circle(Vector2.ZERO,1.8,AMBER)
+	if stores:
+		for i in 4:
+			var dir := Vector2.RIGHT.rotated(i*PI*.5)
+			c.draw_line(dir*15.,dir*24.,AMBER,2.,true)
+
+func _paint_feet(c: DrawLayer, text: String, px: int) -> void:
+	c.draw_string(NUM,Vector2(784,171),text,HORIZONTAL_ALIGNMENT_CENTER,68,px,WHITE)
+
+func _paint_shade(c: DrawLayer, radius: float) -> void:
+	c.draw_line(Vector2(0,16),Vector2(0,-radius),Color("#00000088"),7,true)
+
+func _paint_hand(c: DrawLayer, radius: float) -> void:
+	var tip := 14.-radius
+	c.draw_colored_polygon(PackedVector2Array([Vector2(4,16),Vector2(4,tip),Vector2(0,-radius),
+		Vector2(-4,tip),Vector2(-4,16)]),WHITE)
+
+func _paint_hub(c: DrawLayer) -> void:
+	c.draw_circle(Vector2.ZERO,10,INK,true,-1,true)
+	c.draw_circle(Vector2.ZERO,6,Color("#77776a"),true,-1,true)
+
+## Tierra y escala de cabeceo en los ejes del avión. El alabeo gira la capa.
+func _paint_ball(c: DrawLayer, pitch: float) -> void:
 	var edge := asin(pitch / 90)
 	var ground := PackedVector2Array()
 	for i in range(41):
-		ground.append(c + Vector2.RIGHT.rotated(radians + lerpf(edge, PI-edge, i/40.0))*90)
+		ground.append(Vector2.RIGHT.rotated(lerpf(edge, PI-edge, i/40.0))*90)
 	if pitch < 89.98 and pitch > -89.98:
-		draw_colored_polygon(ground, Color("#925e3b"))
+		c.draw_colored_polygon(ground, Color("#925e3b"))
 	elif pitch <= -89.98:
-		draw_circle(c,90,Color("#925e3b"))
+		c.draw_circle(Vector2.ZERO,90,Color("#925e3b"))
 	for k in range(-4,5):
 		var y := pitch + 17*k
 		if absf(y)>82:
@@ -86,54 +211,43 @@ func _attitude(c: Vector2) -> void:
 		var width := 16.0 if k%2 != 0 else 29.0
 		if k == 0:
 			width = sqrt(8100.0-y*y)
-		draw_line(center+down*17*k-side*width,center+down*17*k+side*width,WHITE,2.8,true)
-	for k in [-60,-45,-30,-20,-10,0,10,20,30,45,60]:
-		var v := Vector2.UP.rotated(radians+deg_to_rad(k))
-		draw_line(c+v*102,c+v*(87 if k%30==0 else 94),WHITE,2.6,true)
-	draw_colored_polygon(PackedVector2Array([c-down*101,c-down*85-side*6,c-down*85+side*6]),WHITE)
-	for d in [-1,1]:
-		var points := PackedVector2Array([c+Vector2(68*d,0),c+Vector2(20*d,0),c+Vector2(20*d,10)])
-		draw_polyline(points,INK,10,true)
-		draw_polyline(points,AMBER,5,true)
-	draw_circle(c,7,INK)
-	draw_circle(c,3,AMBER)
+		c.draw_line(Vector2(-width,y),Vector2(width,y),WHITE,2.8,true)
 
-func _draw() -> void:
-	if not state:
-		return
-	if state.boresight_on_screen and not instruments_only and state.sortie_leg != Sortie.Leg.DONE:
-		draw_circle(state.boresight_screen,10.,DARK,false,3.,true)
-		draw_circle(state.boresight_screen,10.,AMBER,false,1.3,true)
-		draw_circle(state.boresight_screen,1.8,AMBER)
-		if state.store_capacity > 0:
-			for i in 4:
-				var dir := Vector2.RIGHT.rotated(i*PI*.5)
-				draw_line(state.boresight_screen+dir*15.,state.boresight_screen+dir*24.,AMBER,2.,true)
-	var scale_factor := 1.14 if state.large_panel or state.in_cockpit else .985
-	var origin := Vector2(size.x*.5 - 576*scale_factor, size.y-264*scale_factor)
-	draw_set_transform(origin,0,Vector2.ONE*scale_factor)
-	draw_texture_rect(BASE,Rect2(0,0,1152,264),false)
-	var feet := state.alt_m / .3048
-	draw_string(NUM,Vector2(784,171),"%04d" % roundi(feet),HORIZONTAL_ALIGNMENT_CENTER,68,20 if feet>=9999.5 else 24,WHITE)
-	_needle(Vector2(128,166),state.fuel_pct*2.7-135,75)
-	_needle(Vector2(334,143),clampf(state.speed_kn,0,600)*.5-150,93)
-	_needle(Vector2(818,143),feet*.36,92)
-	_attitude(Vector2(576,131))
-	var c := Vector2(1024,166)
-	draw_set_transform(origin+c*scale_factor,-state.heading_rad,Vector2.ONE*scale_factor)
-	draw_texture_rect(ROSE,Rect2(-80,-80,160,160),false)
-	draw_set_transform(origin+c*scale_factor,0,Vector2.ONE*scale_factor)
-	draw_colored_polygon(PackedVector2Array([Vector2(-6,-77),Vector2(6,-77),Vector2(0,-63)]),AMBER)
-	draw_line(Vector2(0,-31),Vector2(0,28),AMBER,6,true)
-	draw_polyline(PackedVector2Array([Vector2(-30,6),Vector2(0,-5),Vector2(30,6)]),AMBER,5,true)
-	draw_line(Vector2(-10,21),Vector2(10,21),AMBER,4,true)
-	draw_set_transform(Vector2.ZERO)
-	if instruments_only:
-		return
-	if state.mission_on:
-		_training(feet)
-	else:
-		_guidance(feet)
+func _paint_bank(c: DrawLayer) -> void:
+	for k in [-60,-45,-30,-20,-10,0,10,20,30,45,60]:
+		var v := Vector2.UP.rotated(deg_to_rad(k))
+		c.draw_line(v*102,v*(87 if k%30==0 else 94),WHITE,2.6,true)
+	c.draw_colored_polygon(PackedVector2Array([Vector2(0,-101),Vector2(-6,-85),Vector2(6,-85)]),WHITE)
+
+## Centro de la bolita respecto de la esfera, de -1 a 1.
+func _tube(at: float) -> Vector2:
+	return Vector2(31.*at,68.-4.*at*at)
+
+func _paint_tube(c: DrawLayer) -> void:
+	var curve := PackedVector2Array()
+	for i in 17:
+		curve.append(_tube(lerpf(-1.14,1.14,i/16.)))
+	c.draw_polyline(curve,INK,18.,true)
+	c.draw_polyline(curve,Color("#d9d2b4"),13.,true)
+	for side: float in [-1.,1.]:
+		c.draw_line(Vector2(8.5*side,61.),Vector2(8.5*side,75.),INK,2.,true)
+
+func _paint_slip(c: DrawLayer) -> void:
+	c.draw_circle(Vector2.ZERO,5.6,INK,true,-1.,true)
+
+func _paint_symbol(c: DrawLayer) -> void:
+	for d in [-1,1]:
+		var points := PackedVector2Array([Vector2(68*d,0),Vector2(20*d,0),Vector2(20*d,10)])
+		c.draw_polyline(points,INK,10,true)
+		c.draw_polyline(points,AMBER,5,true)
+	c.draw_circle(Vector2.ZERO,7,INK)
+	c.draw_circle(Vector2.ZERO,3,AMBER)
+
+func _paint_heading(c: DrawLayer) -> void:
+	c.draw_colored_polygon(PackedVector2Array([Vector2(-6,-77),Vector2(6,-77),Vector2(0,-63)]),AMBER)
+	c.draw_line(Vector2(0,-31),Vector2(0,28),AMBER,6,true)
+	c.draw_polyline(PackedVector2Array([Vector2(-30,6),Vector2(0,-5),Vector2(30,6)]),AMBER,5,true)
+	c.draw_line(Vector2(-10,21),Vector2(10,21),AMBER,4,true)
 
 func _training(feet: float) -> void:
 	var text := "POLÍGONO      GAS %d %%     %d m" % [state.throttle_pct,roundi(feet*.3048)]
@@ -142,16 +256,21 @@ func _training(feet: float) -> void:
 	help += "Mantené para volver" if state.use_pad else "{ui_cancel}  Volver"
 	if not state.assisted:
 		help += "   %+d m/s" % roundi(state.vertical_mps)
-	draw_rect(Rect2(36,32,518,136),DARK)
-	draw_string(NUM,Vector2(57,69),text,HORIZONTAL_ALIGNMENT_LEFT,-1,23,WHITE)
-	draw_string(NUM,Vector2(57,109),info,HORIZONTAL_ALIGNMENT_LEFT,-1,22,AMBER)
-	ControlGlyphs.line(self,FACE,Vector2(57,148),help,22,WHITE,476)
-	var corner := size-Vector2(350,202)
-	draw_rect(Rect2(corner,Vector2(322,154)),DARK)
-	var lock := "FIJADO  %.0f m" % state.lock_dist_m if state.lock_valid else "SIN FIJAR"
-	draw_string(NUM,corner+Vector2(22,40),lock,HORIZONTAL_ALIGNMENT_LEFT,-1,23,AMBER)
-	draw_string(NUM,corner+Vector2(22,85),"BOMBAS        %02d" % state.bombs,HORIZONTAL_ALIGNMENT_LEFT,-1,24,WHITE)
-	draw_string(NUM,corner+Vector2(22,125),"MISILES       %02d" % state.exocets,HORIZONTAL_ALIGNMENT_LEFT,-1,24,WHITE)
+	_polygon.present([text,info,help])
+	_loads.present(["FIJADO  %.0f m" % state.lock_dist_m if state.lock_valid else "SIN FIJAR",state.bombs,state.exocets])
+
+func _paint_polygon(c: DrawLayer, text: String, info: String, help: String) -> void:
+	c.draw_rect(Rect2(36,32,518,136),DARK)
+	c.draw_string(NUM,Vector2(57,69),text,HORIZONTAL_ALIGNMENT_LEFT,-1,23,WHITE)
+	c.draw_string(NUM,Vector2(57,109),info,HORIZONTAL_ALIGNMENT_LEFT,-1,22,AMBER)
+	ControlGlyphs.line(c,FACE,Vector2(57,148),help,22,WHITE,476)
+
+func _paint_loads(c: DrawLayer, lock: String, bombs: int, missiles: int) -> void:
+	var corner := c.size-Vector2(350,202)
+	c.draw_rect(Rect2(corner,Vector2(322,154)),DARK)
+	c.draw_string(NUM,corner+Vector2(22,40),lock,HORIZONTAL_ALIGNMENT_LEFT,-1,23,AMBER)
+	c.draw_string(NUM,corner+Vector2(22,85),"BOMBAS        %02d" % bombs,HORIZONTAL_ALIGNMENT_LEFT,-1,24,WHITE)
+	c.draw_string(NUM,corner+Vector2(22,125),"MISILES       %02d" % missiles,HORIZONTAL_ALIGNMENT_LEFT,-1,24,WHITE)
 
 func _guidance(feet: float) -> void:
 	var left := size.x - 553.0
@@ -169,7 +288,7 @@ func _guidance(feet: float) -> void:
 	if state.naval:
 		return
 	if state.store_capacity > 0:
-		_armament()
+		_arms.present([state.store_label,state.store_capacity,state.bombs,state.gun_rounds])
 	var title := "FORMACIÓN" if state.tanker_ahead else "INGRESO"
 	var hint := "Mantené el rumbo"
 	var leg := state.sortie_leg
@@ -257,10 +376,7 @@ func _guidance(feet: float) -> void:
 			help = "Soltá %s para volver" % follow
 		elif state.bombs == 0:
 			help = "{toggle_camera}   Cambiar vista"
-		draw_rect(Rect2(60,48,473,142),DARK)
-		draw_string(NUM,Vector2(86,84),"PRÁCTICA     /     %02d s" % ceili(state.practice_left),HORIZONTAL_ALIGNMENT_LEFT,-1,22,AMBER)
-		ControlGlyphs.line(self,FACE,Vector2(86,129),help,29,WHITE,423)
-		ControlGlyphs.line(self,NUM,Vector2(86,169),finish+"   Terminar y ver parte",22,Color("#b8dcef"),423)
+		_practice.present([ceili(state.practice_left),help,finish+"   Terminar y ver parte"])
 		if state.watching_load:
 			title = "SOPORTE" if state.bombs else "SUELTA"
 			hint = "{campaign_bomb}   Soltar las bombas" if state.bombs else "Seguís al mando del avión"
@@ -271,47 +387,74 @@ func _guidance(feet: float) -> void:
 		title = "FUEGO AMIGO"
 		hint = "Misión fallida"
 		course = "CESE DE FUEGO"
-	draw_rect(Rect2(left,48,493,142),DARK)
-	draw_rect(Rect2(left,48,5,142),AMBER)
+	_brief.present([left,title,hint])
 	if lesson:
-		draw_rect(Rect2(left,185,493,5),Color("#455565"))
-		draw_rect(Rect2(left,185,493*state.lesson_progress,5),AMBER)
-	draw_string(NUM,Vector2(left+28,84),title,HORIZONTAL_ALIGNMENT_LEFT,-1,22,AMBER)
-	draw_string(NUM,Vector2(left+244,84),"%.1f KM" % (state.target_dist_m/1000),HORIZONTAL_ALIGNMENT_RIGHT,220,23,WHITE)
-	ControlGlyphs.line(self,FACE,Vector2(left+28,129),hint,30,WHITE,441)
-	var gap := 416. - NUM.get_string_size(power,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
-	ControlGlyphs.line(self,NUM,Vector2(left+28,169),course,23,Color("#b8dcef"),gap)
-	draw_string(NUM,Vector2(left+204,169),power,HORIZONTAL_ALIGNMENT_RIGHT,260,22,WHITE)
+		_lesson.present([left,state.lesson_progress])
+	_range.present([left,"%.1f KM" % (state.target_dist_m/1000)])
+	_course.present([left,course,power])
 	if leg in [Sortie.Leg.CHOICE,Sortie.Leg.IDENTIFY]:
-		var opt := "Esperar" if leg == Sortie.Leg.CHOICE else "Mercante"
 		var available := leg == Sortie.Leg.CHOICE or state.can_identify
-		var k := Vector2(size.x*.5,86)
-		draw_rect(Rect2(k-Vector2(344,38),Vector2(688,126)),DARK)
 		var call := "Informá lo que ves" if leg == Sortie.Leg.CHOICE else "Se distingue el mercante" if available else "Acercate y mantené la altura indicada"
 		if state.sight > 0. and not available:
 			call = "Mantené el buque a la vista"
-			draw_rect(Rect2(k+Vector2(-344,84),Vector2(688*state.sight,4)),AMBER)
-		draw_string(FACE,k-Vector2(338,-5),call,HORIZONTAL_ALIGNMENT_CENTER,676,29,WHITE)
-		ControlGlyphs.line(self,FACE,k+Vector2(-310,60),"{reply_first}   Sin confirmar",30,AMBER,314)
-		ControlGlyphs.line(self,FACE,k+Vector2(35,60),"{reply_second}   "+opt,30,AMBER if available else Color("#adb3b9"),291)
+			_seen.present([state.sight])
+		_choice.present(["Esperar" if leg == Sortie.Leg.CHOICE else "Mercante",available,call])
 	_warning(left,feet,pull)
+
+func _paint_practice(c: DrawLayer, seconds: int, help: String, finish: String) -> void:
+	c.draw_rect(Rect2(60,48,473,142),DARK)
+	c.draw_string(NUM,Vector2(86,84),"PRÁCTICA     /     %02d s" % seconds,HORIZONTAL_ALIGNMENT_LEFT,-1,22,AMBER)
+	ControlGlyphs.line(c,FACE,Vector2(86,129),help,29,WHITE,423)
+	ControlGlyphs.line(c,NUM,Vector2(86,169),finish,22,Color("#b8dcef"),423)
+
+func _paint_brief(c: DrawLayer, left: float, title: String, hint: String) -> void:
+	c.draw_rect(Rect2(left,48,493,142),DARK)
+	c.draw_rect(Rect2(left,48,5,142),AMBER)
+	c.draw_string(NUM,Vector2(left+28,84),title,HORIZONTAL_ALIGNMENT_LEFT,-1,22,AMBER)
+	ControlGlyphs.line(c,FACE,Vector2(left+28,129),hint,30,WHITE,441)
+
+func _paint_lesson(c: DrawLayer, left: float, progress: float) -> void:
+	c.draw_rect(Rect2(left,185,493,5),Color("#455565"))
+	c.draw_rect(Rect2(left,185,493*progress,5),AMBER)
+
+func _paint_range(c: DrawLayer, left: float, text: String) -> void:
+	c.draw_string(NUM,Vector2(left+244,84),text,HORIZONTAL_ALIGNMENT_RIGHT,220,23,WHITE)
+
+func _paint_course(c: DrawLayer, left: float, course: String, power: String) -> void:
+	var gap := 416. - NUM.get_string_size(power,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
+	ControlGlyphs.line(c,NUM,Vector2(left+28,169),course,23,Color("#b8dcef"),gap)
+	c.draw_string(NUM,Vector2(left+204,169),power,HORIZONTAL_ALIGNMENT_RIGHT,260,22,WHITE)
+
+func _paint_choice(c: DrawLayer, opt: String, available: bool, call: String) -> void:
+	var k := Vector2(c.size.x*.5,86)
+	c.draw_rect(Rect2(k-Vector2(344,38),Vector2(688,126)),DARK)
+	c.draw_string(FACE,k-Vector2(338,-5),call,HORIZONTAL_ALIGNMENT_CENTER,676,29,WHITE)
+	ControlGlyphs.line(c,FACE,k+Vector2(-310,60),"{reply_first}   Sin confirmar",30,AMBER,314)
+	ControlGlyphs.line(c,FACE,k+Vector2(35,60),"{reply_second}   "+opt,30,AMBER if available else Color("#adb3b9"),291)
+
+func _paint_seen(c: DrawLayer, sight: float) -> void:
+	c.draw_rect(Rect2(c.size.x*.5-344,170,688*sight,4),AMBER)
 
 ## Mantener libre el centro de la pantalla. La marca de la palanca se
 ## adelanta a la barra de la turbina durante un cambio de régimen.
 func _test_flight(left: float) -> void:
 	var seconds := int(state.mission_time_s)
-	draw_set_transform(Vector2(left,48))
-	draw_rect(Rect2(0,0,493,142),DARK)
-	draw_rect(Rect2(0,0,5,142),AMBER)
-	draw_string(NUM,Vector2(26,35),"VUELO DE PRUEBA",HORIZONTAL_ALIGNMENT_LEFT,-1,21,AMBER)
-	draw_string(NUM,Vector2(303,35),"%02d:%02d" % [seconds/60,seconds%60],HORIZONTAL_ALIGNMENT_RIGHT,164,21,WHITE)
-	draw_string(NUM,Vector2(26,76),"%03d kt    %+.1f G    %+d m/s" % [roundi(state.speed_kn),state.g_load,roundi(state.vertical_mps)],HORIZONTAL_ALIGNMENT_LEFT,-1,25,WHITE)
-	draw_string(NUM,Vector2(26,119),"GAS %3d %%" % roundi(state.throttle_pct),HORIZONTAL_ALIGNMENT_LEFT,-1,21,WHITE)
-	draw_rect(Rect2(170,104,294,12),Color("#364451"))
-	draw_rect(Rect2(170,104,2.94*state.engine_pct,12),Color("#a3d3ed"))
-	var at := 170.+2.94*state.throttle_pct
-	draw_line(Vector2(at,99),Vector2(at,121),AMBER,4)
-	draw_set_transform(Vector2.ZERO)
+	_trial.present([left,"%02d:%02d" % [seconds/60,seconds%60],
+		"%03d kt    %+.1f G    %+d m/s" % [roundi(state.speed_kn),state.g_load,roundi(state.vertical_mps)],
+		state.throttle_pct,snappedf(state.engine_pct,.01)])
+
+func _paint_trial(c: DrawLayer, left: float, time: String, numbers: String, gas: float, engine: float) -> void:
+	c.draw_set_transform(Vector2(left,48))
+	c.draw_rect(Rect2(0,0,493,142),DARK)
+	c.draw_rect(Rect2(0,0,5,142),AMBER)
+	c.draw_string(NUM,Vector2(26,35),"VUELO DE PRUEBA",HORIZONTAL_ALIGNMENT_LEFT,-1,21,AMBER)
+	c.draw_string(NUM,Vector2(303,35),time,HORIZONTAL_ALIGNMENT_RIGHT,164,21,WHITE)
+	c.draw_string(NUM,Vector2(26,76),numbers,HORIZONTAL_ALIGNMENT_LEFT,-1,25,WHITE)
+	c.draw_string(NUM,Vector2(26,119),"GAS %3d %%" % roundi(gas),HORIZONTAL_ALIGNMENT_LEFT,-1,21,WHITE)
+	c.draw_rect(Rect2(170,104,294,12),Color("#364451"))
+	c.draw_rect(Rect2(170,104,2.94*engine,12),Color("#a3d3ed"))
+	var at := 170.+2.94*gas
+	c.draw_line(Vector2(at,99),Vector2(at,121),AMBER,4)
 
 func _warning(left: float, feet: float, pull: String) -> void:
 	var warning := ""
@@ -326,38 +469,41 @@ func _warning(left: float, feet: float, pull: String) -> void:
 	if feet < 134:
 		warning = "¡ALTURA!    "+pull+"   SUBÍ"
 	if warning != "":
-		draw_rect(Rect2(left,196,493,60),Color("#812e20"))
-		ControlGlyphs.line(self,FACE,Vector2(left+18,236),warning,29,WHITE,457,HORIZONTAL_ALIGNMENT_CENTER)
+		_alert.present([left,warning])
+
+func _paint_alert(c: DrawLayer, left: float, warning: String) -> void:
+	c.draw_rect(Rect2(left,196,493,60),Color("#812e20"))
+	ControlGlyphs.line(c,FACE,Vector2(left+18,236),warning,29,WHITE,457,HORIZONTAL_ALIGNMENT_CENTER)
 
 ## Indicador de práctica inspirado en el tablero. Contador de rodillos,
 ## lámparas de carga y dos tornillos, con las mismas tintas de las esferas.
-func _armament() -> void:
-	var p := Vector2(size.x-306.,size.y-171.)
-	draw_rect(Rect2(p-Vector2(4,4),Vector2(274,151)),Color("#090f13"))
-	draw_rect(Rect2(p,Vector2(266,143)),Color("#272e31"))
-	draw_rect(Rect2(p,Vector2(266,143)),Color("#596267"),false,2.)
+func _paint_arms(c: DrawLayer, label: String, capacity: int, bombs: int, rounds: int) -> void:
+	var p := Vector2(c.size.x-306.,c.size.y-171.)
+	c.draw_rect(Rect2(p-Vector2(4,4),Vector2(274,151)),Color("#090f13"))
+	c.draw_rect(Rect2(p,Vector2(266,143)),Color("#272e31"))
+	c.draw_rect(Rect2(p,Vector2(266,143)),Color("#596267"),false,2.)
 	for x in [15.,251.]:
 		for y in [14.,129.]:
 			var bolt := p+Vector2(x,y)
-			draw_circle(bolt,5.,Color("#838885"))
-			draw_line(bolt-Vector2(3,2),bolt+Vector2(3,2),INK,2.)
-	draw_string(NUM,p+Vector2(31,46),state.store_label,HORIZONTAL_ALIGNMENT_LEFT,84,22,WHITE)
-	var count := mini(5,state.store_capacity)
+			c.draw_circle(bolt,5.,Color("#838885"))
+			c.draw_line(bolt-Vector2(3,2),bolt+Vector2(3,2),INK,2.)
+	c.draw_string(NUM,p+Vector2(31,46),label,HORIZONTAL_ALIGNMENT_LEFT,84,22,WHITE)
+	var count := mini(5,capacity)
 	for i in count:
 		var lamp := p+Vector2(125.+101.*(i+.5)/count,38.)
-		draw_circle(lamp,13.,Color("#636867"))
-		draw_circle(lamp,11.,INK)
-		draw_circle(lamp,8.,AMBER if i < state.bombs else Color("#503c29"))
-		if i < state.bombs:
-			draw_circle(lamp-Vector2(2,2),3.,WHITE)
-	draw_line(p+Vector2(20,70),p+Vector2(246,70),Color("#5e686c"),1.5)
-	draw_string(NUM,p+Vector2(31,113),"CAÑÓN",HORIZONTAL_ALIGNMENT_LEFT,-1,22,WHITE)
-	var digits := "%03d" % clampi(state.gun_rounds,0,999)
+		c.draw_circle(lamp,13.,Color("#636867"))
+		c.draw_circle(lamp,11.,INK)
+		c.draw_circle(lamp,8.,AMBER if i < bombs else Color("#503c29"))
+		if i < bombs:
+			c.draw_circle(lamp-Vector2(2,2),3.,WHITE)
+	c.draw_line(p+Vector2(20,70),p+Vector2(246,70),Color("#5e686c"),1.5)
+	c.draw_string(NUM,p+Vector2(31,113),"CAÑÓN",HORIZONTAL_ALIGNMENT_LEFT,-1,22,WHITE)
+	var digits := "%03d" % clampi(rounds,0,999)
 	for i in 3:
 		var origin := p+Vector2(122+36*i,82)
-		draw_rect(Rect2(origin,Vector2(33,43)),Color("#0b1013"))
-		draw_string(NUM,origin+Vector2(0,32),digits[i],HORIZONTAL_ALIGNMENT_CENTER,33,30,WHITE if state.gun_rounds else AMBER)
-		draw_line(origin+Vector2(0,22),origin+Vector2(33,22),Color("#32332f88"),2.)
+		c.draw_rect(Rect2(origin,Vector2(33,43)),Color("#0b1013"))
+		c.draw_string(NUM,origin+Vector2(0,32),digits[i],HORIZONTAL_ALIGNMENT_CENTER,33,30,WHITE if rounds else AMBER)
+		c.draw_line(origin+Vector2(0,22),origin+Vector2(33,22),Color("#32332f88"),2.)
 
 func _refuel(pull: String, push: String) -> void:
 	var e := state.refuel_error
@@ -414,36 +560,50 @@ func _refuel(pull: String, push: String) -> void:
 			cue = (increase if gas<38 else reduce)+"   Gas al 50 %"
 	# Agujas cruzadas. Cada una indica hacia dónde mover el morro. El
 	# círculo corresponde a la tolerancia de captura de este perfil.
-	var origin := Vector2(size.x-615.,41.)
-	draw_set_transform(origin)
-	draw_rect(Rect2(0,0,566,181),INK)
-	draw_rect(Rect2(3,3,560,175),Color("#303a40"))
-	draw_rect(Rect2(6,6,554,169),DARK)
-	var c := Vector2(92.,90.)
-	draw_circle(c,76,Color("#647077"),true,-1,true)
-	draw_circle(c,73,INK,true,-1,true)
-	draw_circle(c,66,Color("#222b2d"),true,-1,true)
-	for i in 24:
-		var v := Vector2.UP.rotated(i*TAU/24.)
-		draw_line(c+v*64.,c+v*(52. if i%6==0 else 59.),WHITE,2.,true)
-	draw_circle(c,17.,Color("#c1bca6"),false,2.,true)
+	_drogue.present()
 	var aim := align.limit_length(1.6*state.basket_radius)*17./state.basket_radius
 	aim += align.normalized()*24.*smoothstep(state.basket_radius*1.6,4.,shift)
-	draw_line(c+Vector2(aim.x,-43.),c+Vector2(aim.x,43.),tone,3.,true)
-	draw_line(c+Vector2(-43.,aim.y),c+Vector2(43.,aim.y),tone,3.,true)
-	draw_circle(c,3.,WHITE)
-	draw_string(NUM,Vector2(188,41),state.refuel_call+"   /   "+status,HORIZONTAL_ALIGNMENT_LEFT,359,21,tone)
-	ControlGlyphs.line(self,FACE,Vector2(188,89),cue,25,WHITE,356)
+	_cross.present([aim.snappedf(1./32.),tone])
 	var meters := "%.1f m" % maxf(0.,e.x) if e.x<10. else "%d m" % roundi(e.x)
 	var data := "GAS %02d %%  %s  %+.1f m/s" % [gas,meters,state.closure_mps]
 	if phase in [RefuelFlight.Phase.FULL,RefuelFlight.Phase.TRANSFER,RefuelFlight.Phase.RECOVER,RefuelFlight.Phase.DEPART]:
 		data = "GAS %02d %%     CARGA %d %%" % [gas,floori(state.refuel_fraction*100.)]
-	draw_string(NUM,Vector2(188,131),data,HORIZONTAL_ALIGNMENT_LEFT,-1,21,Color("#d0ddd9"))
+	_fueling.present([state.refuel_call+"   /   "+status,tone,cue,lamp])
+	_flow.present([data,snappedf(state.refuel_fraction,1./2048.)])
+
+const DROGUE := Vector2(92.,90.)
+
+func _paint_drogue(c: DrawLayer) -> void:
+	c.draw_set_transform(Vector2(c.size.x-615.,41.))
+	c.draw_rect(Rect2(0,0,566,181),INK)
+	c.draw_rect(Rect2(3,3,560,175),Color("#303a40"))
+	c.draw_rect(Rect2(6,6,554,169),DARK)
+	c.draw_circle(DROGUE,76,Color("#647077"),true,-1,true)
+	c.draw_circle(DROGUE,73,INK,true,-1,true)
+	c.draw_circle(DROGUE,66,Color("#222b2d"),true,-1,true)
+	for i in 24:
+		var v := Vector2.UP.rotated(i*TAU/24.)
+		c.draw_line(DROGUE+v*64.,DROGUE+v*(52. if i%6==0 else 59.),WHITE,2.,true)
+	c.draw_circle(DROGUE,17.,Color("#c1bca6"),false,2.,true)
+
+func _paint_cross(c: DrawLayer, aim: Vector2, tone: Color) -> void:
+	c.draw_set_transform(Vector2(c.size.x-615.,41.))
+	c.draw_line(DROGUE+Vector2(aim.x,-43.),DROGUE+Vector2(aim.x,43.),tone,3.,true)
+	c.draw_line(DROGUE+Vector2(-43.,aim.y),DROGUE+Vector2(43.,aim.y),tone,3.,true)
+	c.draw_circle(DROGUE,3.,WHITE)
+
+func _paint_fueling(c: DrawLayer, status: String, tone: Color, cue: String, lamp: int) -> void:
+	c.draw_set_transform(Vector2(c.size.x-615.,41.))
+	c.draw_string(NUM,Vector2(188,41),status,HORIZONTAL_ALIGNMENT_LEFT,359,21,tone)
+	ControlGlyphs.line(c,FACE,Vector2(188,89),cue,25,WHITE,356)
 	for k in 3:
 		var pos := Vector2(198+24*k,154)
 		var lens: Color = [AMBER,Color("#71f794"),Color("#ff6648")][k]
-		draw_circle(pos,9.,Color("#454744"),true,-1,true)
-		draw_circle(pos,7.,lens if k==lamp else lens.darkened(.81),true,-1,true)
-	draw_rect(Rect2(271,151,264,6),Color("#455565"))
-	draw_rect(Rect2(271,151,264*state.refuel_fraction,6),WHITE)
-	draw_set_transform(Vector2.ZERO)
+		c.draw_circle(pos,9.,Color("#454744"),true,-1,true)
+		c.draw_circle(pos,7.,lens if k==lamp else lens.darkened(.81),true,-1,true)
+
+func _paint_flow(c: DrawLayer, data: String, fraction: float) -> void:
+	c.draw_set_transform(Vector2(c.size.x-615.,41.))
+	c.draw_string(NUM,Vector2(188,131),data,HORIZONTAL_ALIGNMENT_LEFT,-1,21,Color("#d0ddd9"))
+	c.draw_rect(Rect2(271,151,264,6),Color("#455565"))
+	c.draw_rect(Rect2(271,151,264*fraction,6),WHITE)

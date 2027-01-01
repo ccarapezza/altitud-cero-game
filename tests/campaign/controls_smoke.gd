@@ -130,7 +130,7 @@ func _test() -> void:
 	_key(KEY_ESCAPE)
 	check(menu.page == &"home","volver desde la configuración recupera la portada")
 	game.choose(&"brief")
-	while game._crew_loader.loading() or game.menu.sheet.is_processing():
+	while game._preparing() or game.menu.sheet.is_processing():
 		await get_tree().process_frame
 	_key(KEY_V)
 	check(game.menu.sheet.index == 1,"la tecla reasignada cambia de lámina")
@@ -198,6 +198,22 @@ func _test() -> void:
 	_key(KEY_ENTER)
 	Bindings.reload_bindings()
 	check(_label(&"pitch_down",true) == "L↓" and _label(&"campaign_bomb",true) == "LB" and _label(&"campaign_bomb",false) == "B","restablecer recupera todas las acciones originales")
+	# El timón comparte la palanca derecha con el cursor del radar.
+	check(_label(&"yaw_left",false) == "," and _label(&"yaw_right",true) == "R→" and _label(&"cursor_right",true) == "R→",
+		"el timón tiene tecla y palanca propias en vuelo")
+	# Archivo guardado antes de que existiera el timón, con las palancas cruzadas.
+	var old := ConfigFile.new()
+	old.set_value("mando","roll_left",-3)
+	old.set_value("mando","roll_right",3)
+	old.set_value("mando","cursor_left",-1)
+	old.set_value("mando","cursor_right",1)
+	old.set_value("teclado","toggle_camera",KEY_COMMA)
+	old.save(Bindings.config_path)
+	Bindings.reload_bindings()
+	check(_label(&"roll_left",true) == "R←" and _label(&"cursor_right",true) == "L→" and _label(&"toggle_camera",false) == ","
+		and _label(&"yaw_left",true) == "L←" and _label(&"yaw_right",true) == "L→" and _label(&"yaw_left",false) == "C",
+		"un archivo anterior conserva lo elegido y el timón toma el control libre")
+	Bindings.reset_all()
 	# Probar además el polígono independiente. Primero liberamos el gatillo.
 	var stick := InputEventJoypadMotion.new()
 	stick.axis = JOY_AXIS_RIGHT_Y

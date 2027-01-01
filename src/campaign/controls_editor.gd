@@ -32,6 +32,10 @@ func _ready() -> void:
 	size = Vector2(1640,956)
 	Bindings.changed.connect(queue_redraw)
 
+## Las filas se ajustan para que los grupos largos no tapen los botones de abajo.
+static func row_height(id: int) -> float:
+	return minf(54.,495./Bindings.ACTIONS[id].size())
+
 func focus(action: StringName) -> void:
 	focused = action
 	_message = ""
@@ -142,12 +146,13 @@ func _draw() -> void:
 	draw_string(MONO,Vector2(26,332),"ACCIÓN",HORIZONTAL_ALIGNMENT_LEFT,-1,20,PALE)
 	draw_string(MONO,Vector2(481,332),"TECLADO",HORIZONTAL_ALIGNMENT_CENTER,213,20,PALE if Bindings.use_pad else GOLD)
 	draw_string(MONO,Vector2(709,332),"JOYSTICK",HORIZONTAL_ALIGNMENT_CENTER,213,20,GOLD if Bindings.use_pad else PALE)
-	var y := 380.
+	var row := row_height(group)
+	var y := 353.+row*.5
 	for action: StringName in Bindings.ACTIONS[group]:
 		var pattern := "{"+String(action)+"}"
 		ControlGlyphs.line(self,TEXT,Vector2(481,y),pattern,25,PAPER,213,HORIZONTAL_ALIGNMENT_CENTER,ControlGlyphs.Device.KEYBOARD)
 		ControlGlyphs.line(self,TEXT,Vector2(709,y),pattern,25,PAPER,213,HORIZONTAL_ALIGNMENT_CENTER,ControlGlyphs.Device.PAD)
-		y += 54.
+		y += row
 	_panel()
 
 func _panel() -> void:

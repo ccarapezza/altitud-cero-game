@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Altitud Cero · GDD de preproducción</title>
 <link rel="stylesheet" href="assets/altitud.css">
+<link rel="stylesheet" href="assets/vuelo.css">
+<script defer src="assets/vuelo-datos.js"></script>
+<script defer src="assets/vuelo.js"></script>
 </head>
 <body>
 <div id="prog"></div>
@@ -32,6 +35,7 @@
   <div class="metabar">
     <a class="chip" href="#godot">Ver el juego</a>
     <a class="chip" href="#controles">Teclado y joystick</a>
+    <a class="chip" href="#aviones">Aviones · Física y vuelo</a>
     <a class="chip" href="#motor">Motor y POC</a>
     <a class="chip" href="#m1">Trueno · 2 min 53 s</a>
     <a class="chip" href="#m2">Sheffield · 47 s</a>
@@ -54,7 +58,7 @@
   <div class="kicker">Qué juego queremos hacer</div>
   <h2>Volar bajo y volver</h2>
   <p class="lead">Juego de combate aéreo 3D para una persona, desde la perspectiva de aviadores argentinos en la Guerra de Malvinas. Combina la respuesta inmediata de un arcade con la inercia de un avión que exige atención. Apunta a quien disfruta de pilotar y quiere entender qué vivieron las personas detrás de cada salida.</p>
-  <p><strong>Primera salida jugable.</strong> La campaña y el polígono comparten el <a href="#vuelo-v2">modelo de vuelo del A-4B</a>. En el menú podés iniciar Trueno, practicar el combate, leer el archivo o cambiar los ajustes. Las otras cinco salidas siguen en diseño.</p>
+  <p><strong>Dos salidas jugables.</strong> Volás el A-4B en <a href="#m1">Trueno</a> y el Super Étendard en <a href="#m2">Sheffield</a>. El polígono comparte el <a href="#vuelo-v2">modelo de vuelo del A-4B</a>. El vuelo libre usa el mismo Super Étendard que la segunda misión. <a href="#aviones">Comparar los perfiles</a>.</p>
   <div class="grid g2">
     <div class="card pillar"><h4>Altura que se siente</h4><p>La sombra se acerca, la espuma se acelera y cambia el aire. Incluso con la interfaz oculta se debe poder distinguir el vuelo alto del rasante.</p></div>
     <div class="card pillar"><h4>Una decisión a la vez</h4><p>El avión requiere correcciones pequeñas. Durante ese esfuerzo una voz pide una sola cosa y deja tiempo para responder.</p></div>
@@ -176,7 +180,8 @@
     <figcaption><a href="estudio/vuelo-godot.mp4">Ver MP4 · 23 s</a> · <a href="estudio/vuelo-godot.mp4#t=4">Ver el cruce de las nubes</a> · Trueno en Godot con entradas de teclado simuladas. El avión sale de la picada a unos 23 metros del mar.</figcaption>
   </figure>
   <p>Probá un <strong>tonel</strong> manteniendo A o D y un <strong>rulo</strong> manteniendo S. Para virar, incliná las alas con un toque y tirá enseguida. W baja el morro. E y Q regulan el gas. C cambia la vista, H abre la ayuda y Esc pausa la campaña.</p>
-  <p>Con <strong>Mandos asistidos</strong>, soltá cuando la guía pida nivelar. En <strong>manual</strong>, un toque de alabeo deja el avión inclinado. Compensá la altura tirando suavemente y enderezá las alas con un toque opuesto. La velocidad vertical junto al gas indica si seguís bajando.</p>
+  <p>El <strong>timón</strong> (<code>,</code> y <code>.</code>, o la palanca derecha) corre el morro sin inclinar del todo el avión. Sirve para corregir la puntería del cañón. La bolita bajo el horizonte artificial muestra el derrape.</p>
+  <p>Con <strong>Mandos asistidos</strong>, soltá cuando la guía pida nivelar. El avión acompaña la maniobra y vuelve al horizonte de a poco, salvo que el mar esté cerca. En <strong>manual</strong>, un toque de alabeo deja el avión inclinado. Compensá la altura tirando suavemente y enderezá las alas con un toque opuesto. La velocidad vertical junto al gas indica si seguís bajando.</p>
   <p>La cámara sigue la trayectoria incluso al pasar por la vertical. El campo visual, el viento, las crestas del mar y el rocío ayudan a percibir la velocidad. La respuesta y la tolerancia a la carga se ajustaron para un juego de acción. Los valores del perfil son aproximaciones de juego.</p>
   <p>En ambas pasadas mantené Espacio o X para mirar el contacto. Al soltar, recuperás tu encuadre. Durante la primera podés soltar con B o LB. En la segunda tenés disponible el cañón con F o RB. Se puede regresar sin usar ninguno de los dos.</p>
   <p><strong>Polígono de vuelo → Observación</strong> conserva el tutorial original. Con 1 comunicás la duda y con 2 pedís tiempo. Cuando se distinguen las grúas y el puente del <a href="#formosa">buque</a>, 2 permite informar «Mercante».</p>
@@ -186,7 +191,7 @@
 <section id="motor">
   <div class="kicker">Decisión técnica · implementada</div>
   <h2>Godot en este repositorio</h2>
-  <p class="lead">Mantener <strong>Godot 4.6.3 estable, Forward+, GDScript tipado y PC</strong> para la primera entrega. Es la versión local con la que se verificó la base. Para evaluar el estilo y el rendimiento, probar una compilación de distribución en una máquina concreta.</p>
+  <p class="lead">Mantener <strong>Godot 4.8 estable, Forward+, GDScript tipado y PC</strong> para la primera entrega. Es la versión local con la que se verificó la base. Para evaluar el estilo y el rendimiento, probar una compilación de distribución en una máquina concreta.</p>
   <table class="tbl">
     <thead><tr><th>Camino</th><th>Qué conserva</th><th>Mayor costo o riesgo</th><th>Decisión</th></tr></thead>
     <tbody>
@@ -196,7 +201,7 @@
     </tbody>
   </table>
   <h3>Qué está probado</h3>
-  <p>Para verificar la campaña local, ejecutá <code>bash tools/check.sh</code> con Godot 4.6.3. La etiqueta <code>prototipo-v0</code> corresponde al prototipo anterior.</p>
+  <p>Para verificar la campaña local, ejecutá <code>bash tools/check.sh</code> con Godot 4.8. La etiqueta <code>prototipo-v0</code> corresponde al prototipo anterior.</p>
   <p>Los once bloques de <code>tools/check.sh</code> cubren el laboratorio y las escenas jugables por separado. Se conservan las nueve trazas del POC. La prueba del A-4B mide el viraje, la cámara, las correcciones de palanca y la recuperación de pérdida. En campaña se comprueban el diálogo, las cámaras, las pausas y los retratos. <code>TruenoSmoke</code> prueba la misión con suelta y ráfaga, repite ambas pasadas sin disparar y comprueba el cierre en tierra. El tutorial de observación se recorre con y sin asistencia. <code>FormosaSmoke</code> comprueba el daño, el hundimiento, el fallo por fuego amigo y el reintento. La del escolta verifica separación, cobertura, reunión y materiales importados. La del mar recorre la pasada libre y comprueba el oleaje, el spray y el audio. Queda pendiente probarlo con personas, medir GPU y verificar una exportación.</p>
   <p>Hay dos excepciones conocidas a las reglas de capas. Un sistema todavía consulta la entrada directamente y el director mueve la cámara. Resolverlas al tocar esos límites. La <a href="arquitectura.html#plan">arquitectura v0.2</a> ya proponía migrar por fases. Esta revisión adelanta el flujo mínimo de la fase E y la prueba de estilo. Con sus resultados se decidirá qué partes de C y D hacen falta para producir más contenido.</p>
 </section>
@@ -214,7 +219,18 @@
       <tr><td class="hl">Progreso y entrega</td><td>Preferencias locales de control, movimiento, HUD, voces, subtítulos y volumen. El resultado se consulta al volver.</td><td>Faltan persistencia de progreso, localización y exportación de distribución.</td></tr>
     </tbody>
   </table>
-  <p>Los <a href="aviones.html">perfiles de aeronaves</a> son objetivos de diseño. Hay un perfil de vuelo principal. Las fichas previas de sistemas y pilotos aportan hipótesis. El estado se verifica en las escenas, recursos y pruebas de esta versión.</p>
+</section>
+
+<section id="aviones">
+  <div class="kicker">Aviones · Ajustes de campaña</div>
+  <h2>Física y vuelo</h2>
+  <p class="lead">El <a href="aviones.html#a4b">A-4B</a> entra en alabeo antes y acelera con menos demora. En el <a href="aviones.html#sue">Super Étendard</a> conviene anticipar el gas y dejar más espacio para salir de una picada. Ambos usan <a href="../src/sim/flight/jet_dynamics.gd">JetDynamics</a> y permiten completar toneles y rulos.</p>
+  <div data-vuelo="resumen"></div>
+  <p>Son parámetros de juego. La velocidad de referencia regula la respuesta de la palanca. La misión determina cómo empieza el vuelo. El ángulo de ataque es el ángulo entre el morro y la trayectoria. Cuando supera el valor crítico, el avión entra en pérdida.</p>
+  <p><a href="aviones.html#fisica">Ver todos los ajustes y sus archivos de Godot</a> · <a href="aviones.html#ensayo">Comparar el alabeo en el tiempo</a></p>
+  <h3>Apoyo y aeronaves pendientes</h3>
+  <p>El <a href="aviones.html#kc130">KC-130H</a> mantiene altura y velocidad durante la carga. El TC-70 y el TC-69 tienen <a href="aviones.html#cisternas">perfiles de encuentro</a>. El <a href="aviones.html#neptune">Neptune</a> sólo participa en la cinemática.</p>
+  <p>Quedan sin perfil de vuelo el <a href="aviones.html#machi">MB-339A</a>, el <a href="aviones.html#pucara">Pucará</a>, el <a href="aviones.html#a4c">A-4C</a>, el <a href="aviones.html#scout">Scout</a> y el <a href="aviones.html#harrier">Sea Harrier</a>.</p>
 </section>
 
 <section id="m1">
@@ -365,7 +381,7 @@
     <figure class="study"><a href="estudio/sue-carga.webp"><img src="estudio/sue-carga.webp" width="1600" height="900" loading="lazy" alt="Vista de frente con el AM39 a la derecha del piloto y el depósito a su izquierda"></a><figcaption>Tab o X del mando cambia de lámina. <a href="estudio/sue-vientre.webp">Ver la carga y las marcas inferiores</a>.</figcaption></figure>
   </div>
   <h3>Un tonel y una aceleración</h3>
-  <p>Con los mismos 400 nudos de entrada, el A-4B de Trueno completa el tonel en <strong>2,07 s</strong> y el Super Étendard en <strong>2,94 s</strong>. Al tirar de la palanca, el avión naval describe un arco más abierto. En la prueba de aceleración la marca ámbar indica el gas pedido y el relleno celeste muestra la respuesta de la turbina.</p>
+  <p>Con los mismos 400 nudos de entrada, el A-4B de Trueno completa el tonel en <strong>2,09 s</strong> y el Super Étendard en <strong>3,01 s</strong>. Al tirar de la palanca, el avión naval describe un arco más abierto. En la prueba de aceleración la marca ámbar indica el gas pedido y el relleno celeste muestra la respuesta de la turbina.</p>
   <div class="grid g2">
     <figure class="study"><a href="estudio/sue-vuelo.webp"><img src="estudio/sue-vuelo.webp" width="1600" height="900" loading="lazy" alt="La vista de seguimiento muestra velocidad, carga, ascenso y régimen en un panel lateral"></a><figcaption>Seguimiento · la tobera cambia con el régimen del motor. <a href="estudio/sue-deriva.webp">Detalle del timón y del número naval</a>.</figcaption></figure>
     <figure class="study"><a href="estudio/sue-interior.webp"><img src="estudio/sue-interior.webp" width="1600" height="900" loading="lazy" alt="Vista desde el casco del piloto con montantes, cristal del colimador y cinco relojes"></a><figcaption>Cabina · el colimador queda apagado. Los cinco instrumentos son comunes a la campaña.</figcaption></figure>
@@ -376,7 +392,7 @@
 <section id="campana">
   <div class="kicker">Campaña propuesta · alcance por validar</div>
   <h2>Seis salidas, cuatro aviones</h2>
-  <p id="aviones">Conservar el orden de la campaña existente. La tabla describe intenciones dramáticas. Los hechos, las variantes y sus fuentes se revisan en <a href="misiones.html">Misiones</a>. Producir primero aquello que se pueda reutilizar.</p>
+  <p>La tabla describe las intenciones dramáticas de la campaña. Consultá los <a href="#aviones">perfiles de vuelo asignados</a> y los hechos, variantes y fuentes de cada salida en <a href="misiones.html">Misiones</a>.</p>
   <table class="tbl">
     <thead><tr><th>Salida</th><th>Avión previsto</th><th>Qué cambia para quien juega</th><th>Costo nuevo</th></tr></thead>
     <tbody>
@@ -430,7 +446,7 @@
   <h2>Antes de anunciar en Steam</h2>
   <p><strong>Primero una versión privada.</strong> Proponer Windows x64 como primer objetivo comercial y usar Linux para desarrollo y validación local. Confirmar plataformas y hardware antes de prometer compatibilidad. Quedan por definir equipo, presupuesto, precio e idiomas comerciales. Usar castellano rioplatense de origen y preparar una segunda lengua desde las primeras pantallas.</p>
   <ol>
-    <li>Instalar plantillas que coincidan con el motor y crear un perfil de distribución. Revisar el contenido del paquete y excluir laboratorio, pruebas, referencias y complementos que no use el juego. Mantener las credenciales locales. Validar en otra PC sin editor, con partida nueva, carga y arranque sin red. <a href="https://docs.godotengine.org/en/4.6/tutorials/export/exporting_projects.html">Exportación de Godot 4.6</a>.</li>
+    <li>Instalar plantillas que coincidan con el motor y crear un perfil de distribución. Revisar el contenido del paquete y excluir laboratorio, pruebas, referencias y complementos que no use el juego. Mantener las credenciales locales. Validar en otra PC sin editor, con partida nueva, carga y arranque sin red. <a href="https://docs.godotengine.org/en/4.8/tutorials/export/exporting_projects.html">Exportación de Godot 4.8</a>.</li>
     <li>Inventariar autoría, permiso comercial y créditos de modelos, fotos, fuentes, voces, música, motor y extensiones. Mantener los bocetos en documentación. Si se entrega contenido creado con asistencia de IA al jugador, revisar y completar la declaración aplicable del <a href="https://partner.steamgames.com/doc/gettingstarted/contentsurvey">cuestionario de contenido</a>.</li>
     <li>Con la prueba aprobada, preparar el alta del titular, datos fiscales, depósito y calendario de <a href="https://partner.steamgames.com/steamdirect">Steam Direct</a>. Verificar los plazos al fijar la fecha, incluido el período público de «Próximamente» de al menos dos semanas para primeros títulos.</li>
     <li>Producir cápsulas, tráiler de juego real y al menos cinco capturas jugables de la versión representativa. Reservar el arte conceptual para revisión. <a href="https://partner.steamgames.com/doc/store/assets/standard">Materiales de la tienda</a>.</li>

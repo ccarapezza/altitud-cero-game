@@ -375,42 +375,69 @@ def canopy_glass(m):
     m.patch(np.append(stations,hoops[-1][0]),angles,glass,color='e5f3fa')
 
 
-def painted_edges(m, point, project, spans, chord, side):
+def painted_edges(m, point, project, spans, chord, side, moving=None):
     """Continuar el esmalte del extradós sobre los cantos de la superficie."""
+    start,stop,hinge = moving or (9.,0.,0.)
     for a,b in zip(spans,spans[1:]):
-        for edge in [0,1]:
+        for edge in [1] if a>=start and b<=stop else [0,1]:
             inside = .018 if not edge else .982
             m.face([point(a,edge),point(b,edge),point(b,edge,-1),point(a,edge,-1)],
                    [project(a,edge),project(b,edge),project(b,inside),project(a,inside)],
                    flip=(side>0) != bool(edge))
     end = spans[-1]
     for a,b in zip(chord,chord[1:]):
+        if stop>=end and b<=hinge:
+            continue
         m.face([point(end,a),point(end,b),point(end,b,-1),point(end,a,-1)],
                [project(end,a),project(end,b),project(end-.026,b),project(end-.026,a)],
                flip=side>0)
 
 
+SIDES = [(-1,'Babor'),(1,'Estribor')]
+# Alerón desde el flap hasta la puntera y elevador en todo el estabilizador.
+# Inicio, fin y bisagra en fracción de la cuerda.
+AILERON = (2.26,3.94,.185)
+ELEVATOR = (.04,2.04,.279)
+
+
+def wing_surface(s):
+    def point(z,u,sign=1,dy=0):
+        x = uv.chord_x(z,u)
+        chord_length = uv.chord_x(z,1)-uv.chord_x(z,0)
+        foil = .009+.015*min(1,u/.08) + .036*chord_length*sin(u*pi)**.68
+        return (x, -.395+.074*z+sign*foil+dy, s*z)
+    span = [.4,.68,.88,1.16,1.49,1.93,2.21,2.26,2.6,3.09,3.55,3.91,3.94,4.03,4.105,4.16,4.19]
+    chord = [0,.08,.185,.196,.29,.43,.55,.68,.76,.855,.868,.925,.979,1.]
+    def project(z,u,sign=1):
+        x = uv.chord_x(z,u)
+        return uv.wing(s,x,z) if sign>0 else uv.underside(x,z)
+    return point,span,chord,project
+
+
+def stab_surface(s):
+    def point(z,u,sign=1):
+        depth = .008+.01*min(1.,u/.15)+(.075-.028*z)*sin(pi*u)
+        if u==.279:
+            depth -= .007
+        return (uv.tail_x(z,u),1.06+.106*z+sign*depth,s*z)
+    spans = [.04,.18,.68,1.02,1.55,1.91,2.04]
+    lengths = [0,.147,.262,.279,.296,.48,.62,.83,.94,1.]
+    def project(z,u,sign=1):
+        return (uv.tail if sign>0 else uv.tail_lower)(uv.tail_x(z,u),z)
+    return point,spans,lengths,project
+
+
 def wings(m):
-    for s,name in [(-1,'Babor'),(1,'Estribor')]:
+    for s,name in SIDES:
         m.part('Ala'+name)
-        def point(z,u,sign=1,dy=0):
-            x = uv.chord_x(z,u)
-            chord_length = uv.chord_x(z,1)-uv.chord_x(z,0)
-            foil = .009+.015*min(1,u/.08) + .036*chord_length*sin(u*pi)**.68
-            return (x, -.395+.074*z+sign*foil+dy, s*z)
-        span = [.4,.68,.88,1.16,1.49,1.93,2.21,2.6,3.09,3.55,3.91,4.03,4.105,4.16,4.19]
-        chord = [0,.08,.185,.196,.29,.43,.55,.68,.76,.855,.868,.925,.979,1.]
-        for sign in (1,-1):
-            def mapping(z,u):
-                x = point(z,u)[0]
-                return uv.wing(s,x,z) if sign>0 else uv.underside(x,z)
-            m.patch(span,chord,lambda z,u:point(z,u,sign),mapping,flip=sign*s>0,
-                    creases=(.185,.196,.855,.868))
-        painted_edges(m,point,lambda z,u:uv.wing(s,uv.chord_x(z,u),z),span,chord,s)
+        point,span,chord,project = wing_surface(s)
+        fixed_wing(m,point,project,span,chord,s,AILERON,'34342c',(.185,.196,.855,.868))
         for z in [1.01,1.58,2.17,2.69,3.24,3.88]:
-            m.tube(point(z,.08,-1),point(z,.31,-1,-.012),.03,SHADE,6,material='AceroPavonado')
+            # El extremo que apoya en el alerón se mueve con él.
+            back = .185 if AILERON[0]<z<AILERON[1] else .08
+            m.tube(point(z,back,-1,-.005 if back>.08 else 0),point(z,.31,-1,-.012),.03,SHADE,6,material='AceroPavonado')
             m.tube(point(z,.838,-1,-.025),point(z,.966,-1),.028,METAL,6,material='Aluminio')
-        for z in [1.08,2.26,3.94]:
+        for z in [1.08,2.242,3.94]:
             m.face([point(z,0,1,.003),point(z+.018,0,1,.003),point(z+.018,.19,1,.003),
                     point(z,.19,1,.003)],color='34342c')
         light = 'db4134' if s<0 else '31b194'
@@ -438,8 +465,74 @@ def wings(m):
                     (-1.78,-.94,z)],color='8e978f')
 
 
-def empennage(m):
-    m.part('Deriva')
+def control(m, part, surface, levels, chords, project, color, side=0, top=None):
+    """Superficie de mando articulada. El último valor de chords es la bisagra.
+    surface(nivel,u,cara) es la misma función de la parte fija, así la pintura
+    coincide. side es cero en la deriva y el signo de Z en las alas.
+    El borde de ataque es medio cilindro centrado en la bisagra. Al girar
+    sigue tangente a la chapa fija y no deja un hueco. top pinta la punta."""
+    m.part(part)
+    # Cambiar envergadura por altura invierte el sentido de los triángulos.
+    mirror = side>0
+    for s in (-1,1):
+        m.patch(levels,chords,lambda y,u:surface(y,u,s),lambda y,u:project(y,u,s),flip=(s<0)!=mirror)
+    tail = chords[0]+(chords[1]-chords[0])*.6
+    for a,b in zip(levels,levels[1:]):
+        m.face([surface(a,chords[0],-1),surface(a,chords[0],1),surface(b,chords[0],1),surface(b,chords[0],-1)],
+               [project(a,chords[0],1),project(a,tail,1),project(b,tail,1),project(b,chords[0],1)],flip=mirror)
+    def axis(y):
+        under,over = (np.array(surface(y,chords[-1],s)) for s in (-1,1))
+        return (under+over)/2, (over-under)/2
+    def nose(y,a):
+        center,half = axis(y)
+        return center+.97*(half*cos(a)+np.array([np.linalg.norm(half)*sin(a),0,0]))
+    arc = np.linspace(0,pi,9)
+    # En la punta el cilindro queda apenas por debajo de la tapa de la deriva.
+    rows = levels[:-1]+[levels[-1]-(.006 if top else 0)]
+    m.patch(rows,arc,nose,color=color,material='Esmalte',flip=not mirror)
+    for y,cut,tint in [(levels[0],rows[0],color),(levels[-1],rows[-1],top or color)]:
+        down = (y==levels[0])!=mirror
+        slab(m,surface,y,chords,tint,down)
+        for a,b in zip(arc,arc[1:]):
+            m.face([axis(cut)[0],nose(cut,a),nose(cut,b)],color=tint,material='Esmalte',flip=down)
+
+
+def slab(m, surface, y, chords, color, down=False):
+    # Tapa entre las dos caras de un perfil.
+    for a,b in zip(chords,chords[1:]):
+        m.face([surface(y,a,-1),surface(y,a,1),surface(y,b,1),surface(y,b,-1)],
+               color=color,material='Esmalte',flip=down)
+
+
+def fixed_wing(m, point, project, spans, chords, side, moving, color, creases=()):
+    """Ala o estabilizador sin el tramo móvil (desde, hasta, bisagra)."""
+    start,end,hinge = moving
+    split,low,high = chords.index(hinge),spans.index(start),spans.index(end)
+    for sign in (1,-1):
+        def surface(z,u):
+            return point(z,u,sign)
+        def mapping(z,u):
+            return project(z,u,sign)
+        m.patch(spans,chords[split:],surface,mapping,flip=sign*side>0,
+                creases=[u for u in creases if u>hinge])
+        for rest in (spans[:low+1],spans[high:]):
+            if len(rest)>1:
+                m.patch(rest,chords[:split+1],surface,mapping,flip=sign*side>0,
+                        creases=[u for u in creases if u<hinge])
+    painted_edges(m,point,lambda z,u:project(z,u,1),spans,chords,side,moving)
+    if low:
+        slab(m,point,start,chords[:split+1],color,side>0)
+    if high<len(spans)-1:
+        slab(m,point,end,chords[:split+1],color,side<0)
+
+
+def moving_rows(spans, start, end, gap=.003):
+    first = start+gap if start>spans[0] else start
+    last = end-gap if end<spans[-1] else end
+    return [first]+[z for z in spans if start<z<end]+[last]
+
+
+def tail_surface():
     # El filete delantero prolonga el borde hasta el lomo del fuselaje.
     rows = [(.55,-5.28,-1.22,.128),(.706,-5.34,-1.405,.167),(.849,-5.36,-1.92,.151),
             (.937,-5.36,-2.28,.143),(1.06,-5.36,-2.65,.132),(1.29,-5.36,-2.985,.115),
@@ -448,7 +541,7 @@ def empennage(m):
     # u = 1 sigue la bisagra. Las nervaduras tienen espesor en la propia
     # piel del timón, sin chapitas suspendidas ni pasadores de metal blanco.
     profile = np.asarray(rows).T
-    levels = sorted(set(profile[0]) | {y+d for y in uv.RIBS for d in (-.019,0,.019)})
+    levels = sorted(set(profile[0]) | {y+d for y in uv.RIBS for d in (-.019,0,.019)} | set(uv.RUDDER))
     chord = [0,.08,.68,.91,.965,1.,1.04,1.16,1.38,1.65,1.87,1.97,2.]
     ribs = set(uv.RIBS)
     def fin(y,u,s):
@@ -463,14 +556,26 @@ def empennage(m):
             depth -= .007
         return x,y,s*depth
 
+    def project(y,u):
+        return uv.fin(*fin(y,u,1)[:2])
+    return fin,levels,chord,project
+
+
+def empennage(m):
+    m.part('Deriva')
+    fin,levels,chord,project = tail_surface()
     # No permitir que una nueva silueta vuelva a recortar la bandera.
     x,y,width,height = uv.markings.FLAG
     for h in (y-height*.5,y+height*.5):
         assert uv.hinge(h)+.06 < x-width*.5 and x+width*.5 < fin(h,2,1)[0]-.06
-    def project(y,u):
-        return uv.fin(*fin(y,u,1)[:2])
+    # El timón ocupa el tramo entre las dos costillas pintadas. Abajo queda el
+    # cono con la luz de cola y arriba la punta con las antenas.
+    split = chord.index(1.)
+    low,high = (levels.index(y) for y in uv.RUDDER)
     for s in (-1,1):
-        m.patch(levels,chord,lambda y,u:fin(y,u,s),project,flip=s<0,creases=(1.,))
+        m.patch(levels,chord[split:],lambda y,u:fin(y,u,s),project,flip=s<0)
+        for fixed in (levels[:low+1],levels[high:]):
+            m.patch(fixed,chord[:split+1],lambda y,u:fin(y,u,s),project,flip=s<0)
         # Aro de la antena sobre la deriva. Ambos extremos entran en la
         # chapa siguiendo el estrechamiento de la punta.
         loop = []
@@ -484,22 +589,11 @@ def empennage(m):
         for x,y,z in [loop[0],loop[-1]]:
             m.tube((x,y,z-.036*s),(x,y,z+.005*s),.022,'4a493c',8,tip=.015)
         m.part('Estabilizador'+('Babor' if s<0 else 'Estribor'))
-        def stab(z,u,sign=1):
-            depth = .008+.01*min(1.,u/.15)+(.075-.028*z)*sin(pi*u)
-            if u==.279:
-                depth -= .007
-            return (uv.tail_x(z,u),1.06+.106*z+sign*depth,s*z)
-        spans = [.04,.18,.68,1.02,1.55,1.91,2.04]
-        lengths = [0,.147,.262,.279,.296,.48,.62,.83,.94,1.]
-        def upper(z,u):
-            return uv.tail(uv.tail_x(z,u),z)
-        m.patch(spans,lengths,stab,upper,flip=s>0,creases=(.279,))
-        m.patch(spans,lengths,lambda z,u:stab(z,u,-1),
-                lambda z,u:uv.tail_lower(uv.tail_x(z,u),z),flip=s<0,creases=(.279,))
-        painted_edges(m,stab,upper,spans,lengths,s)
+        stab,spans,lengths,paint = stab_surface(s)
+        fixed_wing(m,stab,paint,spans,lengths,s,ELEVATOR,'3d4230')
         m.part('Deriva')
     for a,b in zip(levels,levels[1:]):
-        for u in [0,2]:
+        for u in [0,2] if b<=uv.RUDDER[0] or a>=uv.RUDDER[1] else [2]:
             inset = .048 if u==0 else 1.966
             m.face([fin(a,u,-1),fin(a,u,1),fin(b,u,1),fin(b,u,-1)],
                    [project(a,u),project(a,inset),project(b,inset),project(b,u)],flip=u==2)
@@ -507,15 +601,32 @@ def empennage(m):
     for a,b in zip(chord,chord[1:]):
         m.face([fin(top,a,-1),fin(top,a,1),fin(top,b,1),fin(top,b,-1)],
                [project(top,a),project(top-.022,a),project(top-.022,b),project(top,b)])
+    slab(m,fin,uv.RUDDER[0],chord[:split+1],'3d4230')
+    slab(m,fin,uv.RUDDER[1],chord[:split+1],'3d4230',True)
     m.tube((-5.206,2.819,0),(-5.05,2.819,0),.035,'444538',10,.019)
     m.tube((-5.19,2.848,0),(-5.095,2.848,0),.024,'9d3027',12,.021,material='LenteRoja')
     m.tube((-5.341,1.29,0),(-5.409,1.29,0),.039,'4a4937',12,.025)
     m.tube((-5.406,1.29,0),(-5.433,1.29,0),.021,'aaa394',10,.013,material='LenteClara')
 
 
+def movable(m):
+    # Al final para conservar el orden de las piezas que usan las escenas.
+    fin,levels,chord,project = tail_surface()
+    control(m,'Timon',fin,moving_rows(levels,*uv.RUDDER),[u for u in chord if u<=1.],
+            lambda y,u,s:project(y,u),'474c38')
+    for s,name in SIDES:
+        for part,shape,(start,end,hinge) in [('Aleron',wing_surface,AILERON),('Elevador',stab_surface,ELEVATOR)]:
+            point,spans,chord,project = shape(s)
+            control(m,part+name,point,moving_rows(spans,start,end),[u for u in chord if u<=hinge],
+                    project,'474c38',s)
+            if part=='Aleron':
+                for z in [2.69,3.24,3.88]:
+                    m.tube(point(z,.08,-1),point(z,.185,-1,-.005),.03,SHADE,6,material='AceroPavonado')
+
+
 def build(textures=True):
     jet = Jet()
-    for fn in (airframe,canopy,wings,empennage,nozzle):
+    for fn in (airframe,canopy,wings,empennage,nozzle,movable):
         fn(jet)
     if textures:
         uv.paint(OUT,jet)

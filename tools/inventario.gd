@@ -10,7 +10,7 @@ const ROSTER := preload("res://data/campaign/trueno_1982_reparto.tres")
 const SCENES := {
 	"a4b":"A4B", "sue":"SuperEtendard", "formosa":"ships/Formosa", "neptune":"Neptune",
 	"ficha":"NavalContact", "naval":"NavalCrew", "brp":"weapons/BRP", "ter":"weapons/TER",
-	"ensayo":"weapons/LabStore", "tren":"SuperEtendard"
+	"ensayo":"weapons/LabStore", "tren":"SuperEtendard", "kc130":"KC130Exterior"
 }
 var view := SubViewport.new()
 var cam := Camera3D.new()
@@ -112,12 +112,6 @@ func _model(id: String, path: String) -> Node3D:
 		fittings.probe.show()
 	if id=="casco":
 		CrewModel.finish_helmet(body,Color("d9d8d1"))
-	if id=="kc130":
-		var coating := ShaderMaterial.new()
-		coating.shader = preload("res://shaders/hercules.gdshader")
-		for part in body.get_children():
-			if part is MeshInstance3D and part.mesh.surface_get_name(0)=="Chapa":
-				part.material_override = coating
 	return body
 
 func _points(node: Node3D, pts: PackedVector3Array) -> void:

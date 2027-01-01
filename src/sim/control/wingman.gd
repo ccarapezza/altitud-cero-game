@@ -23,6 +23,7 @@ var armament := Armament.new()
 ## La orden de combate del numeral es independiente de la del guía.
 var weapon_intent := PilotIntent.new()
 var jet_exterior: JetExterior
+var _surfaces := Vector3.ZERO
 var _scale_m := 4.0
 var _state_time := 0.0
 var _steady := 0.0
@@ -142,6 +143,7 @@ func _port_hose(flight: RefuelFlight, dt: float) -> void:
 	_turn_rate = 0.
 	if jet_exterior:
 		jet_exterior.power = .34+.02*sin(t)
+		_deflect(Vector3.ZERO,dt)
 
 func _withdraw(dt: float) -> void:
 	if state != State.WITHDRAW:
@@ -153,7 +155,7 @@ func _withdraw(dt: float) -> void:
 		hide()
 		set_physics_process(false)
 
-func _hold_clear(flight: RefuelFlight) -> void:
+func _hold_clear(flight: RefuelFlight, dt: float) -> void:
 	# Tres espera por fuera de la manguera de estribor. Sólo se recrea el
 	# turno de carga de la primera pareja.
 	if state != State.TANKER:
@@ -169,6 +171,8 @@ func _hold_clear(flight: RefuelFlight) -> void:
 	heading = 0.
 	_turn_rate = 0.
 	bank = 0.
+	if jet_exterior:
+		_deflect(Vector3.ZERO,dt)
 
 func _physics_process(dt: float) -> void:
 	if number == 4 and sortie.fourth_returned:
@@ -189,7 +193,7 @@ func _physics_process(dt: float) -> void:
 		if number == 2:
 			_port_hose(sortie.refueling,dt)
 		else:
-			_hold_clear(sortie.refueling)
+			_hold_clear(sortie.refueling,dt)
 		return
 	if state == State.TANKER:
 		connected = false
@@ -282,8 +286,15 @@ func _steer(course: float, speed: float, height: float, vertical: float, dt: flo
 		# Aproximación visual del régimen según la demanda del propio numeral.
 		var demand := .5 + (speed - speed_mps) * .008 + climb_mps * .006
 		jet_exterior.power = lerpf(jet_exterior.power, clampf(demand, .12, 1.), 1. - exp(-2.2 * dt))
+		# Alerones según la velocidad de alabeo y elevador según la carga del viraje.
+		var pull := Vector2(1.,_turn_rate*speed_mps/9.81).length()
+		_deflect(Vector3(clampf((target_bank-bank)*1.8,-1.,1.),clampf((pull-1.)*.14,0.,1.),0.),dt)
 	position += _velocity() * (dt / _scale_m)
 	_orient()
+
+func _deflect(target: Vector3, dt: float) -> void:
+	_surfaces = _surfaces.move_toward(target,dt*4.)
+	jet_exterior.steer(_surfaces)
 
 func _orient() -> void:
 	var pitch := asin(clampf(climb_mps / speed_mps, -1.0, 1.0)) + deg_to_rad(1.1)

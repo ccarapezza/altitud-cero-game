@@ -21,6 +21,12 @@ static func _shape(unit: float, bomb: bool, flash: bool, dust: bool) -> QuadMesh
 	return _shapes[key]
 
 static func show_at(parent: Node3D, point: Vector3, unit: float, hull: bool, bomb: bool, blast: bool) -> void:
+	var puff := make(point,unit,hull,bomb,blast)
+	parent.add_child(puff)
+	puff.finished.connect(puff.queue_free)
+	puff.emitting = true
+
+static func make(point: Vector3, unit: float, hull: bool, bomb: bool, blast: bool) -> CPUParticles3D:
 	var puff := CPUParticles3D.new()
 	puff.one_shot = true
 	puff.emitting = false
@@ -43,6 +49,4 @@ static func show_at(parent: Node3D, point: Vector3, unit: float, hull: bool, bom
 		_fade.colors = PackedColorArray([Color.WHITE, Color(1.,1.,1.,0.)])
 	puff.mesh = _shape(unit,bomb,blast or (hull and not bomb),hull)
 	puff.color_ramp = _fade
-	parent.add_child(puff)
-	puff.finished.connect(puff.queue_free)
-	puff.emitting = true
+	return puff

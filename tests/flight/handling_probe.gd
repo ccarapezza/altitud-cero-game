@@ -130,6 +130,8 @@ func _stress() -> void:
 		p.step(dt)
 	_check(p.speed > 45.5 and p.jet.spool > .66, "la potencia acelera el avión con el mando centrado")
 
+	_release(p, start)
+	_rudder(p, start)
 	p.reset_state(start, Basis.IDENTITY, 24.0, .5, 1.0)
 	p.intent.pitch = 1.0
 	var stalled := false
@@ -173,6 +175,161 @@ func _stress() -> void:
 			and absf(p.orient.determinant() - 1.0) < .001 and absf(p.g_load()) <= p.tuning.max_load + .001
 	_check(stable and inverted and p.jet.reset_count == resets, "veinte segundos de maniobras e inversiones sin saltos ni reinicios")
 	p.queue_free()
+
+## Soltar los mandos en asistido no debe sentirse como una maniobra contraria.
+func _release(p: Aircraft, start: Vector3) -> void:
+	var dt := 1.0/HZ
+	p.intent.release()
+	p.reset_state(start, Basis.IDENTITY, 45.0, .6, 1.0)
+	p.intent.assisted = true
+	p.intent.pitch = 1.0
+	for i in HZ/2:
+		p.step(dt)
+	var climb := p.jet.path
+	p.intent.release()
+	var low := 99.0
+	for i in 5*HZ:
+		p.step(dt)
+		low = minf(low, p.g_load())
+		if i == HZ/2:
+			climb = p.jet.path/climb
+	_check(low > -2.0 and climb > .8 and absf(p.jet.path) < .01,
+		"al soltar tras tirar se conserva la trepada y se nivela sin golpe, mín. %.1f G" % low)
+	p.reset_state(start, Basis.IDENTITY, 45.0, .6, 1.0)
+	p.intent.roll = 1.0
+	for i in 42:
+		p.step(dt)
+	var peak := p.jet.roll_rate
+	p.intent.release()
+	var back := 0.0
+	for i in 3*HZ:
+		p.step(dt)
+		back = maxf(back, -p.jet.roll_rate)
+	_check(back < peak*.6 and absf(p.bank_deg()) < .5, "las alas vuelven más despacio que con la palanca, %.0f°/s" % rad_to_deg(back))
+	p.intent.assisted = false
+
+## El timón cruza el avión, curva el rumbo y se asienta al soltarlo.
+func _rudder(p: Aircraft, start: Vector3) -> void:
+	var dt := 1.0/HZ
+	var tracks: Array[float] = []
+	for side: float in [1.0, -1.0]:
+		p.intent.release()
+		p.reset_state(start, Basis.IDENTITY, 45.0, .6, 1.0)
+		p.intent.assisted = true
+		for i in HZ:
+			p.step(dt)
+		if side > 0.0:
+			_check(p.jet.slip == 0.0, "sin timón el vuelo asistido queda coordinado")
+		var height := p.altitude_m()
+		p.intent.yaw = side
+		for i in 2*HZ:
+			p.step(dt)
+		var nose := wrapf(_course(p.orient.x)-_course(p.velocity), -180., 180.)
+		var bank := -p.bank_deg()
+		_check(nose*side > 4. and nose*side < 8. and bank*side > 2. and bank*side < 12.,
+			"timón a fondo · morro %.1f° fuera de la trayectoria, alas %.1f°" % [nose, bank])
+		p.intent.yaw = 0.
+		for i in 3*HZ:
+			p.step(dt)
+		tracks.append(_course(p.velocity))
+		_check(absf(rad_to_deg(p.jet.slip)) < .05 and absf(p.bank_deg()) < .5 and absf(p.altitude_m()-height) < 6.,
+			"al soltar el timón el morro vuelve a la trayectoria sin perder altura")
+	_check(tracks[0] > 6. and absf(tracks[0]+tracks[1]) < .05, "el timón desvía el rumbo igual a ambos lados, %.1f°" % tracks[0])
+	# Mando cruzado en manual: las alas inclinadas y el timón contrario resbalan sin virar tanto.
+	var drift: Array[float] = []
+	for pedal: float in [0., -1.]:
+		p.intent.release()
+		p.intent.assisted = false
+		p.reset_state(start, Basis(Vector3.RIGHT, .5), 45.0, .6, 1.0)
+		p.intent.yaw = pedal
+		for i in HZ:
+			p.step(dt)
+		drift.append(_course(p.velocity))
+	_check(drift[1] < drift[0]-2., "cruzar los mandos frena el viraje, %.1f° en lugar de %.1f°" % [drift[1],drift[0]])
+	var spins: Array[float] = []
+	for pedal: float in [0., 1., -1.]:
+		p.intent.release()
+		p.reset_state(start, Basis.IDENTITY, 20.0, .3, 1.0)
+		p.intent.pitch = 1.
+		p.intent.roll = 1. if pedal <= 0. else 0.
+		p.intent.yaw = pedal
+		for i in 2*HZ:
+			p.step(dt)
+			if i == HZ:
+				spins.append(p._spin)
+	_check(spins[0] > .05 and spins[1] > .05 and spins[2] < spins[0]*.5,
+		"en pérdida el timón inicia el tirabuzón y el contrario lo corta, %.2f / %.2f / %.2f rad/s" % spins)
+	p.intent.release()
+	_blades()
+
+## El timón del modelo sigue al pedal. Derecha es +Z, del lado del ala derecha.
+func _blades() -> void:
+	for id in ["trueno","sheffield"]:
+		var mission := load("res://data/campaign/"+id+".tres") as MissionDef
+		var p := Aircraft.new()
+		p.tuning = mission.airframe.flight
+		p.exterior = mission.airframe.exterior
+		add_child(p)
+		p.set_physics_process(false)
+		p.reset_state(Vector3.UP*500.,Basis.IDENTITY,p.tuning.speed_start,.6,1.)
+		p.intent.assisted = true
+		var blade := p.jet_exterior.get_node("Timon") as MeshInstance3D
+		var box := blade.mesh.get_aabb()
+		var edge := Vector3(box.position.x,box.get_center().y,0.)
+		var at := PackedFloat32Array()
+		for pedal: float in [1.,-1.,0.]:
+			p.intent.yaw = pedal
+			for i in HZ:
+				p.step(1./HZ)
+			at.append((blade.transform*edge).z)
+		var hinge := p.jet_exterior.rudder_hinge_m
+		var fixed := true
+		p.jet_exterior.steer(Vector3(0.,0.,1.))
+		for point in hinge:
+			fixed = fixed and (blade.transform*point).distance_to(point)<.001
+		_check(at[0]>.15 and absf(at[0]+at[1])<.001 and absf(at[2])<.0001 and fixed,
+			"%s · el timón gira sobre su bisagra, borde a %.0f cm" % [id,at[0]*100.])
+		_flaps(p,id)
+		p.free()
+
+## Altura que gana el borde de fuga de cada superficie al mover la palanca.
+func _flaps(p: Aircraft, id: String) -> void:
+	var model := p.jet_exterior
+	var moves: Array[PackedFloat32Array] = []
+	for stick: Vector2 in [Vector2(1.,0.),Vector2(-1.,0.),Vector2(0.,1.),Vector2(0.,-1.),Vector2.ZERO]:
+		p.reset_state(Vector3.UP*500.,Basis.IDENTITY,p.tuning.speed_start,.6,1.)
+		p.intent.yaw = 0.
+		p.intent.roll = stick.x
+		p.intent.pitch = stick.y
+		for i in HZ/2:
+			p.step(1./HZ)
+		var row := PackedFloat32Array()
+		for part: String in ["AleronBabor","AleronEstribor","ElevadorBabor","ElevadorEstribor"]:
+			var blade := model.get_node(part) as MeshInstance3D
+			var box := blade.mesh.get_aabb()
+			var edge := Vector3(box.position.x,box.get_center().y,box.get_center().z)
+			row.append((blade.transform*edge).y-edge.y)
+		moves.append(row)
+	var right := moves[0]
+	var left := moves[1]
+	_check(right[1]>.05 and right[0]<-.05 and absf(right[0]+right[1])<.02 and absf(right[2])+absf(right[3])<.0001
+		and left[0]>.05 and left[1]<-.05,"%s · alerones opuestos, sube el del lado del alabeo (%.0f cm)" % [id,right[1]*100.])
+	_check(moves[2][2]>.08 and absf(moves[2][2]-moves[2][3])<.001 and moves[3][2]<-.08 and absf(moves[2][0])<.0001,
+		"%s · el elevador sube al tirar (%.0f cm)" % [id,moves[2][2]*100.])
+	var rest := 0.
+	for value in moves[4]:
+		rest = maxf(rest,absf(value))
+	var fixed := true
+	model.steer(Vector3.ONE)
+	for side in [-1,1]:
+		var suffix := "Babor" if side<0 else "Estribor"
+		for pair: Array in [["Aleron",model.aileron_hinge_m],["Elevador",model.elevator_hinge_m]]:
+			var hinge: PackedVector3Array = pair[1]
+			var blade := model.get_node(String(pair[0])+suffix) as Node3D
+			for point in hinge:
+				var at := point*Vector3(1.,1.,side)
+				fixed = fixed and (blade.transform*at).distance_to(at)<.001
+	_check(fixed and rest<.0001,"%s · las bisagras no se desplazan y sin mando todo vuelve al ras" % id)
 
 func _case(id: String, assisted: bool, action: StringName, ticks: int, throttle := .5, altitude := 300.0) -> Array[Dictionary]:
 	game.settings.assist = assisted

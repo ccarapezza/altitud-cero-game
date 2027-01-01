@@ -13,8 +13,15 @@ const RIM := Color(0.30, 0.33, 0.32)           ## luz de borde (define la siluet
 const GLARE := Color(0.05, 0.055, 0.06)        ## glareshield (visera antirreflejo)
 
 
+var _drawn: Array = []
+
+
+## El marco sólo depende de la vista y del avión. El cambio de tamaño ya lo redibuja el motor.
 func _process(_delta: float) -> void:
-	queue_redraw()
+	var now := [state.in_cockpit, state.aircraft_id] if state else []
+	if now != _drawn:
+		_drawn = now
+		queue_redraw()
 
 
 func _draw() -> void:

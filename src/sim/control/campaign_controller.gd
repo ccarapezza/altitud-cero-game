@@ -9,6 +9,10 @@ var observing := false
 func write_intent(intent: PilotIntent, delta: float) -> void:
 	super.write_intent(intent, delta)
 	intent.emcon = false
+	# La palanca derecha mueve la cruz del Agave durante la búsqueda. Mientras
+	# tanto no es timón. Las teclas del timón siguen disponibles.
+	if sortie and sortie.leg == Sortie.Leg.SEARCH and not Input.get_vector(&"cursor_left",&"cursor_right",&"cursor_up",&"cursor_down").is_zero_approx():
+		intent.yaw = 0.
 	# La ayuda de descenso largo modula la orden sostenida. Soltar centra
 	# los mandos con el mismo margen de recuperación que en vuelo normal.
 	if assisted and sortie and sortie.leg == Sortie.Leg.DESCENT and sortie.definition.refuel and intent.pitch < 0.:

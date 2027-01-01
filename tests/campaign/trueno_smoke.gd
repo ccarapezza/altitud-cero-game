@@ -52,6 +52,8 @@ func _test() -> void:
 	var depth_before: bool = ProjectSettings.get_setting(LightRig.PREPASS)
 	var sky := game.south.get_world_3d().environment
 	game.choose(&"plan")
+	while game._plan_requested:
+		await get_tree().process_frame
 	check(game.film and game.film.radio.in_person,"orden de operaciones en tierra")
 	check(_stores() == PackedInt32Array([3,3]),"C-215 y C-212 con tres BRP cada uno antes del despegue")
 	if not movie:

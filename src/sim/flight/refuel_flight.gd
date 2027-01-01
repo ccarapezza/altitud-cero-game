@@ -33,6 +33,10 @@ func begin(data: RefuelProfile, plane: Aircraft, tip: Vector3) -> void:
 	_start_m = plane.position * scale
 	_velocity0 = plane.velocity * scale
 	_attitude0 = plane.orient
+	# La guiada usa la actitud completa. El derrape queda absorbido en ella.
+	plane.jet.slip = 0.
+	plane.jet.previous_slip = 0.
+	plane.jet.slip_rate = 0.
 	# Se establece un rumbo común. El cisterna sigue recto a su propia velocidad
 	# aunque el jugador afloje el gas o se desacople.
 	var closing := maxf(14.,_velocity0.x-data.speed_mps)
@@ -90,7 +94,7 @@ func _join(plane: Aircraft,dt: float) -> void:
 	_correction += _trim_rate*dt
 	_offset += _correction
 	relative_mps += _trim_rate
-	_roll = lerpf(_roll,-.12*response*plane.intent.roll,1.-exp(-dt*5.))
+	_roll = lerpf(_roll,.12*response*plane.intent.roll,1.-exp(-dt*5.))
 	plane.orient = _attitude0.slerp(Basis(Vector3.BACK,.019+_trim_rate.y/profile.speed_mps),s)*Basis(Vector3.RIGHT,_roll)
 	if u >= 1.:
 		_pitch = .019
@@ -145,7 +149,7 @@ func _precision(plane: Aircraft, dt: float) -> void:
 				demand[axis] += clampf((absf(error_m[axis])-8.)*1.5,0.,4.)*signf(error_m[axis])
 	relative_mps = relative_mps.lerp(demand,1.-exp(-dt*4.1))
 	_offset += relative_mps*dt
-	_roll = lerpf(_roll,-.12*stick.x+.009*gust.z*profile.turbulence,1.-exp(-5.*dt))
+	_roll = lerpf(_roll,.12*stick.x+.009*gust.z*profile.turbulence,1.-exp(-5.*dt))
 	_pitch = lerpf(_pitch,.019+relative_mps.y/profile.speed_mps+.012*stick.y,1.-exp(-5.*dt))
 	_yaw = lerpf(_yaw,-relative_mps.z/profile.speed_mps,1.-exp(-4.*dt))
 	plane.orient = Basis(Vector3.UP,_yaw)*Basis(Vector3.BACK,_pitch)*Basis(Vector3.RIGHT,_roll)
@@ -197,6 +201,7 @@ func step(plane: Aircraft, dt: float) -> void:
 	plane.position = (tanker_m()+_offset)/mpu
 	plane.velocity = (Vector3.RIGHT*profile.speed_mps + relative_mps)/mpu
 	plane.speed = plane.velocity.length()
+	plane.jet.rudder = move_toward(plane.jet.rudder,0.,dt*4.)
 	plane.jet.spool = lerpf(plane.jet.spool,plane.throttle,1.-exp(-dt*2.))
 	plane.aoa = asin(clampf(plane.orient.x.y,-1.,1.))-asin(clampf(plane.velocity.y/plane.speed,-1.,1.))
 	plane._g_load = 1.

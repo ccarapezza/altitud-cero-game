@@ -22,6 +22,7 @@ const STEPS := [
 const ROWS := [
 	["Bajar / subir morro","{pitch_up}   {pitch_down}"],
 	["Izquierda / derecha","{roll_left}   {roll_right}"],
+	["Timón","{yaw_left}   {yaw_right}"],
 	["Más / menos gas","{throttle_up}   {throttle_down}"],
 	["Cañón","{fire_cannon}"],["Bomba","{drop_bomb}"],["Fijar blanco","{cycle_lock}"],
 	["Exocet","{launch_exocet}"],["EMCON","{toggle_emcon}"],["Cámara","{toggle_camera}"],
@@ -59,7 +60,7 @@ func _draw() -> void:
 	draw_string(MONO,Vector2(364,167),"TECLADO",HORIZONTAL_ALIGNMENT_LEFT,-1,20,ICE if state.use_pad else GOLD)
 	draw_string(MONO,Vector2(622,167),"JOYSTICK",HORIZONTAL_ALIGNMENT_LEFT,-1,20,GOLD if state.use_pad else ICE)
 	for i in ROWS.size():
-		var y := 218.+46.*i
+		var y := 214.+42.5*i
 		var keys: String = "{pitch_down}   {pitch_up}" if state.inverted and i == 0 else ROWS[i][1]
 		draw_string(FACE,Vector2(44,y),ROWS[i][0],HORIZONTAL_ALIGNMENT_LEFT,318,25,PAPER)
 		ControlGlyphs.line(self,FACE,Vector2(364,y),keys,24,ICE,242,HORIZONTAL_ALIGNMENT_LEFT,ControlGlyphs.Device.KEYBOARD)

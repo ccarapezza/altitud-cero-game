@@ -1,7 +1,7 @@
 # Altitud Cero — proyecto del juego (Full 3D)
 
 Shmup táctico de combate naval, **Guerra de Malvinas 1982**. Pilotás aviones argentinos contra la
-Task Force británica, volando **a ras del mar** para esconderte del radar. Godot **4.6**, **Forward+**,
+Task Force británica, volando **a ras del mar** para esconderte del radar. Godot **4.8**, **Forward+**,
 **desktop-first**. Este es el **proyecto real**; los prototipos viejos viven en `/home/ccarapezza/altitud-cero`.
 
 ## GDD (fuente de verdad)
@@ -135,15 +135,15 @@ el ángulo; se desengancha al maniobrar o invertido), **viraje coordinado** (rot
 **compensación de viraje**, **curvas expo**, soporte **joystick**.
 
 ## Controles
-**Teclado:** `W/S` cabeceo · `A/D` alabeo/vira · `E/Q` acelerador · `Espacio` cañón · `B` bomba ·
+**Teclado:** `W/S` cabeceo · `A/D` alabeo/vira · `,`/`.` timón (campaña y polígono) · `E/Q` acelerador · `Espacio` cañón · `B` bomba ·
 `Tab` lock · `R` Exocet · `F` EMCON · `C` cámara · `Enter` reiniciar el intento · `H` ayuda.
-**Joystick (Xbox):** stick izq cabeceo+roll (expo) · gatillos RT/LT acelerador · Ⓐ cañón · Ⓑ bomba ·
+**Joystick (Xbox):** stick izq cabeceo+roll (expo) · stick der timón (en la búsqueda del Agave, cursor) · gatillos RT/LT acelerador · Ⓐ cañón · Ⓑ bomba ·
 LB lock · RB Exocet · Ⓧ EMCON · Ⓨ cámara · Start reiniciar · Back ayuda.
 **Desarrollo (sólo builds de debug):** `F1` panel de tuning + laboratorio · `F2` telemetría · `F3` alterna tus
 cambios de tuning ↔ el archivo (A/B) · `F4` pausa · `F6` +1 tick. El panel se maneja sólo con el mouse.
 
 ## Cómo correr / verificar (IMPORTANTE)
-- **Binario Godot:** `/home/ccarapezza/Downloads/godot/Godot_v4.6.3-stable_linux.x86_64` (no está en PATH).
+- **Binario Godot:** `/home/ccarapezza/Downloads/godot/Godot_v4.8-stable_linux.x86_64` (no está en PATH).
 - **Chequeo headless de compilación:**
   `"$BIN" --headless --path . --quit-after 3 2>&1 | grep -iE "error|parse|invalid|inferred"`
 - **Batería completa (correla antes de dar por bueno un cambio):** `tools/check.sh` — compila + reglas de capas
@@ -172,6 +172,16 @@ cambios de tuning ↔ el archivo (A/B) · `F4` pausa · `F6` +1 tick. El panel s
   lo verifica `check.sh`). Lo que se DIBUJA siguiendo al avión (cámara, proyecciones del HUD) usa
   `aircraft.view_transform()`, no `position`/`orient`. Un nodo que se teletransporta o nace lejos del origen
   llama a `reset_physics_interpolation()`; uno animado por frame (tween) lleva `physics_interpolation_mode = OFF`.
+- **HUD: no redibujes por cuadro.** Un `queue_redraw()` en `_process` vuelve a triangular círculos, arcos y textos
+  (el panel del Agave costaba 7 ms de CPU). Usá `DrawLayer` (`src/ui/draw_layer.gd`): la función de dibujo recibe sus
+  datos por `present([...])` y sólo corre si cambian; lo que gira o se mueve transforma la capa.
+- **Efecto nuevo que nace en vuelo → sumalo a `src/world/effect_warmup.gd`.** Si no, su sombreador se compila en el
+  primer uso y congela la imagen 50-200 ms.
+- **Sombreador nuevo en el hangar → sumalo a `LOOKS` en `src/world/hangar.gd`.** `StageWarmup` compila el decorado
+  mientras se lee la ficha; lo que no conoce puede frenar la imagen. El armado va en `steps()`, en tramos cortos.
+- **Medir rendimiento:** `res://tests/PerfProbe.tscn` con ventana (opciones en `tests/perf/perf_probe.gd`). Medí con
+  `--fps=60`: sin tope, la notebook de desarrollo corta por alimentación (CPU a 400 MHz, GPU a 210 MHz) y los números
+  no sirven. Para comparar, `--off=<Nodo>` alterna bloques dentro de la misma corrida.
 - **Herramientas de debug: medí su costo.** Con el monitor del panel (Laboratorio → Rendimiento) o el fps que
   imprime `--debug-shot`. La primera versión del panel bajaba el juego de 165 a 46 fps.
 

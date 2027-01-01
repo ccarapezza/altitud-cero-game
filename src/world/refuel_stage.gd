@@ -8,6 +8,7 @@ const RED := Color("#ff4829")
 const READY := Color("#ffc051")
 
 @export var rotor_centers: PackedVector3Array
+@export var registrations: PackedStringArray
 var flight: RefuelFlight
 var wing: Wingman
 var pilot: Aircraft
@@ -16,8 +17,9 @@ var rotors: Array[MeshInstance3D] = []
 var baskets: Array[Node3D] = []
 var hoses: Array[MeshInstance3D] = []
 var lights: Array[StandardMaterial3D] = []
-var engine := AudioStreamPlayer.new()
-var valve := AudioStreamPlayer.new()
+# El ensayo sólo extrae la malla y libera la escena sin entrar al árbol.
+@onready var engine := AudioStreamPlayer.new()
+@onready var valve := AudioStreamPlayer.new()
 var _last := RefuelFlight.Phase.JOIN
 var _probe: MeshInstance3D
 var _meters := 4.
@@ -26,23 +28,19 @@ var _leaving := 0.
 func _ready() -> void:
 	_meters = pilot.tuning.meters_per_unit
 	scale = Vector3.ONE/_meters
-	var coating := ShaderMaterial.new()
-	coating.shader = preload("res://shaders/hercules.gdshader")
-	for child in $Modelo.get_children():
-		if child is MeshInstance3D and child.mesh.surface_get_name(0) == "Chapa":
-			child.material_override = coating
 	_registration()
+	# En el catálogo se ven las palas de la malla. En vuelo sólo se dibuja
+	# el barrido sobre cada eje para evitar el efecto estroboscópico.
+	var stationary := $Modelo.get_node_or_null("Helices") as MeshInstance3D
+	if stationary:
+		stationary.hide()
 	var disk := QuadMesh.new()
 	disk.size = Vector2(4.12,4.12)
 	var blades := ShaderMaterial.new()
 	blades.shader = preload("res://shaders/helice.gdshader")
 	for center in rotor_centers:
-		var rotor := MeshInstance3D.new()
+		var rotor := _rotor(disk,blades)
 		rotor.position = center
-		rotor.mesh = disk
-		rotor.rotation.y = -PI/2.
-		rotor.material_override = blades
-		rotor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(rotor)
 		rotors.append(rotor)
 	_line(1.)
@@ -66,28 +64,15 @@ func _ready() -> void:
 	_pose(0.)
 	reset_physics_interpolation()
 
-func _registration() -> void:
-	for side: int in [-1,1]:
-		for i in 2:
-			var label := Label3D.new()
-			label.font = preload("res://assets/fonts/NotoSansMono-Medium.ttf")
-			label.text = flight.profile.registration if i == 0 else "FUERZA AEREA ARGENTINA"
-			label.font_size = 52
-			label.outline_size = 0
-			label.pixel_size = .014 if i==0 else .008
-			label.modulate = Color("#e1d8be")
-			label.shaded = true
-			label.double_sided = false
-			label.position = Vector3(-2.3,.11,side*1.961) if i==0 else Vector3(3.63,.93,side*1.751)
-			label.rotation.x = -side*(.06 if i==0 else .48)
-			label.rotation.z = 0.
-			if side<0:
-				label.rotate_object_local(Vector3.UP,PI)
-			add_child(label)
+static func _rotor(disk: QuadMesh, blades: ShaderMaterial) -> MeshInstance3D:
+	var rotor := MeshInstance3D.new()
+	rotor.mesh = disk
+	rotor.rotation.y = -PI/2.
+	rotor.material_override = blades
+	rotor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return rotor
 
-func _line(side: float) -> void:
-	var end := flight.profile.socket_m
-	end.z *= side
+static func _hose() -> MeshInstance3D:
 	var cylinder := CylinderMesh.new()
 	cylinder.height = 1.
 	cylinder.top_radius = .055
@@ -99,6 +84,66 @@ func _line(side: float) -> void:
 	var hose := MeshInstance3D.new()
 	hose.mesh = cylinder
 	hose.material_override = rubber
+	return hose
+
+static func _lamp() -> StandardMaterial3D:
+	var lamp := StandardMaterial3D.new()
+	lamp.emission_enabled = true
+	lamp.emission_energy_multiplier = 3.6
+	return lamp
+
+static func _lens(lamp: StandardMaterial3D) -> MeshInstance3D:
+	var lens := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = .106
+	sphere.height = .212
+	sphere.radial_segments = 12
+	sphere.rings = 5
+	lens.mesh = sphere
+	lens.material_override = lamp
+	return lens
+
+## Las piezas de la cita, sin vuelo ni sonido. Ver EffectWarmup.
+static func rehearse(parent: Node3D, scene: PackedScene) -> void:
+	var stage := scene.instantiate()
+	var body := stage.get_node("Modelo")
+	stage.remove_child(body)
+	body.owner = null
+	stage.free()
+	var blades := ShaderMaterial.new()
+	blades.shader = preload("res://shaders/helice.gdshader")
+	for piece: Node in [body,DROGUE.instantiate(),_hose(),_lens(_lamp()),_rotor(QuadMesh.new(),blades)]:
+		parent.add_child(piece)
+
+func _registration() -> void:
+	var markings := $Modelo.get_node_or_null("Matriculas") as MeshInstance3D
+	var row := registrations.find(flight.profile.registration)
+	if markings and row >= 0:
+		var ink := markings.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+		ink.uv1_offset.y = float(row)/registrations.size()
+		markings.material_override = ink
+		return
+	# Permitir otra matrícula en misiones de prueba sin mostrar la del TC-70.
+	if markings:
+		markings.hide()
+	for side: int in [-1,1]:
+		var label := Label3D.new()
+		label.font = preload("res://assets/fonts/NotoSansMono-Medium.ttf")
+		label.text = flight.profile.registration
+		label.font_size = 52
+		label.outline_size = 0
+		label.pixel_size = .008
+		label.modulate = Color("#e1d8be")
+		label.shaded = true
+		label.double_sided = false
+		label.position = Vector3(10.46,-.585,side*1.69)
+		label.basis = Basis.looking_at(Vector3(.30,-.26,side),Vector3.UP,true)
+		add_child(label)
+
+func _line(side: float) -> void:
+	var end := flight.profile.socket_m
+	end.z *= side
+	var hose := _hose()
 	hose.custom_aabb = AABB(Vector3(-34,-14,-6),Vector3(35,21,12))
 	hose.position = end
 	add_child(hose)
@@ -106,19 +151,10 @@ func _line(side: float) -> void:
 	var basket := DROGUE.instantiate() as Node3D
 	baskets.append(basket)
 	add_child(basket)
-	var lamp := StandardMaterial3D.new()
-	lamp.emission_enabled = true
-	lamp.emission_energy_multiplier = 3.6
+	var lamp := _lamp()
 	lights.append(lamp)
 	for k in [-1.,0.,1.]:
-		var lens := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = .106
-		sphere.height = .212
-		sphere.radial_segments = 12
-		sphere.rings = 5
-		lens.mesh = sphere
-		lens.material_override = lamp
+		var lens := _lens(lamp)
 		lens.position = end+Vector3(-.032,.355,.237*k)
 		add_child(lens)
 

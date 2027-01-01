@@ -26,7 +26,8 @@ var refuel_report: Dictionary
 var hint := ""
 var hint_time := 0.
 var _touches := 0
-const DYNAMICS := ["bank","bank_hold","roll_rate","alpha_rate","path","elevator","previous_alpha"]
+const DYNAMICS := ["bank","bank_hold","roll_rate","alpha_rate","path","elevator","previous_alpha",
+	"aileron","rudder","slip","slip_rate","previous_slip","steady_drift"]
 
 func _ready() -> void:
 	EventBus.player_down.connect(_finish)

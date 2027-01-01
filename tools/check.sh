@@ -19,7 +19,7 @@ cd "$(dirname "$0")/.."
 
 BIN="${GODOT:-}"
 [ -z "$BIN" ] && command -v godot >/dev/null 2>&1 && BIN="$(command -v godot)"
-[ -z "$BIN" ] && [ -x "$HOME/Downloads/godot/Godot_v4.6.3-stable_linux.x86_64" ] && BIN="$HOME/Downloads/godot/Godot_v4.6.3-stable_linux.x86_64"
+[ -z "$BIN" ] && [ -x "$HOME/Downloads/godot/Godot_v4.8-stable_linux.x86_64" ] && BIN="$HOME/Downloads/godot/Godot_v4.8-stable_linux.x86_64"
 if [ -z "$BIN" ]; then echo "No encuentro Godot. Definí GODOT=/ruta/al/binario"; exit 2; fi
 
 fails=0
@@ -112,7 +112,7 @@ echo "$film_log" | sed 's/^/   /'
 if [ "$film_status" -ne 0 ] || ! grep -q 'FilmSmoke: 0 fallo(s)' <<< "$film_log" || grep -q 'ERROR:' <<< "$film_log"; then
 	bad "fallaron las secuencias o el canal de diálogo"
 fi
-controls_log="$(godot --fixed-fps 30 --quit-after 20000 res://tests/ControlsSmoke.tscn)"
+controls_log="$(godot --fixed-fps 30 --quit-after "$audio_limit" res://tests/ControlsSmoke.tscn)"
 controls_status=$?
 echo "$controls_log" | sed 's/^/   /'
 if [ "$controls_status" -ne 0 ] || ! grep -q 'ControlsSmoke: 0 fallo(s)' <<< "$controls_log" || grep -q 'ERROR:' <<< "$controls_log"; then
@@ -155,6 +155,12 @@ if [ "$armament_status" -ne 0 ] || ! grep -q "ArmamentSmoke: 0 fallo(s)" <<< "$a
 fi
 
 section "9. Respuesta de vuelo del A-4B y del Super Étendard"
+profiles_log="$(godot --quit-after 10 res://tools/PerfilesVuelo.tscn -- --check)"
+profiles_status=$?
+echo "$profiles_log" | sed 's/^/   /'
+if [ "$profiles_status" -ne 0 ] || ! grep -q 'Perfiles de vuelo ·' <<< "$profiles_log" || grep -q 'ERROR:' <<< "$profiles_log"; then
+	bad "revisá la exportación de los perfiles de vuelo del GDD con tools/PerfilesVuelo.tscn"
+fi
 etendard_log="$(godot --fixed-fps 60 --quit-after "$audio_limit" res://tests/EtendardSmoke.tscn)"
 etendard_status=$?
 echo "$etendard_log" | sed 's/^/   /'

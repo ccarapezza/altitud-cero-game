@@ -32,6 +32,9 @@ var _mode := Mode.CHASE
 var _cam_up := Vector3.UP               ## up persistente (transporte paralelo)
 var _trail := Vector3.ZERO
 var _roll_follow := 0.0
+var _steady_speed := 0.0
+var _shake := FastNoiseLite.new()
+var _shake_time := 0.0
 var _last_reset := -1
 var _spray: MultiMeshInstance3D
 var _air: ShaderMaterial
@@ -169,6 +172,7 @@ func _process(delta: float) -> void:
 	if _normal_fov > 0.:
 		fov = _normal_fov
 		_normal_fov = 0.
+	_shake_time += delta
 	var view := aircraft.view_transform()   # pose interpolada entre ticks (no la del último tick)
 	match _mode:
 		Mode.CHASE:
@@ -269,13 +273,17 @@ func _follow_path(view: Transform3D, dt: float) -> void:
 	var jet := aircraft.jet
 	var t := jet.profile
 	var alpha := lerpf(jet.previous_alpha, aircraft.aoa, Engine.get_physics_interpolation_fraction())
-	var course := view.basis.x.rotated(view.basis.z.normalized(), -alpha).normalized()
+	# Con derrape el avión se ve cruzado porque la cámara sigue la trayectoria.
+	var slip := lerpf(jet.previous_slip, jet.slip, Engine.get_physics_interpolation_fraction())
+	var frame := view.basis.rotated(view.basis.y.normalized(), slip) if slip != 0.0 else view.basis
+	var course := frame.x.rotated(frame.z.normalized(), -alpha).normalized()
 	var snap := _trail == Vector3.ZERO or jet.reset_count != _last_reset
 	if snap:
 		_last_reset = jet.reset_count
 		_trail = course
 		_cam_up = view.basis.y if absf(course.y) > .95 else Vector3.UP
 		_roll_follow = 0.0
+		_steady_speed = aircraft.speed
 	else:
 		# Con vectores casi paralelos el eje de slerp pierde precisión,
 		# particularmente en el tramo recto al oeste después del viraje.
@@ -299,11 +307,26 @@ func _follow_path(view: Transform3D, dt: float) -> void:
 	# Al ras, dejar espacio entre la cola y los instrumentos para ver la estela.
 	# Usar la altitud media evita transmitir el vaivén de cada ola a la cámara.
 	var low := 0. if reduce_motion else 1.-smoothstep(5., 36., view.origin.y*t.meters_per_unit)
-	position = view.origin - _trail * (t.chase_dist + .62*low) + up * t.chase_h
+	# Al dar gas el avión se adelanta en el cuadro y al frenar se acerca.
+	_steady_speed = lerpf(_steady_speed, aircraft.speed, 1.0 - exp(-dt * 1.4))
+	var surge := 0.0 if reduce_motion else clampf((aircraft.speed - _steady_speed) * .16, -.35, .45)
+	position = view.origin - _trail * (t.chase_dist + .62*low + surge) + up * t.chase_h
 	var target_point := view.origin + _trail * t.chase_look - up * (.71*low)
 	look_at(target_point, up.rotated(_trail, _roll_follow))
+	var buf := aircraft.buffet_amount()
+	if buf > .01 and not reduce_motion:
+		var jolt := _buffet_noise() * buf * .012
+		rotate_object_local(Vector3.RIGHT, jolt.x)
+		rotate_object_local(Vector3.BACK, jolt.z)
 	var boost := _speed_effect()
 	fov = lerpf(fov, t.fov_base + t.fov_boost * boost, 1.0 if snap else 1.0 - exp(-dt * 3.0))
+
+
+## Sacudida continua de -1 a 1 por eje. Un valor al azar por cuadro temblaba distinto según los FPS.
+func _buffet_noise() -> Vector3:
+	_shake.frequency = 1.
+	var t := _shake_time*11.
+	return Vector3(_shake.get_noise_2d(t,0.),_shake.get_noise_2d(t,40.),_shake.get_noise_2d(t,80.))
 
 
 func _speed_effect() -> float:
@@ -326,9 +349,13 @@ func _cockpit(view: Transform3D, delta: float) -> void:
 	# Buffeting: temblor de cabina por sobrevelocidad / borde de pérdida (en ejes del avión).
 	var buf := aircraft.buffet_amount()
 	if buf > 0.01 and not reduce_motion:
-		eye += view.basis * (Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * buf * 0.12)
+		eye += view.basis * (_buffet_noise() * buf * 0.05)
 	global_position = eye
 	look_at(eye + fwd, up)
+	if aircraft.jet and buf > 0.01 and not reduce_motion:
+		var jolt := _buffet_noise() * buf * .006
+		rotate_object_local(Vector3.RIGHT, jolt.x)
+		rotate_object_local(Vector3.BACK, jolt.z)
 	fov = lerpf(fov, COCKPIT_FOV + 7.0 * _speed_effect(), 1.0 - exp(-7.0 * delta))
 
 

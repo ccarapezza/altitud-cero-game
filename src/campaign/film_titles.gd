@@ -43,15 +43,11 @@ static func _caption(c: Control, caption: String, appear: float) -> void:
 	if block.size()>1:
 		_legend(c,MONO,Vector2(GUTTER+91.+shift,109.),block[1].strip_edges().to_upper(),22,WHITE,span)
 
-static func _progress(c: Control, index: int, total: int, fraction: float, paused: bool) -> void:
+static func progress(c: Control, index: int, total: int, fraction: float) -> void:
 	var step := minf(39.,249./total)
 	var right := c.size.x-GUTTER
 	var start := right-total*step
 	var mark := start+(index+fraction)*step
-	var label := "%02d   /   %02d" % [index+1,total]
-	if paused:
-		label = "EN PAUSA     "+label
-	_legend(c,MONO,Vector2(right-382.,66.),label,22,GOLD if paused else WHITE,382.,HORIZONTAL_ALIGNMENT_RIGHT)
 	c.draw_line(Vector2(start,91),Vector2(right,91),Color(WHITE,.48),2.)
 	c.draw_line(Vector2(start,91),Vector2(mark,91),GOLD,3.)
 	for i in total+1:
@@ -63,9 +59,12 @@ static func _progress(c: Control, index: int, total: int, fraction: float, pause
 			point+Vector2.DOWN*7.,point+Vector2.LEFT*6.]),GOLD)
 
 static func overlay(c: Control, shot: FilmShot, prompt: String, index: int, count: int,
-		age: float, duration: float, paused: bool, reduced: bool) -> void:
+		age: float, paused: bool, reduced: bool) -> void:
 	_caption(c,shot.caption,1. if reduced else smoothstep(0.,.46,age))
-	_progress(c,index,count,clampf(age/duration,0.,1.),paused)
+	var label := "%02d   /   %02d" % [index+1,count]
+	if paused:
+		label = "EN PAUSA     "+label
+	_legend(c,MONO,Vector2(c.size.x-GUTTER-382.,66.),label,22,GOLD if paused else WHITE,382.,HORIZONTAL_ALIGNMENT_RIGHT)
 	var y := c.size.y-FOOT
 	c.draw_rect(Rect2(0,y,c.size.x,FOOT),Color("#050e14d9"))
 	c.draw_line(Vector2(GUTTER,y),Vector2(c.size.x-GUTTER,y),Color("#acced348"),1.)

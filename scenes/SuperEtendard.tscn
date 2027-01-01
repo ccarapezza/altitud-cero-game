@@ -27,6 +27,10 @@ size = Vector3(4.32, 1.34, 1.34)
 
 [node name="SuperEtendard" instance=ExtResource("1")]
 script = ExtResource("2")
+rudder_hinge_m = PackedVector3Array(-5.556, 1.12, 0, -6.45024, 2.5, 0)
+aileron_hinge_m = PackedVector3Array(-2.923, -0.3757, 2.97, -3.4914, -0.4211, 3.74)
+elevator_hinge_m = PackedVector3Array(-5.6682, 0.982, 0.045, -6.8841, 1.0184, 1.698)
+elevator_deg = 17.0
 pilot_eye_m = Vector3(4.14, 0.66, 0)
 registrations = PackedStringArray("3-A-202", "3-A-203")
 contacts_m = PackedVector3Array(7.15, -0.47, 0, 4.81, -0.59, 0, 0, -0.76, 0, -3.17, -0.47, -4.8, -3.17, -0.47, 4.8, -4.67, -0.48, -4.8, -4.67, -0.48, 4.8, -6.25, -0.49, 0, -7.15, 2.5, 0, -6.91, 1.02, -1.78, -6.91, 1.02, 1.78, 4.07, 0.9, 0)

@@ -16,6 +16,7 @@ func write_intent(intent: PilotIntent, _delta: float) -> void:
 	if inverted:
 		intent.pitch *= -1.0
 	intent.roll = shape(Input.get_axis(&"roll_left", &"roll_right"), tuning.roll_expo)
+	intent.yaw = shape(Input.get_axis(&"yaw_left", &"yaw_right"), tuning.roll_expo)
 	intent.throttle = Input.get_axis(&"throttle_down", &"throttle_up")
 	_weapons(intent)
 

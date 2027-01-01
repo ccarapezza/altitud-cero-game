@@ -47,7 +47,20 @@ func _ready() -> void:
 
 func _test() -> void:
 	await get_tree().process_frame
+	check(Campaign.render_scale(Vector2i(3840,2160),1080)==.5
+		and Campaign.render_scale(Vector2i(3840,2160),0)==1.
+		and Campaign.render_scale(Vector2i(1280,720),1080)==1.,
+		"el límite de 3D reduce 4K a 1080p, respeta nativa y nunca amplía ventanas chicas")
 	check(game.menu.visible and game.menu.page==&"home" and game.south.showcase.visible,"portada 3D")
+	game.menu.buttons[1].mouse_entered.emit()
+	check(game.menu.buttons[1].has_focus() and not game.click.playing,
+		"la portada puede aparecer bajo el puntero sin disparar la llave")
+	game.menu.buttons[0].grab_focus()
+	game._tick(true)
+	game.menu.highlighted.emit()
+	check(game.click.playing and is_equal_approx(game.click.pitch_scale, 1.0),
+		"un aviso secundario no interrumpe el sonido de confirmación")
+	game.click.stop()
 	game.choose(&"brief")
 	var loader := game._crew_loader
 	var scheduled := loader.loading() and loader._pending.is_empty() and loader._ready.is_empty()
@@ -56,10 +69,15 @@ func _test() -> void:
 		"volver en el mismo cuadro cancela la precarga y recupera la portada 3D")
 	game.choose(&"brief")
 	loader.collect()
+	game.choose(&"plan")
+	game.choose(&"plan")
+	check(game._plan_requested and not game.film and game.menu.sheet.loading,
+		"pedir dos veces el plan conserva la ficha mientras se lee el elenco")
 	game.choose(&"back")
 	while loader.loading():
 		await get_tree().process_frame
-	check(loader._ready.is_empty() and game.menu.page==&"home","al salir durante la carga se descarta el cuerpo pendiente")
+	check(not game._plan_requested and not game.film and loader._ready.is_empty() and game.menu.page==&"home","al salir durante la carga se descarta el cuerpo pendiente")
+	await _rehearsal()
 	pad(JOY_BUTTON_DPAD_DOWN)
 	await get_tree().process_frame
 	check(game.menu.buttons[1].has_focus(),"cruceta del mando cambia la opción")
@@ -81,6 +99,8 @@ func _test() -> void:
 	check(sheet.index==0 and sheet.use_pad and not game.film,"X en el mando vuelve a la primera vista")
 	pad(JOY_BUTTON_A)
 	await get_tree().process_frame
+	while game._plan_requested:
+		await get_tree().process_frame
 	check(game.film != null and game.run==null and not game.south.visible and not game.menu.sheet
 		and not get_viewport().disable_3d,"plan en el hangar antes de tomar los mandos")
 	var loaded: Dictionary[String, WeakRef] = {}
@@ -247,6 +267,33 @@ func _practice(plane: Aircraft, director: MissionDirector) -> void:
 		and director.notice()==&"estrellado" and plane.altitude_m()>300. and plane.bombs_remaining()>0,
 		"omitir el impacto rearma el avión y reinicia el polígono una sola vez")
 
+func _rehearsal() -> void:
+	const PREPASS := "rendering/driver/depth_prepass/enable"
+	var depth: bool = ProjectSettings.get_setting(PREPASS,true)
+	var warmup := game._warmup
+	game.choose(&"brief")
+	while warmup._steps.size()>8 or game._crew_loader.loading():
+		await get_tree().process_frame
+	var copy: WeakRef = weakref(warmup._stage)
+	check(warmup.busy() and not warmup._stage.visible and ProjectSettings.get_setting(PREPASS,true)==depth,
+		"el ensayo del hangar no se ve ni cambia la pasada de profundidad")
+	game.choose(&"back")
+	for i in 2:
+		await get_tree().process_frame
+	check(not warmup.busy() and not copy.get_ref() and not game.film,"volver a mitad del ensayo lo descarta")
+
+## Piloto de teclado: pulsa o suelta según lo que marcan los instrumentos. Anticipa
+## el recorrido de la palanca, en grados de inclinación a la derecha y de trayectoria.
+func _handle(p: Aircraft, bank: float, path: float) -> void:
+	var t := p.jet.profile
+	var turn := bank - (-p.bank_deg() + rad_to_deg(p.jet.roll_rate)*.14)
+	var rate := p.jet.elevator * (t.pull_g if p.jet.elevator>0. else t.push_g) * t.gravity / p.speed
+	var rise := path - rad_to_deg(p.jet.path + rate*.14)
+	_hold(&"roll_right", turn > 5.)
+	_hold(&"roll_left", turn < -5.)
+	_hold(&"pitch_down", rise > .5)
+	_hold(&"pitch_up", rise < -.5 and absf(p.bank_deg()) < 40.)
+
 func _fly(plan: StringName) -> void:
 	if not game.run:
 		game.choose(&"retry")
@@ -260,6 +307,7 @@ func _fly(plan: StringName) -> void:
 	var next_print := 0.0
 	var release_at := -1.0
 	var descent_start := -1.0
+	var levelled := false
 	var return_start := -1.0
 	var descended := false
 	var responded := false
@@ -277,6 +325,11 @@ func _fly(plan: StringName) -> void:
 	for i in range(56000):
 		if not is_instance_valid(d) or d.leg==Sortie.Leg.DONE:
 			break
+		if descent_start>=0. and not levelled and d.leg!=Sortie.Leg.DESCENT:
+			# El piloto suelta la palanca al terminar el descenso. Si no, la última tecla queda apretada.
+			levelled = true
+			for action: StringName in [&"pitch_up",&"pitch_down",&"roll_right",&"roll_left"]:
+				_hold(action,false)
 		station = r.wingman.state
 		gap = r.wingman.position.distance_to(r.player.position) * r.player.tuning.meters_per_unit
 		if d.leg==Sortie.Leg.CHOICE and station==Wingman.State.COVER:
@@ -315,13 +368,13 @@ func _fly(plan: StringName) -> void:
 		elif plan==&"accidente":
 			Input.action_press("pitch_up")
 		elif d.leg==Sortie.Leg.DESCENT and not game.settings.assist:
-			# Dos pulsos de teclado separados por un descenso libre, sin tocar la pose.
+			# Con las teclas, mirando altura y trayectoria, sin tocar la pose.
 			if descent_start < 0.0:
 				descent_start = d.elapsed + .30
 				check(not r.player.intent.assisted, "salida completa con mandos manuales")
-			var t := d.elapsed - descent_start
-			_hold(&"pitch_up", t >= 0 and t < 1.2)
-			_hold(&"pitch_down", t >= 31.3 and t < 32.295)
+			if d.elapsed >= descent_start:
+				var goal := d.definition.observation_height*.75
+				_handle(r.player, 0., clampf((goal-r.player.altitude_m())*.06,-9.,6.))
 		elif d.leg==Sortie.Leg.DESCENT and not descended:
 			if release_at < 0.0 and r.hud.state.release_pitch:
 				release_at = d.elapsed + .30
@@ -341,15 +394,10 @@ func _fly(plan: StringName) -> void:
 			_hold(&"observe_contact",false)
 			if return_start < 0.0:
 				return_start = d.elapsed + .30
-			var t := d.elapsed - return_start
-			if game.settings.assist:
-				# Ascenso, entrada al viraje y tirón con las alas inclinadas.
-				_hold(&"pitch_down", (t >= 0 and t < 1.0) or (t >= 3.35 and t < 3.88))
-				_hold(&"roll_right", t >= 3 and t < 3.35)
-			else:
-				_hold(&"roll_right", t >= 0 and t < .30)
-				_hold(&"pitch_down", t >= .30 and t < .86)
-				_hold(&"roll_left", t >= .86 and t < 1.16)
+			if d.elapsed >= return_start:
+				# Ganar altura y virar hacia la referencia, como indica la guía.
+				var climb := 9. if r.player.altitude_m() < d.definition.return_height+60. else 0.
+				_handle(r.player, clampf(d.deviation_deg*2.,-70.,70.), climb)
 		await get_tree().physics_frame
 	for action in ["pitch_up","pitch_down","roll_right","roll_left","throttle_up","throttle_down","observe_contact"]:
 		Input.action_release(action)

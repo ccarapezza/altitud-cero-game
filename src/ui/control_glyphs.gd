@@ -15,7 +15,7 @@ const ARROWS := ["←","→","↑","↓"]
 const KEYS := {KEY_ESCAPE:"Esc",KEY_SPACE:"Espacio",KEY_ENTER:"Enter",KEY_KP_ENTER:"Num Enter",
 	KEY_TAB:"Tab",KEY_BACKSPACE:"Borrar",KEY_DELETE:"Supr",KEY_UP:"↑",KEY_DOWN:"↓",KEY_LEFT:"←",KEY_RIGHT:"→",
 	KEY_PAGEUP:"Re Pág",KEY_PAGEDOWN:"Av Pág",KEY_HOME:"Inicio",KEY_END:"Fin",KEY_INSERT:"Ins",
-	KEY_CTRL:"Ctrl",KEY_SHIFT:"Shift",KEY_CAPSLOCK:"Bloq May",KEY_ALT:"Alt"}
+	KEY_CTRL:"Ctrl",KEY_SHIFT:"Shift",KEY_CAPSLOCK:"Bloq May",KEY_ALT:"Alt",KEY_COMMA:",",KEY_PERIOD:"."}
 
 static func caption(event: InputEvent) -> String:
 	if event is InputEventKey:

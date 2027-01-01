@@ -37,6 +37,7 @@ func _channel() -> void:
 	title.minimum = 3.
 	title.side = RadioCue.Side.RIGHT
 	var second := title.duplicate() as RadioCue
+	title.subtitle_breaks = PackedVector2Array([Vector2(.5,10)])
 	second.id = &"segunda"
 	second.at = 1.25
 	bank.cues = [title,second]
@@ -53,10 +54,14 @@ func _channel() -> void:
 	channel._process(.3)
 	_check(channel.key==title.id and not channel.voice.playing and not channel.portrait,
 		"admite una línea sin audio ni retrato")
-	channel._process(3.4)
+	_check(channel._caption=="Una línea" and channel._meter.visible,"primer subtítulo y nivel de radio")
+	channel._process(1.5)
+	_check(channel._caption=="sin grabación","cambia el subtítulo dentro de la misma intervención")
+	channel._process(1.9)
 	_check(channel.key==second.id,"avanza al siguiente texto sin consultar un reloj de audio")
 	channel.play(&"ausente")
-	_check(not channel.current and not channel.voice.playing,"cambiar de bloque libera voz y texto")
+	_check(not channel.current and not channel.voice.playing and not channel._meter.visible,
+		"cambiar de bloque libera voz, texto e indicador")
 	channel.queue_free()
 
 func _turns() -> void:
@@ -785,6 +790,8 @@ func _test() -> void:
 	_check(valid and ids.size()==24 and roles.size()==4,"24 tomas, cuatro identidades y audios de una sola reproducción")
 	game.choose(&"brief")
 	game.choose(&"plan")
+	while game._plan_requested:
+		await get_tree().process_frame
 	var film := game.film
 	for i in 32:
 		await get_tree().process_frame

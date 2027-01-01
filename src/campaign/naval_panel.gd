@@ -25,15 +25,53 @@ var drag := -1
 var last_y := 0.
 var _panel := Transform2D.IDENTITY
 var _inverted := false
+# Cada parte se vuelve a dibujar sólo cuando cambian los datos que recibe.
+var _layers: Array[DrawLayer] = []
+var _tube: DrawLayer
+var _beam: DrawLayer
+var _echoes: DrawLayer
+var _cross: DrawLayer
+var _dials: DrawLayer
+var _status: DrawLayer
+var _frame: DrawLayer
+var _numbers: DrawLayer
+var _stores: DrawLayer
+var _profile: DrawLayer
+var _section: DrawLayer
+var _lesson: DrawLayer
+var _low: DrawLayer
+var _cancel: DrawLayer
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	texture_filter = TEXTURE_FILTER_LINEAR
+	# El orden de creación es el orden de dibujo.
+	_tube = _layer(_paint_tube)
+	_beam = _layer(_paint_beam)
+	_echoes = _layer(_paint_echoes)
+	_cross = _layer(_paint_cross)
+	_dials = _layer(_paint_dials)
+	_status = _layer(_paint_status)
+	_frame = _layer(_paint_frame)
+	_numbers = _layer(_paint_mono)
+	_stores = _layer(_paint_mono)
+	_profile = _layer(_paint_profile)
+	_section = _layer(_paint_section)
+	_lesson = _layer(_paint_lesson)
+	_low = _layer(_paint_low)
+	_cancel = _layer(_paint_cancel)
+	visibility_changed.connect(_present)
+	_present.call_deferred()
 	if practice:
 		effect = AudioStreamPlayer.new()
 		effect.volume_db = -11.
 		add_child(effect)
 		instrument.cue.connect(_sound)
+
+func _layer(paint: Callable) -> DrawLayer:
+	var layer := DrawLayer.on(self,paint)
+	_layers.append(layer)
+	return layer
 
 func _sound(id: StringName) -> void:
 	effect.stream = preload("res://assets/audio/acople.wav") if id==&"mark" else preload("res://assets/audio/llave.wav")
@@ -53,7 +91,7 @@ func _process(dt: float) -> void:
 				_sound(&"signal")
 		instrument.tick(dt,true,true)
 		poll(dt)
-	queue_redraw()
+	_present()
 
 func poll(dt: float) -> void:
 	if mission:
@@ -152,26 +190,33 @@ func handle(event: InputEvent) -> bool:
 			return true
 	return false
 
-func _text(at: Vector2, value: String, color := ICE, px := 22, span := 530) -> void:
-	ControlGlyphs.line(self,TEXT,at,value,px,color,span)
+func _text(c: DrawLayer, at: Vector2, value: String, color := ICE, px := 22, span := 530) -> void:
+	ControlGlyphs.line(c,TEXT,at,value,px,color,span)
 
-func _plate(rect: Rect2) -> void:
-	draw_rect(rect,INK)
-	draw_rect(rect,Color("72848b"),false,2)
+func _plate(c: DrawLayer, rect: Rect2) -> void:
+	c.draw_rect(rect,INK)
+	c.draw_rect(rect,Color("72848b"),false,2)
 	for x in [rect.position.x+9,rect.end.x-9]:
 		for y in [rect.position.y+9,rect.end.y-9]:
-			draw_circle(Vector2(x,y),3.,Color("75848a"))
+			c.draw_circle(Vector2(x,y),3.,Color("75848a"))
 
-func _draw() -> void:
-	if not instrument:
+func _present() -> void:
+	if not instrument or not is_visible_in_tree():
 		return
 	if practice:
-		_draw_scope()
-		_draw_lesson()
-		return
+		_show_scope()
+		_show_lesson()
+	else:
+		_show_leg()
+	DrawLayer.settle(_layers)
+
+func _paint_cancel(c: DrawLayer) -> void:
+	_text(c,Vector2(c.size.x-361,349),"{go_home}  Cancelar cita",PAPER,23,315)
+
+func _show_leg() -> void:
 	if mission.leg in [Sortie.Leg.DONE,Sortie.Leg.REFUEL]:
 		if mission.leg==Sortie.Leg.REFUEL:
-			_text(Vector2(size.x-361,349),"{go_home}  Cancelar cita",PAPER,23,315)
+			_cancel.present()
 		return
 	var p := mission.player
 	var wheels := p.landing
@@ -216,8 +261,8 @@ func _draw() -> void:
 				line2 = pull+"  Recuperá ahora"
 			line3 = "{go_home}  Volver sin buscar"
 		Sortie.Leg.SEARCH:
-			_draw_scope()
-			_draw_search(pull,push,course)
+			_show_scope()
+			_show_search(pull,push,course)
 			return
 		Sortie.Leg.RETURN:
 			tag = "REGRESO    /    RÍO GRANDE"
@@ -244,85 +289,134 @@ func _draw() -> void:
 				line1 = "{throttle_down}  Gas a cero     {brake}  Frená"
 				line2 = "Mantené la dirección hasta detenerte"
 				line3 = "Pista restante   %d m" % (p.position.x*p.tuning.meters_per_unit)
-	_plate(Rect2(box,Vector2(518,270)))
-	_text(box+Vector2(23,43),tag,GOLD,24,472)
-	_text(box+Vector2(23,85),line1,PAPER,24,475)
-	_text(box+Vector2(23,126),line2,ICE,22,475)
-	_text(box+Vector2(23,165),mission.hint if mission.hint_time>0. else line3,ICE,22,475)
-	draw_line(box+Vector2(23,183),box+Vector2(495,183),Color("52636b"),1.)
 	var flaps := str(wheels.flap) if is_equal_approx(wheels.extension,wheels.flap*.5) else "…"
 	var gear := "BAJO" if wheels.gear>.99 else "ARRIBA" if wheels.gear<.01 else "MOV."
-	draw_string(MONO,box+Vector2(23,214),"%03d°    %03d KT    GAS %d %%    %04d m" % [int(course)%360,speed,gas,h],HORIZONTAL_ALIGNMENT_LEFT,480,21,PAPER)
-	draw_string(MONO,box+Vector2(23,248),"TREN %s   FLAPS %s   AM39 × %d" % [gear,flaps,p.armament.missiles],HORIZONTAL_ALIGNMENT_LEFT,480,21,GOLD)
+	_frame.present([Rect2(box,Vector2(518,270)),
+		[[Vector2(23,43),tag,GOLD,24,472],[Vector2(23,85),line1,PAPER,24,475],[Vector2(23,126),line2,ICE,22,475],
+		[Vector2(23,165),mission.hint if mission.hint_time>0. else line3,ICE,22,475]],183.])
+	_numbers.present([box+Vector2(23,214),"%03d°    %03d KT    GAS %d %%    %04d m" % [int(course)%360,speed,gas,h],480,21,PAPER])
+	_stores.present([box+Vector2(23,248),"TREN %s   FLAPS %s   AM39 × %d" % [gear,flaps,p.armament.missiles],480,21,GOLD])
 	if h<31. and not wheels.ground and not wheels.strip.land(p.position*p.tuning.meters_per_unit):
-		_text(Vector2(size.x*.5-116,208),"¡ALTURA!",GOLD,39)
+		_low.present()
 
-func _draw_section() -> void:
+## Placa con renglones. Cada renglón lleva posición relativa, texto, color, cuerpo y ancho.
+func _paint_frame(c: DrawLayer, rect: Rect2, rows: Array, rule: float) -> void:
+	_plate(c,rect)
+	for row: Array in rows:
+		_text(c,rect.position+row[0],row[1],row[2],row[3],row[4])
+	if rule > 0.:
+		c.draw_line(rect.position+Vector2(23,rule),rect.position+Vector2(495,rule),Color("52636b"),1.)
+
+func _paint_mono(c: DrawLayer, at: Vector2, value: String, span: int, px: int, color: Color) -> void:
+	c.draw_string(MONO,at,value,HORIZONTAL_ALIGNMENT_LEFT,span,px,color)
+
+func _paint_low(c: DrawLayer) -> void:
+	_text(c,Vector2(c.size.x*.5-116,208),"¡ALTURA!",GOLD,39)
+
+func _paint_profile(c: DrawLayer, rect: Rect2, step: float, tick: float) -> void:
+	AgavePlot.profile(c,rect,step,tick)
+
+func _show_section() -> void:
+	_section.present([_call_rect(0),_call_rect(1),assist and _signal_ready(),
+		assist and not practice and instrument.selected>=0,practice])
+
+func _paint_section(c: DrawLayer, first: Rect2, second: Rect2, call_lit: bool, order_lit: bool, inhibited: bool) -> void:
 	for i in 2:
-		var area := _call_rect(i)
-		var focus := (i==0 and _signal_ready()) or (i==1 and not practice and instrument.selected>=0)
-		draw_rect(area,Color("303e45"))
-		draw_rect(area,GOLD if assist and focus else Color("61747a"),false,1.6)
+		var area := second if i else first
+		c.draw_rect(area,Color("303e45"))
+		c.draw_rect(area,GOLD if (order_lit if i else call_lit) else Color("61747a"),false,1.6)
 		var label := "{section_call}  Señal al Dos" if i==0 else "{missile_order}  Lanzar"
-		if i==1 and practice:
+		if i==1 and inhibited:
 			label = "{missile_order}  Inhibido"
-		_text(area.position+Vector2(15,area.size.y*.5+7),label,PAPER,21,int(area.size.x)-26)
+		_text(c,area.position+Vector2(15,area.size.y*.5+7),label,PAPER,21,int(area.size.x)-26)
 
-func _draw_scope() -> void:
+func _show_scope() -> void:
 	var r := instrument
 	var s := 1.23 if r.zoom else .91
 	if practice:
 		s = 1.07 if r.zoom else .9
 	var origin := Vector2(size.x-54-610*s if cockpit else 54,125 if practice else 54)
 	_panel = Transform2D(0.,Vector2.ONE*s,0.,origin)
-	draw_set_transform_matrix(_panel)
-	_plate(Rect2(0,0,610,540))
-	_text(Vector2(32,44),"AGAVE    /    ENSAYO" if practice else "AGAVE    /    SUPER ÉTENDARD",PAPER,23)
-	draw_circle(Vector2(486,35),7.,GOLD if r.emitting else Color("555e51"))
-	_text(Vector2(507,43),"EMI" if r.emitting else "ESP",ICE,19)
-	AgavePlot.tube(self,SCOPE,RADIUS,r.sweep,r.gain,r.sector_center(),
-		assist and r.missed_once and r.signalled and r.scale_index>0,r.emitting,reduced)
+	_tube.present([_panel,practice,r.gain,r.sector_center(),
+		assist and r.missed_once and r.signalled and r.scale_index>0,r.emitting])
+	_beam.present([_panel,r.sweep,r.emitting and not reduced])
+	# Los ecos se apagan durante un minuto. Un paso de 1/512 no se distingue y evita redibujar por cuadro.
+	var marks := []
 	for i in r.traces.size():
-		if r.strength(i)>0.:
-			var pos := SCOPE+r.project(r.traces[i])*RADIUS
-			AgavePlot.echo(self,pos,10.,r.strength(i),i==r.selected)
-	AgavePlot.cross(self,SCOPE+r.cursor*RADIUS,14.,r.nearest()>=0)
-	for i in 2:
-		var center := _knob(i)
-		var selected := r.focus==i
-		if assist and r.adjustment()==(&"scale" if i==0 else &"gain"):
-			draw_arc(center,58.,0.,TAU,52,GOLD,4.)
-		_text(center+Vector2(-61,-62),"ESCALA" if not i else "GANANCIA",GOLD if selected else ICE,19)
-		draw_circle(center,48.,Color("030908"))
-		draw_arc(center,52.,PI*.75,PI*2.25,42,GOLD if selected else ICE,2.)
-		draw_circle(center,40.,Color("34454a"))
-		draw_line(center+Vector2.UP*44.,center+Vector2.UP*54.,GOLD,3.)
-		var level := r.scale_index*.5 if not i else r.gain*.1
-		var mark := Vector2.from_angle(PI*(.75+1.5*level))
-		draw_line(center+mark*22,center+mark*39,PAPER,5.)
-		draw_string(MONO,center+Vector2(-35,8),str([1,2,4][r.scale_index] if not i else r.gain),HORIZONTAL_ALIGNMENT_CENTER,70,23,PAPER)
-	_text(Vector2(411,411),"{radar_prev} {radar_next}  Elegir",ICE,18,175)
-	_text(Vector2(411,440),"{radar_down} {radar_up}  Ajustar",ICE,18,175)
-	for i in 4:
-		var rect := _key_rect(i)
-		draw_rect(rect,Color("34434a"))
-		if assist and ((i==0 and _prompt_scan()) or (i==1 and r.nearest()>=0 and r.selected<0)):
-			draw_rect(rect,GOLD,false,2.)
-		var title := ["Cortar" if r.emitting else "Emitir","Marcar","Borrar","Zoom"][i] as String
-		_text(rect.position+Vector2(9,34),"{"+str(BUTTONS[i])+"} "+title,PAPER,20,118)
-	draw_rect(Rect2(23,521,560,5),Color("405452"))
-	draw_rect(Rect2(23,521,560*r.sweep,5),AgavePlot.MINT)
-	draw_set_transform(Vector2.ZERO)
-	var top := origin+Vector2(0,540*s+8)
-	_plate(Rect2(top,Vector2(610*s,78)))
-	_text(top+Vector2(20,32),"{cursor_left} {cursor_up} {cursor_down} {cursor_right}   Cursor   ·   Clic para marcar",PAPER,20,int(570*s))
+		var strength := r.strength(i)
+		if strength>0.:
+			marks.append([SCOPE+r.project(r.traces[i])*RADIUS,maxf(.001,snappedf(strength,1./512.)),i==r.selected])
+	if not marks.is_empty():
+		_echoes.present([_panel,marks])
+	var near := r.nearest()>=0
+	_cross.present([_panel,SCOPE+r.cursor*RADIUS,near])
+	var adjust := r.adjustment()
+	var lit := -1
+	if assist:
+		lit = 0 if _prompt_scan() else 1 if near and r.selected<0 else -1
+	_dials.present([_panel,r.focus,(-1 if not assist or adjust.is_empty() else 0 if adjust==&"scale" else 1),
+		r.scale_index,r.gain,r.emitting,lit])
 	var warning := r.exposure>r.route.exposure_s*.7 and not practice
 	var guide := "Poca emisión disponible" if warning else r.status()
 	if r.selected>=0 and not warning:
 		guide += "    /    %d s" % ceili(r.remaining(r.selected))
 	elif not practice and not assist and not warning:
 		guide += "  ·  Parte al frente y a la derecha"
-	_text(top+Vector2(20,64),guide,GOLD,21,int(570*s))
+	_status.present([origin+Vector2(0,540*s+8),s,guide])
+
+func _paint_tube(c: DrawLayer, at: Transform2D, lesson: bool, gain: int, window: Vector2, show_window: bool, emitting: bool) -> void:
+	c.draw_set_transform_matrix(at)
+	_plate(c,Rect2(0,0,610,540))
+	_text(c,Vector2(32,44),"AGAVE    /    ENSAYO" if lesson else "AGAVE    /    SUPER ÉTENDARD",PAPER,23)
+	c.draw_circle(Vector2(486,35),7.,GOLD if emitting else Color("555e51"))
+	_text(c,Vector2(507,43),"EMI" if emitting else "ESP",ICE,19)
+	AgavePlot.field(c,SCOPE,RADIUS,gain,window,show_window,emitting)
+
+func _paint_beam(c: DrawLayer, at: Transform2D, sweep: float, moving: bool) -> void:
+	c.draw_set_transform_matrix(at)
+	AgavePlot.beam(c,SCOPE,RADIUS,sweep,moving)
+	c.draw_rect(Rect2(23,521,560,5),Color("405452"))
+	c.draw_rect(Rect2(23,521,560*sweep,5),AgavePlot.MINT)
+
+func _paint_echoes(c: DrawLayer, at: Transform2D, marks: Array) -> void:
+	c.draw_set_transform_matrix(at)
+	for mark: Array in marks:
+		AgavePlot.echo(c,mark[0],10.,mark[1],mark[2])
+
+func _paint_cross(c: DrawLayer, at: Transform2D, pos: Vector2, near: bool) -> void:
+	c.draw_set_transform_matrix(at)
+	AgavePlot.cross(c,pos,14.,near)
+
+func _paint_dials(c: DrawLayer, at: Transform2D, focus: int, adjust: int, scale_index: int, gain: int, emitting: bool, lit: int) -> void:
+	c.draw_set_transform_matrix(at)
+	for i in 2:
+		var center := _knob(i)
+		var selected := focus==i
+		if adjust==i:
+			c.draw_arc(center,58.,0.,TAU,52,GOLD,4.)
+		_text(c,center+Vector2(-61,-62),"ESCALA" if not i else "GANANCIA",GOLD if selected else ICE,19)
+		c.draw_circle(center,48.,Color("030908"))
+		c.draw_arc(center,52.,PI*.75,PI*2.25,42,GOLD if selected else ICE,2.)
+		c.draw_circle(center,40.,Color("34454a"))
+		c.draw_line(center+Vector2.UP*44.,center+Vector2.UP*54.,GOLD,3.)
+		var level := scale_index*.5 if not i else gain*.1
+		var mark := Vector2.from_angle(PI*(.75+1.5*level))
+		c.draw_line(center+mark*22,center+mark*39,PAPER,5.)
+		c.draw_string(MONO,center+Vector2(-35,8),str([1,2,4][scale_index] if not i else gain),HORIZONTAL_ALIGNMENT_CENTER,70,23,PAPER)
+	_text(c,Vector2(411,411),"{radar_prev} {radar_next}  Elegir",ICE,18,175)
+	_text(c,Vector2(411,440),"{radar_down} {radar_up}  Ajustar",ICE,18,175)
+	for i in 4:
+		var rect := _key_rect(i)
+		c.draw_rect(rect,Color("34434a"))
+		if i==lit:
+			c.draw_rect(rect,GOLD,false,2.)
+		var title := ["Cortar" if emitting else "Emitir","Marcar","Borrar","Zoom"][i] as String
+		_text(c,rect.position+Vector2(9,34),"{"+str(BUTTONS[i])+"} "+title,PAPER,20,118)
+
+func _paint_status(c: DrawLayer, top: Vector2, s: float, guide: String) -> void:
+	_plate(c,Rect2(top,Vector2(610*s,78)))
+	_text(c,top+Vector2(20,32),"{cursor_left} {cursor_up} {cursor_down} {cursor_right}   Cursor   ·   Clic para marcar",PAPER,20,int(570*s))
+	_text(c,top+Vector2(20,64),guide,GOLD,21,int(570*s))
 
 func _signal_ready() -> bool:
 	return instrument.missed_once and not instrument.signalled and (practice or mission.low())
@@ -341,7 +435,7 @@ func _adjust_hint() -> String:
 	var up := scale or instrument.gain<3
 	return ("{radar_up}" if up else "{radar_down}")+"  "+knob+(" a 2" if scale else " a 5")
 
-func _draw_lesson() -> void:
+func _show_lesson() -> void:
 	var box := _guide_at()
 	var r := instrument
 	var title := "01    /    Primer barrido"
@@ -390,19 +484,19 @@ func _draw_lesson() -> void:
 		action = "Ahí está. Marca confirmada."
 		why = "El círculo ámbar señala tu elección."
 		detail = "En vuelo, vos decidís si lanzás o volvés."
-	_plate(Rect2(box,Vector2(566,480)))
-	_text(box+Vector2(24,48),title,GOLD,29)
-	AgavePlot.profile(self,Rect2(box+Vector2(34,70),Vector2(498,66)),step)
-	_text(box+Vector2(24,187),why,PAPER,23)
-	_text(box+Vector2(24,224),detail,ICE,22)
-	draw_rect(Rect2(box+Vector2(24,255),Vector2(518,60)),Color("293e43"))
-	_text(box+Vector2(40,294),action,PAPER,25,486)
-	_draw_section()
-	var skip := _skip_rect()
-	draw_rect(skip,Color("6b8085"),false,1.5)
-	_text(skip.position+Vector2(18,33),"{go_home}   "+("Seguir" if graduated else "Omitir práctica y seguir el plan"),ICE,22)
+	_frame.present([Rect2(box,Vector2(566,480)),
+		[[Vector2(24,48),title,GOLD,29,530],[Vector2(24,187),why,PAPER,23,530],[Vector2(24,224),detail,ICE,22,530]],0.])
+	_profile.present([Rect2(box+Vector2(34,70),Vector2(498,66)),step,3.])
+	_lesson.present([box,action,"{go_home}   "+("Seguir" if graduated else "Omitir práctica y seguir el plan"),_skip_rect()])
+	_show_section()
 
-func _draw_search(pull: String, push: String, course: float) -> void:
+func _paint_lesson(c: DrawLayer, box: Vector2, action: String, leave: String, skip: Rect2) -> void:
+	c.draw_rect(Rect2(box+Vector2(24,255),Vector2(518,60)),Color("293e43"))
+	_text(c,box+Vector2(40,294),action,PAPER,25,486)
+	c.draw_rect(skip,Color("6b8085"),false,1.5)
+	_text(c,skip.position+Vector2(18,33),leave,ICE,22)
+
+func _show_search(pull: String, push: String, course: float) -> void:
 	var box := _guide_at()
 	var r := instrument
 	var p := mission.player
@@ -467,11 +561,9 @@ func _draw_search(pull: String, push: String, course: float) -> void:
 		detail = "Lectura %s   /   Rasante ≤ %d m" % [band_text,low]
 	if h<31. or (vz< -5. and h<50.+p.jet.pullout_margin_m(p,.88)):
 		prompt = pull+"   ¡Recuperá altura!"
-	_plate(Rect2(box,Vector2(566,357)))
-	_text(box+Vector2(24,41),tag,GOLD,23)
-	draw_string(MONO,box+Vector2(24,81),"%03d°    %03d kt    %03d m    %+.0f m/s" % [int(course)%360,p.speed_kn(),h,vz],HORIZONTAL_ALIGNMENT_LEFT,520,22,PAPER)
-	AgavePlot.profile(self,Rect2(box+Vector2(32,93),Vector2(502,46)),step,2.5)
-	_text(box+Vector2(24,182),prompt,PAPER,25,518)
-	_text(box+Vector2(24,219),detail,ICE,22,518)
-	_draw_section()
-	_text(box+Vector2(24,331),"{go_home}  Regresar       {toggle_help}  Ayuda",ICE,21)
+	_frame.present([Rect2(box,Vector2(566,357)),
+		[[Vector2(24,41),tag,GOLD,23,530],[Vector2(24,182),prompt,PAPER,25,518],[Vector2(24,219),detail,ICE,22,518],
+		[Vector2(24,331),"{go_home}  Regresar       {toggle_help}  Ayuda",ICE,21,530]],0.])
+	_numbers.present([box+Vector2(24,81),"%03d°    %03d kt    %03d m    %+.0f m/s" % [int(course)%360,p.speed_kn(),h,vz],520,22,PAPER])
+	_profile.present([Rect2(box+Vector2(32,93),Vector2(502,46)),snappedf(step,1./1024.),2.5])
+	_show_section()

@@ -187,6 +187,8 @@ func _sample() -> void:
 	s.pitch_deg = aircraft.pitch_deg()
 	s.bank_deg = aircraft.bank_deg()
 	s.bank = aircraft.bank_amount()
+	# La bolita cae hacia afuera, al lado contrario del morro. Se centra pisándola.
+	s.slip = clampf(-aircraft.jet.slip / .12,-1.,1.) if aircraft.jet else 0.
 	var fwd := aircraft.forward()
 	s.heading_rad = atan2(fwd.x, -fwd.z)      # 0 = norte (-Z), horario
 

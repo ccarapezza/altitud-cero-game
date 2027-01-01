@@ -15,6 +15,12 @@ static func _ray(angle: float) -> Vector2:
 
 static func tube(c: CanvasItem, center: Vector2, radius: float, sweep: float, gain: int,
 		window: Vector2, show_window: bool, active: bool, still: bool) -> void:
+	field(c,center,radius,gain,window,show_window,active)
+	beam(c,center,radius,sweep,active and not still)
+
+## Todo lo que queda quieto durante un barrido.
+static func field(c: CanvasItem, center: Vector2, radius: float, gain: int,
+		window: Vector2, show_window: bool, active: bool) -> void:
 	var origin := center+EYE*radius
 	for i in 5:
 		var metal := Color("0b1216") if i%2==0 else Color("435359")
@@ -48,7 +54,10 @@ static func tube(c: CanvasItem, center: Vector2, radius: float, sweep: float, ga
 	for i in 157:
 		var pos := Vector2.from_angle(i*2.39996)*sqrt(float(i)/157.)*radius
 		c.draw_circle(center+pos,(.006+maxf(0.,gain-6.)*.003)*radius,Color(MINT,gain*.037))
-	if active and not still:
+
+static func beam(c: CanvasItem, center: Vector2, radius: float, sweep: float, moving: bool) -> void:
+	var origin := center+EYE*radius
+	if moving:
 		# Dos pasadas de lado a lado, con persistencia detrás del haz.
 		var angle := lerpf(-SPREAD,SPREAD,1.-absf(2.*sweep-1.))
 		for i in 19:

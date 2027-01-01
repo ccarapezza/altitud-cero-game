@@ -8,6 +8,19 @@ const DEFAULT_CAST := preload("res://data/campaign/trueno_reparto.tres")
 const Mechanic := preload("res://src/world/hangar_mechanic.gd")
 @onready var table: Node3D = $Mesa
 const HELMET := preload("res://assets/models/casco.glb")
+const LOOKS: Array[Shader] = [
+	preload("res://shaders/cielo_hangar.gdshader"),
+	preload("res://shaders/aeronave_hangar.gdshader"),preload("res://shaders/esmalte_aeronave.gdshader"),
+	preload("res://shaders/plataforma.gdshader"),preload("res://shaders/polvo_hangar.gdshader"),
+	preload("res://shaders/chapa_hangar.gdshader"),preload("res://shaders/pabellon.gdshader"),
+	preload("res://shaders/armarios.gdshader"),preload("res://shaders/tablero.gdshader"),
+	preload("res://shaders/carta.gdshader"),preload("res://shaders/piel_trueno.gdshader"),
+	preload("res://shaders/indumentaria.gdshader"),preload("res://shaders/equipo_trueno.gdshader"),
+	preload("res://shaders/panuelo.gdshader"),preload("res://shaders/ojos_hangar.gdshader"),
+	preload("res://shaders/cejas.gdshader"),preload("res://shaders/pelo_corto.gdshader"),
+	preload("res://shaders/bigote.gdshader"),preload("res://shaders/mechones.gdshader"),
+	preload("res://shaders/casco.gdshader"),preload("res://shaders/visor_casco.gdshader"),
+	preload("res://shaders/apoyo_mano.gdshader"),preload("res://shaders/apoyo_casco.gdshader")]
 var crew: Dictionary[StringName, Actor] = {}
 var _age := 0.
 var mechanics: Array[Mechanic] = []
@@ -15,33 +28,61 @@ var apron_crew := Node3D.new()
 var lighting := Lighting.new()
 
 func _enter_tree() -> void:
-	Lighting.open()
+	if not rehearsal:
+		Lighting.open()
 
 func _exit_tree() -> void:
-	Lighting.close()
+	if not rehearsal:
+		Lighting.close()
+
+func _notification(what: int) -> void:
+	# Un armado que se abandona a mitad de camino todavía no les dio un padre.
+	if what == NOTIFICATION_PREDELETE:
+		for loose: Node in [lighting.sun,apron_crew]:
+			if is_instance_valid(loose) and not loose.get_parent():
+				loose.free()
 
 func prepare(mission: MissionDef, camera: Camera3D) -> void:
-	lighting.environment_for(camera)
-	var loadout := mission.weapons()
+	for step in steps(mission,camera):
+		step.call()
+
+func steps(mission: MissionDef, camera: Camera3D) -> Array[Callable]:
 	var paints := {}
-	for i in 2:
-		var plane := mission.airframe.exterior.instantiate() as JetExterior
-		plane.power = 0.
-		_finish_paint(plane,paints)
-		var occupant := plane.get_node_or_null("Piloto") as Node3D
-		if occupant:
-			occupant.hide()
-		plane.reduce_motion = true
-		plane.position = Vector3(0,2.,0) if i==0 else Vector3(-4,2.,-9)
-		add_child(plane)
-		if loadout:
-			loadout.install(plane,remaining_stores[i] if i < remaining_stores.size() else -1)
-		if mission.roster:
-			plane.assign(mission.roster.aircraft(i),true)
-		elif i==1:
-			plane.set_numeral()
-		if mission.airframe.id == &"a4b":
-			_nose_gear(plane)
+	var list: Array[Callable] = [lighting.environment_for.bind(camera),
+		_park.bind(mission,0,paints),_park.bind(mission,1,paints),_apron,
+		lighting.rig.bind(self,table),_walls,
+		_sign.bind(mission.unit.to_upper().replace(" ","  "),Vector3(-10.53,4.26,-14.922),0.,.0076),
+		_sign.bind(mission.station.to_upper().replace(" ","  "),Vector3(-17.32,5.72,-4.02),PI*.5,.0094),
+		_sign.bind("02",Vector3(8.68,4.24,-14.936),0.,.016),
+		_sign.bind("01",Vector3(9.42,4.24,14.936),PI,.016),
+		_lamps,_furniture,_table.bind(mission)]
+	list.append_array(_gather(mission.roster if mission.roster else DEFAULT_CAST))
+	return list
+
+func looks() -> Array[Shader]:
+	return LOOKS
+
+func _park(mission: MissionDef, i: int, paints: Dictionary) -> void:
+	var loadout := mission.weapons()
+	var plane := mission.airframe.exterior.instantiate() as JetExterior
+	plane.power = 0.
+	_finish_paint(plane,paints)
+	var occupant := plane.get_node_or_null("Piloto") as Node3D
+	if occupant:
+		occupant.hide()
+	plane.reduce_motion = true
+	plane.position = Vector3(0,2.,0) if i==0 else Vector3(-4,2.,-9)
+	add_child(plane)
+	if loadout:
+		loadout.install(plane,remaining_stores[i] if i < remaining_stores.size() else -1)
+	if mission.roster:
+		plane.assign(mission.roster.aircraft(i),true)
+	elif i==1:
+		plane.set_numeral()
+	if mission.airframe.id == &"a4b":
+		_nose_gear(plane)
+
+func _apron() -> void:
 	var apron := MeshInstance3D.new()
 	var floor_plane := PlaneMesh.new()
 	floor_plane.size = Vector2(940.,700.)
@@ -51,12 +92,8 @@ func prepare(mission: MissionDef, camera: Camera3D) -> void:
 	concrete.set_shader_parameter(&"surface",preload("res://assets/textures/pavimento.png"))
 	apron.material_override = concrete
 	add_child(apron)
-	lighting.rig(self,table)
-	_walls()
-	_sign(mission.unit.to_upper().replace(" ","  "),Vector3(-10.53,4.26,-14.922),0.,.0076)
-	_sign(mission.station.to_upper().replace(" ","  "),Vector3(-17.32,5.72,-4.02),PI*.5,.0094)
-	_sign("02",Vector3(8.68,4.24,-14.936),0.,.016)
-	_sign("01",Vector3(9.42,4.24,14.936),PI,.016)
+
+func _lamps() -> void:
 	var bulb := StandardMaterial3D.new()
 	bulb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bulb.albedo_color = Color(1.75,1.57,1.32)
@@ -91,14 +128,14 @@ func prepare(mission: MissionDef, camera: Camera3D) -> void:
 				light.light_volumetric_fog_energy = .34
 				light.omni_attenuation = .5
 				add_child(light)
+
+func _furniture() -> void:
 	var steel := ShaderMaterial.new()
 	steel.shader = preload("res://shaders/armarios.gdshader")
 	steel.set_shader_parameter(&"pintura",preload("res://assets/textures/esmalte_casco.png"))
 	$Estructura/Vestuario.material_override = steel
 	for obj: String in ["Operaciones","Tablero","Jarro"]:
 		get_node("Estructura/"+obj).reparent(table,false)
-	_table(mission)
-	_gather(mission.roster if mission.roster else DEFAULT_CAST)
 
 func _nose_gear(plane: JetExterior) -> void:
 	# Las tapas pertenecen al decorado (gear en tools/hangar.py).
@@ -168,20 +205,24 @@ func _mechanic(task: Mechanic.Job, location: Vector3, start := 0., steps := 0, p
 	actor.setup(load(post.member.body),task,location,mechanics.size(),start,steps,period)
 	mechanics.append(actor)
 
-func _gather(roster: CrewRoster) -> void:
+func _gather(roster: CrewRoster) -> Array[Callable]:
+	var list: Array[Callable] = [_company]
+	for mark in table.get_children():
+		if mark is CrewPlace:
+			list.append(_actor.bind(mark,roster.at(mark.slot)))
+	list.append_array([func() -> void: add_child(apron_crew),
+		_mechanic.bind(Mechanic.Job.LADDER,Vector3(3.,-2.01,0.)),
+		_mechanic.bind(Mechanic.Job.CART,Vector3(-4.87,4.29,-90.)),
+		_mechanic.bind(Mechanic.Job.CROSS,Vector3(-5.,-6.38,91.),-.84,15,.54),
+		_mechanic.bind(Mechanic.Job.CROSS,Vector3(12.2,-7.,-86.),21.,27,.51),
+		_mechanic.bind(Mechanic.Job.CROSS,Vector3(11.2,12.57,-90.),15.65,24,.50)])
+	return list
+
+func _company() -> void:
 	people = Node3D.new()
 	people.name = "Personal"
 	table.add_child(people)
-	for mark in table.get_children():
-		if mark is CrewPlace:
-			_actor(mark,roster.at(mark.slot))
-	add_child(apron_crew)
 	people.visibility_changed.connect(_show_apron)
-	_mechanic(Mechanic.Job.LADDER,Vector3(3.,-2.01,0.))
-	_mechanic(Mechanic.Job.CART,Vector3(-4.87,4.29,-90.))
-	_mechanic(Mechanic.Job.CROSS,Vector3(-5.,-6.38,91.),-.84,15,.54)
-	_mechanic(Mechanic.Job.CROSS,Vector3(12.2,-7.,-86.),21.,27,.51)
-	_mechanic(Mechanic.Job.CROSS,Vector3(11.2,12.57,-90.),15.65,24,.50)
 
 func _show_apron() -> void:
 	apron_crew.visible = people.visible

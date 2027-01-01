@@ -24,6 +24,7 @@ var _reverse_at := INF
 var _reduced := false
 var _sea: SouthAtlantic
 var _overlay := Control.new()
+var _progress := Control.new()
 var _can_return := false
 
 func begin(data: FilmSequence, mission: MissionDef, sea: SouthAtlantic, settings: Dictionary) -> void:
@@ -89,6 +90,10 @@ func begin(data: FilmSequence, mission: MissionDef, sea: SouthAtlantic, settings
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.draw.connect(_draw_overlay)
+	_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.add_child(_progress)
+	_progress.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_progress.draw.connect(_draw_progress)
 	_next()
 	_process(0.)
 
@@ -99,6 +104,7 @@ func shot_length(shot: FilmShot) -> float:
 	return length
 
 func _next() -> void:
+	_overlay.queue_redraw()
 	shot_index += 1
 	_shot_time = 0.
 	if shot_index >= sequence.shots.size():
@@ -190,7 +196,11 @@ func _process(delta: float) -> void:
 	if sequence.over_sea:
 		var travel := 0. if _reduced else elapsed*sequence.speed_mps/_sea.water.meters
 		_sea._follow(Transform3D(Basis.IDENTITY,Vector3.UP*camera.global_position.y),delta,travel)
-	_overlay.queue_redraw()
+	# La cartela sólo se desplaza durante la entrada. Conservar la última
+	# posición incluso si un cuadro largo salta el fin de la animación.
+	if sequence.in_person and not _reduced and _shot_time-delta < .46:
+		_overlay.queue_redraw()
+	_progress.queue_redraw()
 
 func _frame_shot() -> void:
 	var shot := camera_shot()
@@ -227,12 +237,20 @@ func _draw_overlay() -> void:
 	if _can_return and not (desk and desk.visible and not paused):
 		prompt += "      {ui_cancel}  Volver"
 	if sequence.in_person:
-		TITLES.overlay(_overlay,shot,prompt,shot_index,sequence.shots.size(),_shot_time,_duration,paused,_reduced)
+		TITLES.overlay(_overlay,shot,prompt,shot_index,sequence.shots.size(),_shot_time,paused,_reduced)
 	else:
 		_draw_flight(shot,prompt)
+
+func _draw_progress() -> void:
+	if shot_index >= sequence.shots.size():
+		return
+	if sequence.in_person:
+		TITLES.progress(_progress,shot_index,sequence.shots.size(),clampf(_shot_time/_duration,0.,1.))
+	else:
+		_flight_progress()
 	var fade := minf(_shot_time if shot_index==0 else 1.,_duration-_shot_time if shot_index==sequence.shots.size()-1 else 1.)
 	if fade < .39:
-		_overlay.draw_rect(Rect2(Vector2.ZERO,_overlay.size),Color(0.,0.,0.,1.-smoothstep(0.,.39,fade)))
+		_progress.draw_rect(Rect2(Vector2.ZERO,_progress.size),Color(0.,0.,0.,1.-smoothstep(0.,.39,fade)))
 
 func _draw_flight(shot: FilmShot, prompt: String) -> void:
 	var w := _overlay.size.x
@@ -244,8 +262,10 @@ func _draw_flight(shot: FilmShot, prompt: String) -> void:
 	var room := minf(1040.,maxf(650.,w-150.-FlightRadio.MONO.get_string_size(shot.note,HORIZONTAL_ALIGNMENT_LEFT,-1,23).x))
 	var width := ControlGlyphs.line(_overlay,FlightRadio.MONO,Vector2(w-room-65,h-30),prompt,23,FlightRadio.PAPER,room,HORIZONTAL_ALIGNMENT_RIGHT)
 	_overlay.draw_string(FlightRadio.MONO,Vector2(58,h-30),shot.note,HORIZONTAL_ALIGNMENT_LEFT,w-width-150.,23,FlightRadio.ICE)
-	var x := w-62.-sequence.shots.size()*43.
+
+func _flight_progress() -> void:
+	var x := _progress.size.x-62.-sequence.shots.size()*43.
 	for i in sequence.shots.size():
-		_overlay.draw_rect(Rect2(x+i*43,34,36,5),Color("#47555c"))
+		_progress.draw_rect(Rect2(x+i*43,34,36,5),Color("#47555c"))
 		if i <= shot_index:
-			_overlay.draw_rect(Rect2(x+i*43,34,36*(_shot_time/_duration if i==shot_index else 1.),5),FlightRadio.GOLD)
+			_progress.draw_rect(Rect2(x+i*43,34,36*(_shot_time/_duration if i==shot_index else 1.),5),FlightRadio.GOLD)

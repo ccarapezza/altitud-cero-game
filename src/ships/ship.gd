@@ -105,6 +105,11 @@ func _break_gear(point: Vector3) -> void:
 	fall.tween_property(pivot,"position:y",-18.,2.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 func _plume(point: Vector3, fire: bool) -> void:
+	var puff := smoke(point,fire)
+	model.add_child(puff)
+	_fires.append(puff)
+
+static func smoke(point: Vector3, fire: bool) -> CPUParticles3D:
 	var puff := CPUParticles3D.new()
 	puff.position = point
 	puff.local_coords = true
@@ -127,8 +132,7 @@ func _plume(point: Vector3, fire: bool) -> void:
 	puff.mesh = shape
 	puff.color_ramp = Gradient.new()
 	puff.color_ramp.colors = PackedColorArray([Color.WHITE,Color(1.,1.,1.,0.)])
-	model.add_child(puff)
-	_fires.append(puff)
+	return puff
 
 func _physics_process(delta: float) -> void:
 	if flooding >= 1.:

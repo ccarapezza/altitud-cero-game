@@ -47,7 +47,7 @@ function views(row) {
   }
   row.mapStart = list.length;
   for (const [name, path, origin, materials, glb] of row.maps) {
-    const key = name.replace(/^(sue|a4b|uno|dos|jefe)_/, "");
+    const key = name.replace(/^(sue|a4b|kc130|uno|dos|jefe)_/, "");
     const label = name === "Manos" ? "Piel " + filename(glb).split(".")[0] :
       (labels[key] || key[0].toUpperCase() + key.slice(1));
     const unused = origin === "GLB externo" && !materials.length;
@@ -75,6 +75,7 @@ function fileList(row) {
   const extra = files.map(p => pathLink(p));
   const origins = new Set();
   if (primary && row.ref) extra.push(pathLink(row.ref, "Ficha"));
+  if (row.flight && (primary || row.ref)) extra.push(pathLink(row.flight, "Física y vuelo"));
   for (const v of row.views) {
     if (v.type === "spin") extra.push(pathLink(v.thumb, "Miniatura"));
     extra.push(pathLink(v.url, v.label));
@@ -82,7 +83,7 @@ function fileList(row) {
   }
   for (const path of origins) extra.push(pathLink(path, "GLB de origen"));
   extra.push(pathLink("modelos.html#" + row.id, "Esta fila"));
-  return `${pathLink(primary || row.ref)}
+  return `${pathLink(primary || row.ref || row.flight)}
     <details class="paths"><summary>Otras rutas (${extra.length})</summary><div class="more">${extra.join("")}</div></details>`;
 }
 
@@ -116,10 +117,11 @@ function thumbnail(row, view, index, large = false) {
 
 function renderRow(row) {
   const items = row.views;
-  const preview = !items.length || items[0].type === "map" ? `<a class="missing" href="${row.ref}">Ver ficha ↗</a>` : thumbnail(row, items[0], 0, true);
+  const preview = !items.length || items[0].type === "map" ? `<a class="missing" href="${row.flight || row.ref}">Ver ficha ↗</a>` : thumbnail(row, items[0], 0, true);
   const mapTiles = items.map((v, i) => v.type === "map" ? thumbnail(row, v, i) : "").join("");
   const noMap = row.state === "Por hacer" ? "Sin modelo ni mapas propios" : (row.empty || "Materiales sin mapas de imagen");
   const info = row.missions.map(m => m === "P" ? "Polígono" : "M" + m).join(" · ");
+  const flight = row.flight ? link(row.flight, "Aviones · Física y vuelo") : "";
   const ref = row.ref ? link(row.ref, row.state === "Por hacer" ? "Plan de campaña" : "Ficha") : "";
   const shot = row.turn && row.photo ? `<a data-id="${row.id}" data-view="1" href="${row.photo}" title="${projectPath(row.photo)}">Captura ↗</a>` : "";
   return `<tr id="${row.id}" data-state="${row.state}">
@@ -129,7 +131,7 @@ function renderRow(row) {
       ${fileList(row)}
     </th>
     <td class="note"><span class="badge">${row.state}</span><p>${escapeHTML(row.note)}</p>
-      <div class="links">${ref}${shot}</div></td>
+      <div class="links">${flight}${ref}${shot}</div></td>
     <td class="maps">${mapTiles ? `<div class="tiles">${mapTiles}</div>` : ""}
       ${!mapTiles && !row.shared.length ? `<span class="muted">${escapeHTML(noMap)}</span>` : ""}
       ${sharedMaps(row)}
@@ -141,7 +143,7 @@ const byId = new Map(inventario.map(row => [row.id, row]));
 const rows = [...inventario].sort((a,b) => Number(a.state === "Archivo") - Number(b.state === "Archivo"));
 for (const row of rows) {
   row.views = views(row);
-  const paths = [...row.files, row.ref, "modelos.html#" + row.id, ...row.views.flatMap(v => [v.thumb, v.url])];
+  const paths = [...row.files, row.ref, row.flight, "modelos.html#" + row.id, ...row.views.flatMap(v => [v.thumb, v.url])];
   row.search = normalize([row.name, row.id, row.group, ...paths.filter(Boolean).map(projectPath),
     ...row.views.map(v => [v.label, v.name, v.detail].join(" "))].join(" "));
 }

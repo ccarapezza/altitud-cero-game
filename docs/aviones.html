@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-AR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Altitud Cero — Aviones</title>
 <link rel="stylesheet" href="assets/altitud.css">
+<link rel="stylesheet" href="assets/vuelo.css">
+<script defer src="assets/vuelo-datos.js"></script>
+<script defer src="assets/vuelo.js"></script>
 </head>
 <body>
 <div id="prog"></div>
@@ -28,51 +31,85 @@
 <header class="hero"><div class="wrap">
   <div class="tag">Aeronaves · jugables · apoyo · amenaza</div>
   <h1>AVIONES</h1>
-  <div class="sub">Flota argentina y la amenaza británica</div>
-  <div class="hook">Cuatro aviones jugables, cada uno protagonista de su misión y con un feel propio. Más los tanqueros que te mantienen en el aire y los cazas que te cazan a vos.</div>
+  <div class="sub">Física y vuelo en Godot</div>
+  <div class="metabar">
+    <a class="chip" href="#fisica">Comparar perfiles</a>
+    <a class="chip" href="#ensayo">Probar el alabeo</a>
+    <a class="chip" href="#a4b">A-4B Skyhawk</a>
+    <a class="chip" href="#sue">Super Étendard</a>
+    <a class="chip" href="#kc130">KC-130H</a>
+    <a class="chip" href="#neptune">Neptune</a>
+    <a class="chip" href="#pendientes">Pendientes</a>
+    <a class="chip" href="#amenaza">Amenaza</a>
+  </div>
 </div></header>
 
-<div class="wrap">
+<main class="wrap">
+
+<section id="fisica">
+  <div class="kicker"><a href="gdd.html#aviones">GDD</a> · Perfiles activos</div>
+  <h2>Cómo responde cada avión</h2>
+  <p class="lead">A igual velocidad, el Skyhawk inclina las alas más rápido. En el Super Étendard hay que anticipar los cambios de potencia. Compará los valores que usa el juego y <a href="#ensayo">medí la diferencia en vuelo</a>.</p>
+  <div data-vuelo="resumen"></div>
+  <noscript>Activá JavaScript para ver los valores exportados de Godot. También podés consultar los recursos del <a href="../data/campaign/a4b_flight.tres">A-4B</a> y del <a href="../data/campaign/sue_flight.tres">Super Étendard</a>.</noscript>
+  <p>Los valores describen la simulación. La misión puede cambiar la altura, la velocidad y el combustible iniciales. La referencia de velocidad regula la carga que pide la palanca. La <strong>Vne</strong> marca el comienzo de la sobrevelocidad.</p>
+  <h3>Parámetros de Godot</h3>
+  <p>Los dos aviones usan <a href="../src/sim/flight/jet_dynamics.gd">JetDynamics</a>. El modelo supone vuelo coordinado, sin resbalamiento lateral. La gravedad, el empuje, la resistencia y la sustentación cambian la trayectoria. El ángulo de ataque (AoA) mide cuánto se aparta el morro de esa trayectoria.</p>
+  <div data-vuelo="ajustes"></div>
+  <p class="flight-sources">Valores heredados de <a href="../src/player/flight_tuning.gd">FlightTuning</a> y <a href="../src/sim/flight/jet_tuning.gd">JetTuning</a> · <a href="../src/player/aircraft.gd">Avión y piloto</a> · <a href="campana.md#perfiles-de-vuelo">Actualizar las tablas</a></p>
+</section>
+
+<section id="ensayo">
+  <div class="kicker">Ensayo en Godot · Mismo mando, misma velocidad inicial</div>
+  <h2>Alabeo a la derecha</h2>
+  <p>Mové el control para ver la inclinación de cada avión al mantener la palanca a fondo. Ambos parten nivelados a 300 m, con 400 kt, 51 % de gas, asistencia y la carga de cada salida.</p>
+  <div data-vuelo="alabeo"></div>
+  <p class="flight-sources">El indicador muestra la inclinación respecto del horizonte. El tiempo de vuelta mide 360° acumulados sobre el eje de vuelo. <a href="../tests/flight/etendard_probe.gd">Ver la prueba</a> · <a href="campana.md#qué-cambia-al-pilotear">Comparar aceleración y rulos</a></p>
+</section>
 
 <section id="jugables">
-  <div class="kicker">Flota jugable</div>
-  <h2>Aviones argentinos</h2>
-  <p class="lead">Cada avión define el feel de su misión. Las barras son valores de diseño relativos (no históricos exactos).</p>
+  <div class="kicker">Aviones jugables</div>
+  <h2>Condiciones de cada salida</h2>
+  <p>El consumo se expresa en puntos porcentuales del tanque por segundo, a fondo y fuera del rasante. Incluye el multiplicador de cada misión. <a href="../src/campaign/campaign_run.gd">Ver cómo se aplica</a>.</p>
 
   <!-- A-4 -->
-  <div class="grid g2" id="a4b">
+  <div class="grid g2 airframe" id="a4b">
     <figure class="shot"><img src="estudio/a4b.jpg" alt="El Skyhawk C-215 de Trueno en vuelo, visto de costado"><figcaption>Douglas A-4B Skyhawk · Grupo 5 de Caza · Modelo del juego.</figcaption></figure>
     <div class="card">
       <h4>A-4B Skyhawk <span class="badge b-keep">M1 · M6</span></h4>
       <p class="muted">En Trueno volás el C-215 desde la formación de cuatro aviones hasta el regreso con Dos y Tres. El mismo modelo de avión está previsto para el cierre de campaña.</p>
-      <div class="stat"><span class="lab">Velocidad</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
-      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
-      <div class="stat"><span class="lab">Fuel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
-      <div class="stat"><span class="lab">Resist.</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+      <div data-jet="a4b"></div>
       <p style="margin-top:10px"><b>Trueno en 1982</b> · Dos Colt Mk 12 de 20 mm y tres BRP de 250 kg por avión. <a href="armamento.html#trueno">Comparar la carga y probar los mandos</a>.</p>
     </div>
   </div>
+  <div data-salidas="a4b"></div>
+  <p>Trueno y Observación arrancan en formación antes de la cita con el <a href="#kc130">TC-70</a>. El polígono de combate <a href="../scenes/Training.tscn">Training</a> usa el perfil base del A-4B. El <a href="../data/flight_tuning.tres">ajuste del laboratorio original</a> queda separado de la campaña.</p>
 
   <!-- Super Étendard -->
-  <div class="grid g2">
+  <div class="grid g2 airframe" id="sue">
     <figure class="shot"><a href="gdd.html#m2"><img src="estudio/sue-babor.webp" alt="El Super Étendard 3-A-202 de la Armada Argentina en Godot"></a><figcaption>3-A-202 · <a href="gdd.html#m2">Vuelo en Godot</a> · <a href="moodboard/etendard.jpg">Referencia histórica</a></figcaption></figure>
     <div class="card">
       <h4>Super Étendard <span class="badge b-keep">M2 · M5</span></h4>
       <p class="muted">En la <a href="gdd.html#m2">misión 2</a> podés probar su alabeo y el tiempo de respuesta del Atar 8K50. El 3-A-202 lleva un AM39 a estribor y un tanque de 1.100 litros a babor.</p>
-      <div class="stat"><span class="lab">Velocidad</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
-      <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
-      <div class="stat"><span class="lab">Fuel</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
-      <div class="stat"><span class="lab">Resist.</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
+      <div data-jet="sue"></div>
       <p class="muted" style="margin-top:10px">En <a href="sheffield.html#jugar">Sheffield</a> la carga se separa por avión. En vuelo libre queda asegurada. <a href="agave.html#equipo">Radar Agave, cabina y láminas de la sección</a>. <a href="estudio/sue-carga.webp">Ver la configuración naval</a>.</p>
     </div>
   </div>
+  <div data-salidas="sue"></div>
+  <p>En Sheffield salís detenido en <a href="../src/mission/naval_sortie.gd">Río Grande</a>. La altura indicada corresponde a la elevación de la pista. El <a href="../src/sim/flight/landing_gear.gd">tren</a> suma resistencia y los flaps aumentan tanto la sustentación como la resistencia. En vuelo libre arrancás en el aire con el misil asegurado.</p>
+</section>
+
+<section id="pendientes">
+  <div class="kicker">Flota prevista</div>
+  <h2>Sin perfil de vuelo asignado</h2>
+  <p>Las barras de estos aviones expresan objetivos de diseño. Todavía falta definir y probar los parámetros en Godot.</p>
 
   <!-- MB-339 -->
-  <div class="grid g2">
+  <div class="grid g2" id="machi">
     <figure class="shot"><img src="moodboard/mb339.jpg" alt="Aermacchi MB-339"><figcaption>Aermacchi MB-339A — Aviación Naval (el avión de Crippa).</figcaption></figure>
     <div class="card">
-      <h4>Aermacchi MB-339A <span class="badge b-keep">M3</span></h4>
-      <p class="muted">Jet ligero de entrenamiento armado: el más ágil de la flota, giro muy cerrado. Sin red de seguridad — la misión del lobo solitario.</p>
+      <h4>Aermacchi MB-339A <span class="badge b-val">M3 · M4</span></h4>
+      <p class="muted">Sin perfil asignado. Para <a href="misiones.html#m3">San Carlos</a> se busca un jet ligero de giro cerrado. <a href="modelos.html#machi">Ver modelo pendiente</a>.</p>
       <div class="stat"><span class="lab">Velocidad</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
       <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></div>
       <div class="stat"><span class="lab">Fuel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
@@ -82,11 +119,11 @@
   </div>
 
   <!-- Pucará -->
-  <div class="grid g2">
+  <div class="grid g2" id="pucara">
     <figure class="shot"><img src="moodboard/pucara_flight.jpg" alt="IA-58 Pucará"><figcaption>FMA IA-58 Pucará — ataque a tierra, bimotor turbohélice.</figcaption></figure>
     <div class="card">
-      <h4>IA-58 Pucará <span class="badge b-keep">M4</span></h4>
-      <p class="muted">El bicho raro: turbohélice lento que casi flota a baja velocidad, giro cerrado y mucho aguante. Rey del nivel terrestre (nap-of-the-earth).</p>
+      <h4>IA-58 Pucará <span class="badge b-val">M4</span></h4>
+      <p class="muted">Sin perfil asignado. Para <a href="misiones.html#m4">Pradera del Ganso</a> se busca un turbohélice maniobrable a baja velocidad entre las lomas. <a href="modelos.html#pucara">Ver modelo pendiente</a>.</p>
       <div class="stat"><span class="lab">Velocidad</span><span class="bars"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
       <div class="stat"><span class="lab">Giro</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
       <div class="stat"><span class="lab">Fuel</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
@@ -94,22 +131,33 @@
       <p class="muted" style="margin-top:10px"><b>Armas:</b> 2× cañón 30 mm + 4× ametralladora · cohetes · <strong>napalm</strong>.</p>
     </div>
   </div>
+  <h3 id="a4c">A-4C Skyhawk · M5</h3>
+  <p>La sección Zonda de <a href="misiones.html#m5">la quinta salida</a> tiene el <a href="modelos.html#a4c">modelo pendiente</a>. Esta variante todavía no tiene un perfil de vuelo asignado.</p>
 </section>
 
 <section id="apoyo">
   <div class="kicker">Apoyo</div>
   <h2>Aeronaves de apoyo</h2>
-  <div class="grid g2">
-    <div class="card">
-      <h4>KC-130 Hércules</h4>
-      <p class="muted">El tanquero que hace posible la campaña. Sin reabastecimiento en vuelo, ningún strike alcanzaba la flota. En M5 volaron <strong>dos</strong> ("Ranquel 1/2"); en M2, uno ("Rata"). Mecánica de minijuego de acople.</p>
-    </div>
-    <div class="card">
-      <h4>SP-2H Neptune</h4>
-      <p class="muted">Avión explorador de la Aviación Naval: detectó y posicionó al HMS Sheffield para los Super Étendard el 4/5. Los "ojos" de la misión de Exocet.</p>
-    </div>
+  <h3 id="kc130">KC-130H Hércules</h3>
+  <p>En Trueno, los A-4B se reúnen con el <strong>TC-70 «Loco»</strong>. En Sheffield, el <strong>TC-69 «Rata»</strong> abastece a los Super Étendard. Vos tomás la manguera derecha y tu numeral la izquierda. Para M5 están previstos dos cisternas, «Ranquel 1» y «Ranquel 2».</p>
+  <p><a href="modelos.html#kc130">Girar el Hércules y abrir sus cuatro mapas</a> · <a href="estudio/kc130-contacto.webp">Ver el acople desde el A-4B</a></p>
+  <p>El cisterna sigue una trayectoria recta a altura y velocidad constantes. Durante la cita, <a href="../src/sim/flight/refuel_flight.gd">RefuelFlight</a> calcula el vuelo relativo del receptor. Los márgenes de enganche y corte se miden desde la punta de la sonda.</p>
+  <div id="cisternas" data-vuelo="cisternas"></div>
+  <div class="grid g2" style="margin-top:14px">
+    <figure class="shot">
+      <a href="estudio/kc130-tc70-formacion.webp"><img style="height:auto" src="estudio/kc130-tc70-formacion.webp" alt="Dos Skyhawk conectados al Hércules por encima de las nubes en Trueno"></a>
+      <figcaption>TC-70 · Trueno · <a href="estudio/kc130-tc70-cabina.webp">Cabina</a> · <a href="estudio/kc130-tc70-barquilla.webp">Luces de la barquilla</a></figcaption>
+    </figure>
+    <figure class="shot">
+      <a href="estudio/kc130-tc69-derecha.webp"><img style="height:auto" src="estudio/kc130-tc69-derecha.webp" alt="Hércules de Sheffield visto desde estribor con las hélices en marcha"></a>
+      <figcaption>TC-69 · Sheffield · <a href="estudio/kc130-tc69-morro.webp">Matrícula en el morro</a> · <a href="estudio/sheffield-cita.webp">Aproximación</a></figcaption>
+    </figure>
   </div>
-  <figure class="shot" style="margin-top:14px"><img src="moodboard/refuel.jpg" alt="Reabastecimiento en vuelo"><figcaption>Reabastecimiento en vuelo — la pata "Fuel" del triángulo, hecha mecánica.</figcaption></figure>
+  <p class="muted">Capturas de Godot. Ambos cisternas comparten un camuflaje inspirado en la <a href="https://commons.wikimedia.org/wiki/File%3ALockheed_KC-130H_Hercules_%28L-382%29%2C_Argentina_-_Air_Force_AN1196970.jpg">foto del TC-70 de Anthony Noble de 1981</a>. El patrón de manchas, el escudo y el desgaste son aproximados. <a href="moodboard/refuel.jpg">Referencia de la maniobra</a>.</p>
+  <h3 id="neptune">SP-2H Neptune</h3>
+  <p>El explorador de la Aviación Naval aparece en la previa de Sheffield. Su movimiento está guionado para la cinemática y carece de perfil de vuelo propio. <a href="modelos.html#neptune">Ver el modelo provisorio</a> · <a href="estudio/sheffield-explorador.webp">Ver la escena</a>.</p>
+  <h3 id="scout">Westland Scout · M4</h3>
+  <p>El helicóptero de evacuación de <a href="misiones.html#m4">Pradera del Ganso</a> está previsto como contacto. Tanto el <a href="modelos.html#scout">modelo</a> como el perfil de vuelo están pendientes.</p>
 </section>
 
 <section id="amenaza">
@@ -117,20 +165,21 @@
   <h2>Aire británico</h2>
   <p>El principal peligro aéreo es el <strong>Sea Harrier</strong>; las defensas de los buques se detallan en
   <a href="armamento.html">Armamento</a>.</p>
-  <div class="grid g2">
+  <div class="grid g2" id="harrier">
     <figure class="shot"><img src="moodboard/seaharrier.jpg" alt="Sea Harrier"><figcaption>BAe Sea Harrier — CAP británico, misiles AIM-9L. <span class="badge b-enemy">amenaza</span></figcaption></figure>
     <div class="card">
       <h4>Sea Harrier FRS.1 <span class="badge b-enemy">enemigo</span></h4>
+      <p>Sin perfil de vuelo asignado. Falta definir en qué misión interviene. <a href="modelos.html#harrier">Ver la referencia</a>.</p>
       <p class="muted">Caza embarcado de los portaaviones Hermes e Invincible. Patrulla aérea (CAP) con AIM-9L Sidewinder de gran ángulo. Volar bajo y memorizar el terreno es la defensa: si subís, el Harrier te encuentra.</p>
     </div>
   </div>
 </section>
 
-</div>
+</main>
 
 <footer><div class="wrap">
   <span>ALTITUD <b>CERO</b> · Aviones · <a href="index.html">volver al inicio</a></span>
-  <span class="muted">Stats = valores de diseño relativos</span>
+  <a href="gdd.html#aviones">Volver al GDD · Aviones</a>
 </div></footer>
 
 <script>

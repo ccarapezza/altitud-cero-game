@@ -30,6 +30,9 @@ var _cursor := 0
 var _clock := 0.
 var _level := 0.
 var _cast := {}
+var _meter: DrawLayer
+var _caption := ""
+var _caption_visible := false
 
 func _ready() -> void:
 	add_child(voice)
@@ -43,6 +46,7 @@ func _ready() -> void:
 	_photo.show_behind_parent = true
 	_photo.hide()
 	add_child(_photo)
+	_meter = DrawLayer.on(self,_paint_meter)
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 func strength() -> float:
@@ -61,6 +65,7 @@ func configure(settings: Dictionary) -> void:
 	voice.volume_db = -1. if settings.voice else -80.
 	if current:
 		_show_actor()
+		_present()
 		queue_redraw()
 
 func _studio() -> void:
@@ -93,6 +98,8 @@ func show_cutouts(active: bool) -> void:
 		return
 	_cutouts = active
 	_show_actor()
+	if current:
+		_present()
 	queue_redraw()
 
 func _show_actor() -> void:
@@ -161,6 +168,7 @@ func _silence() -> void:
 	voice.stop()
 	key = &""
 	current = null
+	_meter.hide()
 	_level = 0.
 	_show_actor()
 	queue_redraw()
@@ -189,6 +197,7 @@ func _process(delta: float) -> void:
 	if not current:
 		current = entry.cue
 		key = current.id
+		queue_redraw()
 		if current.audio and age < current.audio.get_length():
 			voice.stream = current.audio
 			voice.play(age)
@@ -203,17 +212,35 @@ func _process(delta: float) -> void:
 		if portrait.sheet:
 			_tune(age)
 	modulate.a = 1. if reduced else clampf(minf(age,entry.end-_clock)/.11,0.,1.)
-	queue_redraw()
+	_present()
+
+# La voz, la pose y el fundido avanzan cada cuadro. El texto sólo cambia
+# al empezar una intervención o al cruzar un corte del subtítulo.
+func _present() -> void:
+	var caption := subtitles or not current.audio or not portrait and voice.volume_db <= -80.
+	var words := current.caption_at(progress()) if caption else ""
+	if words != _caption or caption != _caption_visible:
+		_caption = words
+		_caption_visible = caption
+		queue_redraw()
+	if caption and not in_person:
+		_meter.present([roundi(9.*_level)])
+	elif _meter.visible:
+		_meter.hide()
+
+func _paint_meter(c: DrawLayer, bars: int) -> void:
+	for i in 9:
+		c.draw_rect(Rect2(7*i,0,4,16),GOLD if i < bars else Color("#485860"))
 
 func _draw() -> void:
 	if not current:
 		return
 	var side := current.side == RadioCue.Side.RIGHT
-	var caption := subtitles or not current.audio or not portrait and voice.volume_db <= -80.
+	var caption := _caption_visible
 	var badge := current.role.badge.to_upper() if current.role else ""
 	if in_person:
 		if portrait:
-			_conversation(badge,side,caption)
+			_conversation(badge,side)
 		elif caption:
 			_subtitle(badge)
 		return
@@ -235,7 +262,7 @@ func _draw() -> void:
 			x += 224.
 	if caption:
 		var shown := Vector2(x,y+(40. if cinematic else 0.))
-		var words := current.caption_at(progress())
+		var words := _caption
 		var rows := ceili(FACE.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,width-54.,30).y/FACE.get_height(30))
 		var height := 78.+maxi(2,rows)*FACE.get_height(30)
 		draw_rect(Rect2(shown,Vector2(width,height)),Color("#08141df0"))
@@ -244,20 +271,18 @@ func _draw() -> void:
 		if current.role and not current.role.location.is_empty():
 			line += "   /   "+current.role.location.to_upper()
 		draw_string(MONO,shown+Vector2(25,42),line,HORIZONTAL_ALIGNMENT_LEFT,width-115,22,ICE)
-		for i in 9:
-			var color := GOLD if i < roundi(9.*_level) else Color("#485860")
-			draw_rect(Rect2(shown+Vector2(width-82+7*i,26),Vector2(4,16)),color)
+		_meter.position = shown+Vector2(width-82,26)
 		draw_multiline_string(FACE,shown+Vector2(25,92),words,HORIZONTAL_ALIGNMENT_LEFT,width-54.,30)
 
-func _conversation(badge: String, right: bool, caption: bool) -> void:
+func _conversation(badge: String, right: bool) -> void:
 	var base := size.y-TITLES.FOOT
 	var extent := minf(size.x*.248,(base-74.)*.6)
 	_photo.size = Vector2.ONE*extent
 	_photo.position = Vector2(size.x-extent if right else 0.,base-extent)
-	TITLES.dialogue(self,badge,current.caption_at(progress()) if caption else "",1 if right else -1,extent)
+	TITLES.dialogue(self,badge,_caption,1 if right else -1,extent)
 
 func _subtitle(badge: String) -> void:
-	var caption := current.caption_at(progress())
+	var caption := _caption
 	if not current.audio and not current.spoken.is_empty():
 		caption = current.spoken+"\n"+caption
 	TITLES.dialogue(self,badge,caption)

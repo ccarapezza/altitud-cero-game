@@ -35,8 +35,65 @@ func _pad(x: float,y: float,throttle: float) -> void:
 	_axis(JOY_AXIS_TRIGGER_LEFT,maxf(0.,-throttle))
 	_axis(JOY_AXIS_TRIGGER_RIGHT,maxf(0.,throttle))
 
+func _exterior(stage: RefuelStage) -> void:
+	var model := stage.get_node("Modelo")
+	var resting := model.get_node("Helices") as MeshInstance3D
+	var display := preload("res://scenes/KC130Exterior.tscn").instantiate()
+	check(not resting.visible and display.get_node("Helices").visible,
+		"palas estáticas en el inventario y sólo barrido en vuelo")
+	display.free()
+	var shell := model.get_node("Casco") as MeshInstance3D
+	var paint := shell.get_active_material(0) as StandardMaterial3D
+	check(paint and paint.albedo_texture == preload("res://assets/models/kc130_pintura.png")
+		and paint.normal_enabled and paint.normal_texture == preload("res://assets/models/kc130_normal.png")
+		and paint.ao_enabled and paint.ao_texture == preload("res://assets/models/kc130_orm.png")
+		and paint.roughness_texture == paint.ao_texture and paint.metallic_texture == paint.ao_texture
+		and paint.ao_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_RED
+		and paint.roughness_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		and paint.metallic_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_BLUE,
+		"pintura, normales y canales ORM activos en el cisterna importado")
+	var mapped := true
+	for part in ["Casco","Radomo","Alas","Estabilizadores","Deriva","Carenados","Motores","Tanques","Barquillas"]:
+		var piece := model.get_node(NodePath(part)) as MeshInstance3D
+		var mesh := piece.mesh as ArrayMesh
+		var index := mesh.surface_find_by_name("Camuflaje")
+		var format := mesh.surface_get_format(index) if index>=0 else 0
+		mapped = mapped and index>=0 and piece.get_active_material(index) == paint and (format & Mesh.ARRAY_FORMAT_TEX_UV) != 0 \
+			and (format & Mesh.ARRAY_FORMAT_TANGENT) != 0
+	check(mapped, "el atlas, las UV y las tangentes cubren todos los paños")
+	var glass := model.get_node("Cristales") as MeshInstance3D
+	var reflection := glass.get_active_material(0) as ShaderMaterial
+	check(reflection and reflection.get_shader_parameter(&"clouds") == preload("res://assets/textures/cielo.png"),
+		"el vidrio refleja el cielo de campaña")
+	var outlets := model.get_node("Salidas") as MeshInstance3D
+	var points: PackedVector3Array = outlets.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var aligned := true
+	for line in stage.hoses:
+		var gap := INF
+		for p in points:
+			gap = minf(gap,p.distance_to(line.position))
+		aligned = aligned and gap < .01
+	check(aligned,"ambas mangueras nacen en las bocas de las barquillas")
+
+func _mark(stage: RefuelStage, expected: String, v: float) -> void:
+	var decal := stage.get_node("Modelo/Matriculas") as MeshInstance3D
+	var ink := decal.get_active_material(0) as StandardMaterial3D
+	check(decal.visible and ink and ink.albedo_texture == preload("res://assets/models/kc130_matriculas.png")
+		and stage.flight.profile.registration == expected and stage.registrations[roundi(v*2.)] == expected
+		and is_equal_approx(ink.uv1_offset.y,v) and stage.find_children("*","Label3D",false,false).is_empty()
+		and is_zero_approx((decal.mesh.surface_get_material(0) as StandardMaterial3D).uv1_offset.y),
+		"matrícula %s en el morro sin alterar el material compartido" % expected)
+
 func _test() -> void:
 	await get_tree().process_frame
+	var before := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+	for attempt in 3:
+		var preparation := EffectWarmup.new()
+		preparation.prepare(TRUENO,TRUENO.airframe.flight.meters_per_unit)
+		add_child(preparation)
+		preparation.free()
+	check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)==before,
+		"preparar y liberar tres salidas con cisterna no deja nodos huérfanos")
 	var r := game.run
 	var d := r.director
 	var p := r.player
@@ -50,6 +107,8 @@ func _test() -> void:
 		get_tree().quit(1)
 		return
 	var stage := r.tanker
+	_exterior(stage)
+	_mark(stage,"TC-70",0.)
 	check(stage.rotors.size()==4 and stage.hoses.size()==2 and stage.baskets.size()==2 and stage.engine.playing
 		and stage.engine.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD, "cuatro hélices, dos mangueras y sonido continuo")
 	r.camera.set_mode(FlightCamera.Mode.COCKPIT)
@@ -153,14 +212,16 @@ func _variant() -> void:
 	var f := r.director.refueling
 	check(f and f.phase==Phase.APPROACH and r.hud.state.refuel_call=="ENSAYO" and absf(r.player.altitude_m()-2650.)<15.
 		and TRUENO.refuel.height_m==3000. and TRUENO.refuel.attempts==0, "otro perfil con altura, indicativo y dificultad independientes")
-	var markings := r.tanker.find_children("*","Label3D",false,false)
-	check(markings.size() == 4 and markings[0].text == "TC-69" and TRUENO.refuel.registration == "TC-70",
-		"otra matrícula en la misma escena sin modificar la de Trueno")
+	_mark(r.tanker,"TC-69",.5)
+	check(TRUENO.refuel.registration == "TC-70","el perfil alternativo conserva la matrícula de Trueno")
 	_pad(-.9,-.9,.9)
 	for i in 18:
 		await get_tree().physics_frame
 	check(r.hud.state.use_pad and r.player.intent.pitch>.5 and r.player.intent.roll<-.5 and r.player.throttle>.54,
 		"stick invertido y gatillo derecho aplicados con eventos de mando")
+	# El ala derecha sube al inclinarse a la izquierda.
+	check(r.player.orient.z.y>.03 and f.relative_mps.z<0. and r.player._surfaces.x<0.,
+		"palanca a la izquierda: inclinación de %.1f° y desplazamiento hacia ese lado" % rad_to_deg(asin(r.player.orient.z.y)))
 	_pad(0.,0.,-1.)
 	for i in 18:
 		await get_tree().physics_frame

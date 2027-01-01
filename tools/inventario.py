@@ -66,23 +66,27 @@ catalog = []
 
 
 def add(key, group, status, name, missions, note, files="", maps="", photo="", ref="", empty=""):
-    catalog.append(dict(id=key, group=group, state=status, name=name, missions=missions.split(),
-                        note=note, files=files.split(), maps=maps.split(), photo=photo, ref=ref, empty=empty))
+    row = dict(id=key, group=group, state=status, name=name, missions=missions.split(),
+               note=note, files=files.split(), maps=maps.split(), photo=photo, ref=ref, empty=empty)
+    if group == A:
+        row["flight"] = "aviones.html#" + key
+    catalog.append(row)
 
 
 # Las misiones indican dónde se usa o se prevé reutilizar el recurso.
 add("a4b", A, OK, "A-4B Skyhawk", "1 6", "Cuatro matrículas de Trueno. La carga de bombas se instala aparte.",
-    "scenes/A4B.tscn shaders/aeronave_hangar.gdshader tools/skyhawk.py tools/skyhawk_paint.py",
+    "scenes/A4B.tscn data/campaign/a4b.tres data/campaign/a4b_flight.tres shaders/aeronave_hangar.gdshader tools/skyhawk.py tools/skyhawk_paint.py",
     "a4b_numerales cielo oleaje pavimento",
-    "estudio/a4b-planta.jpg", "aviones.html#a4b")
+    "estudio/a4b-planta.jpg")
 add("sue", A, OK, "Super Étendard", "2 5", "3-A-202 y 3-A-203. La sonda y el tren desplegados se agregan en Godot.",
-    "scenes/SuperEtendard.tscn assets/models/sue_chapa.tres tools/etendard.py tools/etendard_paint.py",
+    "scenes/SuperEtendard.tscn data/campaign/sue.tres data/campaign/sue_flight.tres assets/models/sue_chapa.tres tools/etendard.py tools/etendard_paint.py",
     "cielo oleaje", "estudio/sue-babor.webp", "agave.html#equipo")
-add("kc130", A, OK, "KC-130H Hércules", "1 2 5", "Una célula para TC-69 y TC-70. Hélices, matrícula y mangueras se montan en la escena.",
-    "scenes/KC130.tscn src/world/refuel_stage.gd shaders/hercules.gdshader tools/hercules.py",
-    photo="estudio/trueno-rev.jpg", ref="aviones.html#apoyo", empty="Color de vértice y shader de chapa")
+add("kc130", A, OK, "KC-130H Hércules", "1 2 5", "TC-70 en Trueno y TC-69 en Sheffield. Comparten camuflaje. En vuelo se ven las hélices en movimiento y las dos mangueras.",
+    "scenes/KC130Exterior.tscn scenes/KC130.tscn src/world/refuel_stage.gd data/campaign/rev_tc70.tres data/campaign/rev_tc69.tres "
+    "shaders/hercules.gdshader shaders/helice.gdshader tools/hercules.py tools/hercules_paint.py",
+    "cielo", "estudio/kc130-contacto.webp")
 add("neptune", A, WIP, "SP-2H Neptune", "2", "Doble del 2-P-112 en la apertura. Faltan fuselaje, motores, cabina y pintura definitivos.",
-    "scenes/Neptune.tscn src/world/neptune.gd", photo="estudio/sheffield-explorador.webp", ref="aviones.html#apoyo")
+    "scenes/Neptune.tscn src/world/neptune.gd", photo="estudio/sheffield-explorador.webp")
 add("machi", A, TODO, "Aermacchi MB-339A", "3 4", "Avión de Crippa en San Carlos. También figura en el episodio de Pradera del Ganso.",
     photo="moodboard/mb339.jpg", ref="misiones.html#m3")
 add("pucara", A, TODO, "IA-58 Pucará", "4", "Bimotor jugable de la misión terrestre.", photo="moodboard/pucara_flight.jpg", ref="misiones.html#m4")
@@ -90,7 +94,7 @@ add("a4c", A, TODO, "A-4C Skyhawk", "5", "Variante para la sección Zonda. Evalu
     ref="misiones.html#m5")
 add("scout", A, TODO, "Westland Scout", "4", "Helicóptero del episodio de Pradera del Ganso.", ref="misiones.html#m4")
 add("harrier", A, TODO, "Sea Harrier FRS.1", "", "Amenaza en la ficha de aviones. Su aparición en una misión queda por definir.",
-    photo="moodboard/seaharrier.jpg", ref="aviones.html#amenaza")
+    photo="moodboard/seaharrier.jpg")
 add("formosa", B, OK, "ELMA Formosa", "1", "Mercante de Trueno. El material genera desgaste y marcas de daño. El ruido alimenta el humo.",
     "scenes/ships/Formosa.tscn src/ships/ship.gd shaders/buque.gdshader tools/formosa.py", "oleaje", "estudio/formosa.png", "formosa.md")
 add("ficha", B, WIP, "Contacto de la carta", "2", "Silueta genérica de la mesa del Neptune. El exterior del Sheffield sigue pendiente.",
@@ -289,7 +293,7 @@ def export(check):
         textures.extend((name, external[name], "Godot", []) for name in item["maps"])
         associated.update(p for _,p,_,_ in textures)
         turn = bool(model or key in {"neptune","naval","ficha","brp","ter","ensayo","paracaidas","buque-lab","tren","mecanicos"})
-        urls = paths + [item["photo"],item["ref"]] + [m[1] for m in textures]
+        urls = paths + [item["photo"],item["ref"],item.get("flight")] + [m[1] for m in textures]
         if turn:
             urls += ["estudio/modelos/"+key+suffix for suffix in (".webp","-giro.webp")]
         for url in filter(None,urls):

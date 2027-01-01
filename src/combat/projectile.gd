@@ -140,18 +140,21 @@ func _campaign_contact(start: Vector3) -> void:
 		queue_free()
 
 func _tracer() -> void:
+	add_child(tracer(water.meters))
+
+static func tracer(meters: float) -> MeshInstance3D:
 	var trace := MeshInstance3D.new()
-	if not _tracers.has(water.meters):
+	if not _tracers.has(meters):
 		var streak := BoxMesh.new()
-		streak.size = Vector3(3.6,.075,.075)/water.meters
+		streak.size = Vector3(3.6,.075,.075)/meters
 		var glow := StandardMaterial3D.new()
 		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		glow.albedo_color = Color(2.9,1.56,.49)
 		streak.material = glow
-		_tracers[water.meters] = streak
-	trace.mesh = _tracers[water.meters]
+		_tracers[meters] = streak
+	trace.mesh = _tracers[meters]
 	trace.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(trace)
+	return trace
 
 func _step_cannon(delta: float) -> void:
 	position += vel * delta

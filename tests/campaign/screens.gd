@@ -5,14 +5,18 @@ extends Node
 ## --pintura --giro registra nueve segundos para buscar destellos en los bordes.
 ## --sue recorre la portada, las vistas de identificación y el vuelo de la segunda misión.
 ## --sue --giro registra 13 s del vuelo de prueba con los mandos asistidos.
+## --hercules muestra ambos cisternas en sus respectivas misiones.
 ## La navegación y la física se prueban por separado en CampaignSmoke.
 var game: Campaign
 var folder: String
 
 func _ready() -> void:
-	folder = OS.get_cmdline_user_args()[0]
-	game = preload("res://scenes/Campaign.tscn").instantiate()
 	var args := OS.get_cmdline_user_args()
+	folder = args[0]
+	if args.has("--hercules"):
+		_hercules.call_deferred()
+		return
+	game = preload("res://scenes/Campaign.tscn").instantiate()
 	if not args.has("--fichas") and not args.has("--pintura") and not args.has("--sue"):
 		game.missions[0] = preload("res://data/campaign/observacion.tres")
 	add_child(game)
@@ -25,9 +29,17 @@ func _shot(id: String) -> void:
 func _save_frame(id: String) -> void:
 	await RenderingServer.frame_post_draw
 	var frame := get_viewport().get_texture().get_image()
-	var moving := id.begins_with("giro-")
-	var path := folder.path_join(id+(".jpg" if moving else ".png"))
-	var error := frame.save_jpg(path,.99) if moving else frame.save_png(path)
+	var path := folder.path_join(id)
+	var error: Error
+	if id.begins_with("giro-"):
+		path += ".jpg"
+		error = frame.save_jpg(path,.99)
+	elif id.begins_with("kc130-"):
+		path += ".webp"
+		error = frame.save_webp(path,true,.95)
+	else:
+		path += ".png"
+		error = frame.save_png(path)
 	if error != OK:
 		push_error("No se pudo guardar "+path)
 		get_tree().quit(1)
@@ -126,6 +138,73 @@ func _detail(id: String, offset: Vector3, center: Vector3, fov: float) -> void:
 	cam.position = origin + offset
 	cam.look_at(origin + center)
 	await _shot(id)
+
+func _hercules() -> void:
+	const Tutor := preload("res://tests/campaign/refuel_pilot.gd")
+	game = preload("res://tests/Reabastecimiento.tscn").instantiate()
+	add_child(game)
+	game.settings = Campaign.DEFAULTS.duplicate()
+	await _wait_frames(2)
+	get_viewport().disable_3d = true
+	for i in 9800:
+		if game.run.tanker:
+			Tutor.steer(game.run)
+			if game.run.director.refueling.contact_s >= 5.:
+				break
+		await get_tree().physics_frame
+	if not game.run.tanker or game.run.director.refueling.contact_s < 5.:
+		push_error("Trueno no llegó a la transferencia.")
+		get_tree().quit(1)
+		return
+	get_viewport().disable_3d = false
+	await _wait_frames(5)
+	await _shot("kc130-contacto")
+	await _cisterna()
+	_close_game()
+	await _wait_frames(2)
+	game = preload("res://scenes/Campaign.tscn").instantiate()
+	add_child(game)
+	game.settings = Campaign.DEFAULTS.duplicate()
+	game.choose(&"sheffield")
+	game.choose(&"plan")
+	await _wait_frames(5)
+	game._finish_film()
+	var n := game.run.naval
+	n.player.landing.set_airborne()
+	n._rendezvous()
+	game._finish_film()
+	await _wait_frames(5)
+	await _cisterna()
+	_close_game()
+	await _finish()
+
+func _cisterna() -> void:
+	var stage := game.run.tanker
+	var id := stage.flight.profile.registration.to_lower().replace("-","")
+	game.process_mode = Node.PROCESS_MODE_DISABLED
+	var mask := get_viewport().canvas_cull_mask
+	get_viewport().canvas_cull_mask = 0
+	var cam := Camera3D.new()
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	cam.environment = game.run.camera.environment
+	cam.far = game.run.camera.far
+	cam.near = .025
+	cam.fov = 25.
+	game.run.add_child(cam)
+	cam.make_current()
+	# Todas las vistas de inspección se definen en metros locales del cisterna.
+	await _kc_detail(cam,stage,id+"-derecha",Vector3(39,13,34),Vector3(0,1,3.82))
+	await _kc_detail(cam,stage,id+"-cabina",Vector3(19,1.1,16.7),Vector3(8.7,.1,0))
+	await _kc_detail(cam,stage,id+"-morro",Vector3(19,-.46,-16.7),Vector3(8.77,.1,0))
+	if id == "tc70":
+		await _kc_detail(cam,stage,id+"-formacion",Vector3(-78,-3.1,54),Vector3(-17.28,0,4))
+		await _kc_detail(cam,stage,id+"-barquilla",Vector3(-13,-.96,16.74),Vector3(-3,1,13.82))
+	get_viewport().canvas_cull_mask = mask
+
+func _kc_detail(cam: Camera3D, stage: RefuelStage, id: String, offset: Vector3, at: Vector3) -> void:
+	cam.look_at_from_position(stage.to_global(offset),stage.to_global(at),Vector3.UP)
+	await _wait_frames(4)
+	await _shot("kc130-"+id)
 
 func _etendard() -> void:
 	# El foco de la segunda opción debe presentar el mismo avión que la ficha.
@@ -255,6 +334,8 @@ func _paintwork() -> void:
 			await _detail("seguimiento",Vector3(-5.12,1.64,.16),Vector3(-.4,.16,0.),22.)
 	game.choose(&"brief")
 	game.choose(&"plan")
+	while game._plan_requested:
+		await get_tree().process_frame
 	var film := game.film
 	film.set_paused(true)
 	film.radio.get_parent().hide()
@@ -291,7 +372,7 @@ func _airframe() -> void:
 	_close_game()
 
 func _settle() -> void:
-	while game._crew_loader.loading() or (game.menu.sheet and game.menu.sheet.is_processing()):
+	while game._preparing() or (game.menu.sheet and game.menu.sheet.is_processing()):
 		await get_tree().process_frame
 
 func _close_game() -> void:

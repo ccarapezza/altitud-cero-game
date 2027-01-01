@@ -1,6 +1,6 @@
 # Altitud Cero
 
-Juego de vuelo y combate aéreo en el Atlántico Sur en 1982. Trueno, Sheffield y el ensayo libre del Super Étendard para PC en **Godot 4.6.3, Forward+ y GDScript**.
+Juego de vuelo y combate aéreo en el Atlántico Sur en 1982. Trueno, Sheffield y el ensayo libre del Super Étendard para PC en **Godot 4.8, Forward+ y GDScript**.
 
 [**Modelos y texturas**](docs/modelos.html) · Inventario por misión y estado. Abrí el HTML en el navegador para girar los modelos y ver los mapas por canales.
 
@@ -20,7 +20,9 @@ Juego de vuelo y combate aéreo en el Atlántico Sur en 1982. Trueno, Sheffield 
 
 ## Jugar
 
-Abrí `project.godot` en Godot, esperá la importación y ejecutá con **F5**. La entrada es [Campaign.tscn](scenes/Campaign.tscn). Los modelos y sonidos ya están incluidos.
+Abrí `project.godot` en Godot 4.8, esperá la importación y ejecutá con **F5**. Cerrá cualquier editor anterior que tenga abierto el mismo proyecto antes de migrar. La entrada es [Campaign.tscn](scenes/Campaign.tscn). Los modelos y sonidos ya están incluidos.
+
+**Ajustes → Resolución 3D máxima** permite elegir 1080p (predeterminado), 1440p, nativa o 720p. En una TV 4K, 1080p reduce el mundo 3D a un cuarto de los píxeles y conserva los textos y el HUD en 4K. El límite se adapta al tamaño de la ventana y se guarda entre partidas. En Linux el juego apunta a 60 FPS con sincronización vertical desactivada. La simulación sigue a 120 Hz.
 
 **Misión 1 · Trueno** abre la [ficha animada del A-4B](docs/estudio/ficha-a4b.mp4). Usá **Tab**, **X del mando** o las pestañas para ver los sistemas, el armamento y los tanques mientras se prepara el hangar. [Cómo armar la ficha de otro avión](docs/campana.md#fichas-de-avión).
 
@@ -105,6 +107,6 @@ En la portada se ven los dos esquemas. Durante el vuelo, la ficha y las escenas,
 
 ## Verificación
 
-Ejecutá `bash tools/check.sh` desde la raíz. Usá Godot 4.6.3 en el PATH o definí `GODOT` con la ruta al ejecutable. La batería incluye compilación, capas, trazas de vuelo, interpolación, herramientas, [cambio de dispositivo y reasignación](tests/ControlsSmoke.tscn), combate, armamento por salida, misión de entrenamiento, campaña, [comparación entre los dos jets](tests/EtendardSmoke.tscn), [Sheffield de pista a pista](tests/SheffieldSmoke.tscn), escolta, nubes y pasada rasante.
+Ejecutá `bash tools/check.sh` desde la raíz. Usá Godot 4.8 en el PATH o definí `GODOT` con la ruta al ejecutable. La batería incluye compilación, capas, trazas de vuelo, interpolación, herramientas, [cambio de dispositivo y reasignación](tests/ControlsSmoke.tscn), combate, armamento por salida, misión de entrenamiento, campaña, [comparación entre los dos jets](tests/EtendardSmoke.tscn), [Sheffield de pista a pista](tests/SheffieldSmoke.tscn), escolta, nubes y pasada rasante.
 
 El directorio `docs/` queda fuera de la importación por `.gdignore`. Los materiales de prueba seleccionados para el juego viven en `assets/`. Consultá la [procedencia y los créditos](docs/estudio/procedencia.md) antes de preparar una distribución.
